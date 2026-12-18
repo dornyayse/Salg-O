@@ -663,12 +663,16 @@ async fn list_events(
     if !asked_for_a_page {
         query.limit = usize::MAX;
     }
+    // A testers' race is listed as a private one would be: for who has a part in it, and for
+    // the testers (`crate::testers`).
+    let testers = crate::testers::Testers::load(&services.orgs).await?;
     let page = crate::event_index::page(core, &query, |entry| {
+        let unlisted = testers.hides_parts(&entry.members, &entry.org_grants, &entry.organisers, Some(caller.uid));
         crate::access::role_from_parts(
             &entry.id,
             &entry.members,
             &entry.org_grants,
-            entry.visibility,
+            if unlisted { crate::org::Visibility::Private } else { entry.visibility },
             caller,
             &memberships,
         )
@@ -1174,8 +1178,11 @@ async fn list_public_events(
     // first signed-in listing, and letting an anonymous request trigger that build would make
     // an unauthenticated caller the thing that decides to write. It self-heals the moment
     // anybody signs in and opens their events; until then this is what it always was.
+    // Never a testers' race: a directory is read by people outside them (`crate::testers`).
+    let testers = crate::testers::Testers::load(&services.orgs).await?;
     if !crate::event_index::is_built(core).await.unwrap_or(false) {
         let mut events = services.events.list_public().await?;
+        events.retain(|e| !testers.hides(e, None));
         if params.demo == Some(false) {
             events.retain(|e| !e.demo);
         }
@@ -1193,7 +1200,8 @@ async fn list_public_events(
     let page = crate::event_index::page(core, &query, |entry| {
         // No caller and no roles here: the only question a directory asks is whether the
         // organiser published it. `Role::Viewer` is what "may read this" is spelled as.
-        (entry.visibility == crate::org::Visibility::Public).then_some(Role::Viewer)
+        (entry.visibility == crate::org::Visibility::Public && !testers.hides_parts(&entry.members, &entry.org_grants, &entry.organisers, None))
+            .then_some(Role::Viewer)
     })
     .await?;
 
@@ -2678,6 +2686,60 @@ mod tests {
 
         // The smaller shape: a directory carries no membership roll.
         assert!(rows[0].get("members").is_none(), "{}", rows[0]);
+    }
+
+    /// **A testers' race is in no list but theirs** (`crate::testers`), whatever its visibility,
+    /// and opens by its link as it did.
+    #[tokio::test]
+    async fn a_testers_race_is_listed_for_the_testers_alone() {
+        let (store, _dir) = store();
+        let public = async |who: &str, name: &str| {
+            let (_, made) = call(&store, "POST", EVENTS_PATH, Some(who), Some(new_event(name))).await;
+            let id = made["id"].as_str().unwrap().to_owned();
+            call(&store, "PUT", &format!("{EVENTS_PATH}/{id}/visibility"), Some(who), Some(json!({ "visibility": "public" }))).await;
+            id
+        };
+        public("alice", "Spring Cup").await;
+        let theirs = public("tina", "Trying things").await;
+        let mut club = store.orgs.create("Play testers", crate::org::Visibility::Public, "tina").await.unwrap();
+        store.orgs.set_member(&club.id, "tom", crate::org::OrgRole::Member).await.unwrap();
+        let names = async |who: Option<&str>, path: &str| -> Vec<String> {
+            let (_, listed) = call(&store, "GET", path, who, None).await;
+            let rows = listed.get("items").cloned().unwrap_or(listed);
+            let mut names: Vec<String> = rows.as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap().to_owned()).collect();
+            names.sort();
+            names
+        };
+        let mine = format!("{EVENTS_PATH}?limit=50");
+        let directory = crate::api::PUBLIC_EVENTS_PATH;
+        assert_eq!(names(Some("alice"), &mine).await.len(), 2, "until it is marked, a public race is everybody's to see");
+
+        club = store.orgs.set_testers(&club.id, true).await.unwrap();
+        assert!(club.testers);
+        assert_eq!(names(None, directory).await, ["Spring Cup"]);
+        assert_eq!(names(None, &format!("{directory}?limit=10")).await, ["Spring Cup"]);
+        assert_eq!(names(Some("alice"), &mine).await, ["Spring Cup"]);
+        assert_eq!(names(Some("tina"), &mine).await, ["Spring Cup", "Trying things"]);
+        assert_eq!(names(Some("tom"), &mine).await, ["Spring Cup", "Trying things"], "another tester sees it");
+        assert!(store.orgs.list_public().await.unwrap().is_empty(), "nor is the organisation in a directory");
+        // By its link it is the public race it was.
+        let (status, _) = call(&store, "GET", &format!("{EVENTS_PATH}/{theirs}/public"), None, None).await;
+        assert_eq!(status, StatusCode::OK);
+
+        // **What they make after the mark deletes itself**, seven days after its last change;
+        // what was there before is only hidden, and nobody else's race is touched.
+        let (_, made) = call(&store, "POST", EVENTS_PATH, Some("tom"), Some(new_event("Made as a tester"))).await;
+        let later = made["id"].as_str().unwrap().to_owned();
+        let in_days = |n: i64| chrono::Utc::now() + chrono::Duration::days(n);
+        assert_eq!(crate::testers::sweep_at(&store, in_days(6)).await.unwrap(), 0, "not before its seven days");
+        assert_eq!(crate::testers::sweep_at(&store, in_days(8)).await.unwrap(), 1);
+        assert!(store.events.get(&later).await.unwrap().is_none(), "gone from the races");
+        assert!(store.events.get(&theirs).await.unwrap().is_some(), "one from before the mark stays");
+        assert_eq!(crate::bin::restore(&store, &later, "tom").await.unwrap().name, "Made as a tester", "and it is in the bin, to take back");
+
+        store.orgs.set_testers(&club.id, false).await.unwrap();
+        assert_eq!(names(None, directory).await, ["Spring Cup", "Trying things"]);
+        assert_eq!(crate::testers::sweep_at(&store, in_days(30)).await.unwrap(), 0, "unmarked, nothing deletes itself");
     }
 
     /// A client built before paging asks with a bare query string, and must get back what

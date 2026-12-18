@@ -112,3 +112,33 @@ export async function downloadOrgFile(org: string, file: OrgFile) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/**
+ * Whether an organisation is marked as testers — what it and its members make is listed for
+ * its members alone (`steel_event::testers`). Asked and set by a global administrator; the
+ * server answers anybody else as it would an unknown address.
+ */
+export function useOrgTesters(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["org-testers", id],
+    enabled,
+    retry: false,
+    queryFn: async () =>
+      (await apis.online.get<{ testers: boolean }>(await at(`/api/super-admin/organisations/${encodeURIComponent(id)}/testers`))).data.testers,
+  });
+}
+
+export function useSetOrgTesters(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (testers: boolean) => {
+      await apis.online.put(await at(`/api/super-admin/organisations/${encodeURIComponent(id)}/testers`), { testers });
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["org-testers", id] });
+      // Every list of races and of organisations is another list now.
+      void client.invalidateQueries({ queryKey: ["events"] });
+      void client.invalidateQueries({ queryKey: ["public-events"] });
+    },
+  });
+}

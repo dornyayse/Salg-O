@@ -4,7 +4,7 @@ import { FormattedMessage } from "react-intl";
 
 import { canManageMembers, checkedShortName, useOrg, useOrgProfile, useUpdateOrgDetails } from "@/api/orgs";
 import { useMe } from "@/api/me";
-import { useOrgFiles, useSetUploadsAllowed } from "@/api/orgFiles";
+import { useOrgFiles, useOrgTesters, useSetOrgTesters, useSetUploadsAllowed } from "@/api/orgFiles";
 import { useAuthUser } from "@/auth/useAuth";
 import { SuperAdminZone } from "@/components/SuperAdmin";
 import { Switch } from "@/components/ui/switch";
@@ -41,6 +41,7 @@ function OrgSettingsPage() {
       {superAdmin ? (
         <SuperAdminZone>
           <HostingCard handle={handle} id={org.id} />
+          <TestersCard id={org.id} />
         </SuperAdminZone>
       ) : null}
       <Card>
@@ -124,6 +125,31 @@ function DetailsCard({ id, shortName, description, website }: { id: string; shor
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+/** Whether the organisation is testers — a global administrator's decision, shown to no one else. */
+function TestersCard({ id }: { id: string }) {
+  const testers = useOrgTesters(id, true);
+  const set = useSetOrgTesters(id);
+  return (
+    <div className="grid gap-2">
+      <label className="flex items-center gap-3">
+        <Switch checked={Boolean(testers.data)} disabled={testers.data === undefined || set.isPending} onCheckedChange={(on) => set.mutate(on)} />
+        <span className="grid">
+          <span className="font-medium">
+            <FormattedMessage defaultMessage="Testers" description="Super-admin switch: the organisation is a group of testers" />
+          </span>
+          <span className="text-xs text-muted-foreground">
+            <FormattedMessage
+              defaultMessage="Competitions its members own, and those it organises, are listed for its members only: not in the public list, on public pages or in search engines. A competition's own visibility and its link work as before. The organisation is not in the public list either, and its members are not told. Competitions made from now on are moved to the bin seven days after their last change. Do not add anybody who also runs real competitions."
+              description="What marking an organisation as testers means"
+            />
+          </span>
+        </span>
+      </label>
+      {set.isError ? <RequestError error={set.error} /> : null}
+    </div>
   );
 }
 

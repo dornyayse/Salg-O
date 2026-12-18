@@ -98,3 +98,15 @@ route has to remember it.
 4. History: acting organisation on changes, in the history screens; the organisation activity log.
 5. The host's cache of qualifying members, the cloud route behind it, and its removal.
 6. Privacy notice, docs, tests throughout.
+
+## Organisations that test
+
+An administrator may mark an organisation as testers (`steel_event/src/testers.rs`, the switch on
+the organisation's settings page, `PUT /api/super-admin/organisations/{id}/testers`). Races its
+members own, and races it organises or holds a grant on, are then listed for its members alone:
+not in the public directory, the signed-in list, an organisation's or a person's public page, or
+the sitemap, and their pages say `noindex`. Visibility, passwords and links are untouched. The
+organisation itself leaves the public list of organisations. Worked out when a list is built, so
+marking hides what was made before and unmarking shows it again; nobody but an administrator is
+told. A race of theirs made after the mark goes to the bin seven days after its last change
+(`testers::sweep`, hourly, steel_online only); one from before the mark is hidden, never deleted. Made for the store reviewers and testers who try the production system with their own account.

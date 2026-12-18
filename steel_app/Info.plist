@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What macOS asks the person before the app may use the radio or look round the network.
+     Tauri merges this file into the Mac app's own Info.plist. Without the Bluetooth text the
+     system stops the app the moment it touches CoreBluetooth. -->
+<plist version="1.0">
+<dict>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Salg-O uses Bluetooth to reach a SPORTident Reader BT and a slip printer.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Salg-O finds the other devices running the race on this network, and serves the race to them.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_steel._tcp</string>
+  </array>
+</dict>
+</plist>

@@ -50,6 +50,9 @@ export async function launchApp({ env: extra = {} } = {}) {
     hostname: "127.0.0.1",
     port: 4444,
     logLevel: "error",
+    // The first match, as these tests were written: WebdriverIO 10 refuses a selector that
+    // matches twice, and text is matched on an element and on the one around it.
+    strictSelectors: false,
     capabilities: {
       browserName: "wry",
       // WebdriverIO 9 asks for WebDriver BiDi by default, which WebKitWebDriver does not speak:

@@ -12,9 +12,9 @@ pub enum Error {
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
 
-    /// A USB-level failure from the HID transport.
+    /// A failure of the device's own link: USB for the HID transport, the radio for a Reader BT.
     #[error("usb error: {0}")]
-    #[cfg(feature = "hid")]
+    #[cfg(any(feature = "hid", feature = "ble"))]
     Usb(String),
 
     /// A received frame was malformed (framing/length/control bytes).

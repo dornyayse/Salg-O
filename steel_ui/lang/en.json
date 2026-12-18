@@ -39,6 +39,10 @@
     "defaultMessage": "Not installed: {error}",
     "description": "Why the desktop update did not install"
   },
+  "+FpyXI": {
+    "defaultMessage": "works",
+    "description": "Compatibility legend"
+  },
   "+G+sMG": {
     "defaultMessage": "{done} of {total}",
     "description": "Progress of a running job"
@@ -50,6 +54,10 @@
   "+GvVC8": {
     "defaultMessage": "Make administrator",
     "description": "Button confirming that somebody is made an administrator"
+  },
+  "+Hdde+": {
+    "defaultMessage": "Chrome on Android",
+    "description": "Compatibility table column"
   },
   "+HnMPK": {
     "defaultMessage": "Card read put back",
@@ -211,6 +219,10 @@
     "defaultMessage": "Before",
     "description": "History details: column of the value before the change"
   },
+  "/Btlq3": {
+    "defaultMessage": "Several races open side by side",
+    "description": "Compatibility table row"
+  },
   "/C1vnR": {
     "defaultMessage": "Every key on this deployment. Each acts as the person who made it, never as more; people make their own on their {profile}.",
     "description": "Subheading of the administrators' API keys page"
@@ -234,6 +246,10 @@
   "/QYhZC": {
     "defaultMessage": "(did not exist)",
     "description": "Shown where a change created something that was not there before"
+  },
+  "/Rw8wy": {
+    "defaultMessage": "A thermal printer over Bluetooth Low Energy",
+    "description": "Compatibility table row"
   },
   "/Rxj5v": {
     "defaultMessage": "The event's preset is the empty one.",
@@ -467,6 +483,10 @@
     "defaultMessage": "No paired printer on this device.",
     "description": "Empty state of the paired printer list"
   },
+  "0tE3P+": {
+    "defaultMessage": "A station on a USB cable",
+    "description": "Compatibility table row"
+  },
   "0tUkZ3": {
     "defaultMessage": "SI card",
     "description": "Register column"
@@ -518,6 +538,10 @@
   "1At4HC": {
     "defaultMessage": "This turns off {stations}. Card reads come in one way at a time.",
     "description": "Body asking before changing how the station connects; stations is a list such as 'the demo station and the USB station'"
+  },
+  "1Dbh9E": {
+    "defaultMessage": "Results, start lists and entries",
+    "description": "Compatibility table row"
   },
   "1FZp3b": {
     "defaultMessage": "Added.",
@@ -1103,6 +1127,10 @@
     "defaultMessage": "Not refreshing",
     "description": "Shown instead of the countdown when auto-refresh is switched off"
   },
+  "4bg6eX": {
+    "defaultMessage": "in tabs",
+    "description": "Compatibility note: a browser opens several races as tabs"
+  },
   "4bgW97": {
     "defaultMessage": "{machine} has it",
     "description": "State of a change the machine running the race has collected"
@@ -1350,6 +1378,10 @@
   "5syJSm": {
     "defaultMessage": "Nothing can be changed until this is done. It usually takes a few seconds.",
     "description": "Under the title while a race changes hands"
+  },
+  "5wqbs0": {
+    "defaultMessage": "Chrome or Edge on a computer",
+    "description": "Compatibility table column"
   },
   "5xEJuz": {
     "defaultMessage": "That did not work. Please try again.",
@@ -2123,6 +2155,10 @@
     "defaultMessage": "Start time",
     "description": "History field: a runner's start time"
   },
+  "ACi9yv": {
+    "defaultMessage": "Windows app",
+    "description": "Compatibility table column"
+  },
   "AFrL/i": {
     "defaultMessage": "{name} (demo)",
     "description": "Name given to a demo copy of an event"
@@ -2507,6 +2543,10 @@
     "defaultMessage": "invited somebody",
     "description": "Organisation activity: an invitation sent"
   },
+  "CZEXUq": {
+    "defaultMessage": "through Google Play",
+    "description": "Compatibility note: the Android app is updated by Google Play"
+  },
   "CZqQF4": {
     "defaultMessage": "Qualification",
     "description": "Name a stage is given when a race is made from a template"
@@ -2543,6 +2583,10 @@
     "defaultMessage": "The organiser's job",
     "description": "A rule Salg-O does nothing about"
   },
+  "CsFWfC": {
+    "defaultMessage": "A printer installed in the system",
+    "description": "Compatibility table row"
+  },
   "Cyjj13": {
     "defaultMessage": "latest {channel}",
     "description": "Marks a download that follows a named channel rather than a fixed version"
@@ -2574,6 +2618,10 @@
   "D9QpZA": {
     "defaultMessage": "{public} public · {demo} demo",
     "description": "Statistics tile detail: public and demo events"
+  },
+  "D9VdPx": {
+    "defaultMessage": "A slip for every card read, without a press",
+    "description": "Compatibility table row"
   },
   "D9ZT0h": {
     "defaultMessage": "Slower",
@@ -2742,6 +2790,10 @@
   "DvmewY": {
     "defaultMessage": "+ text",
     "description": "Adds typed words to a slip line"
+  },
+  "Dw/Qll": {
+    "defaultMessage": "Firefox",
+    "description": "Compatibility table column"
   },
   "DxPCOV": {
     "defaultMessage": "Google sign-in is not available on this machine's network address. Sign in with your email below, or with the event's passphrase.",
@@ -3111,6 +3163,10 @@
     "defaultMessage": "Left",
     "description": "Text alignment on a printed slip"
   },
+  "G5THVi": {
+    "defaultMessage": "Web Bluetooth, on the secure site",
+    "description": "Compatibility note: the browser API a Bluetooth device is reached through"
+  },
   "G7QVv2": {
     "defaultMessage": "Recorded online",
     "description": "History details: when the online copy recorded the change"
@@ -3142,6 +3198,10 @@
   "GFIP1K": {
     "defaultMessage": "Show the results",
     "description": "Submits the password on a protected results page"
+  },
+  "GFMWQP": {
+    "defaultMessage": "Running a race with no internet",
+    "description": "Compatibility table row"
   },
   "GIWmvJ": {
     "defaultMessage": "European Championships: three heats, the first 15 of each in the final.",
@@ -3215,9 +3275,17 @@
     "defaultMessage": "Readouts",
     "description": "History badge: the change touched SI card readouts"
   },
+  "Gvh/hS": {
+    "defaultMessage": "Android app",
+    "description": "Compatibility table column"
+  },
   "GzLo88": {
     "defaultMessage": "Run the rest",
     "description": "Button retrying the unfinished part of a job"
+  },
+  "GzXpFa": {
+    "defaultMessage": "A thermal printer over Bluetooth (classic)",
+    "description": "Compatibility table row"
   },
   "H+h9ty": {
     "defaultMessage": "Switch",
@@ -3278,6 +3346,10 @@
   "HIZ57F": {
     "defaultMessage": "Added an SI card to an entry",
     "description": "History diagram: an SI card added to an entry"
+  },
+  "HJ+BzJ": {
+    "defaultMessage": "with the condition written under it",
+    "description": "Compatibility legend"
   },
   "HKhDh5": {
     "defaultMessage": "Every event I can open",
@@ -3346,6 +3418,10 @@
   "Hdoaq+": {
     "defaultMessage": "Helper signed in at the venue",
     "description": "History entry: somebody signed in with the race's venue phrase"
+  },
+  "HgB+uH": {
+    "defaultMessage": "<app>Salg-O</app> works in any current browser. The apps add what a browser cannot do: a race without internet, a station on a cable, a slip printer.",
+    "description": "Introduction of the compatibility page"
   },
   "Hhao7d": {
     "defaultMessage": "Shown beside the competition's name on its page. PNG with a transparent background works best.",
@@ -3666,6 +3742,10 @@
   "JX5MAs": {
     "defaultMessage": "This server does not offer signing in from another device. Use your email address instead.",
     "description": "Pairing is not configured on this deployment"
+  },
+  "JbSlpG": {
+    "defaultMessage": "Organising a competition: categories, courses, the draw, settings",
+    "description": "Compatibility table row"
   },
   "JblUD1": {
     "defaultMessage": "Name",
@@ -4011,6 +4091,10 @@
     "defaultMessage": "Differs from {books}: {settings}.",
     "description": "Competition settings: the settings that are not as the rulebooks named have them"
   },
+  "LgLqaZ": {
+    "defaultMessage": "Every day",
+    "description": "Compatibility table group"
+  },
   "LjLH6x": {
     "defaultMessage": "Back to the event",
     "description": "Link off the printable sheet"
@@ -4343,6 +4427,10 @@
     "defaultMessage": "Events created from it keep their settings and still name it.",
     "description": "What deleting a preset leaves behind"
   },
+  "NBY10J": {
+    "defaultMessage": "Testers",
+    "description": "Super-admin switch: the organisation is a group of testers"
+  },
   "NI/vzO": {
     "defaultMessage": "Links",
     "description": "Race page: heading over its links"
@@ -4530,6 +4618,10 @@
   "ONBU23": {
     "defaultMessage": "Results",
     "description": "Subheading of the public results page when the event has no date"
+  },
+  "ONb10d": {
+    "defaultMessage": "What works where",
+    "description": "Title of the compatibility page"
   },
   "OOh/Ny": {
     "defaultMessage": "at least {min}, at most {max}",
@@ -4787,6 +4879,10 @@
     "defaultMessage": "No events match what you are looking for.",
     "description": "Empty state when every event is filtered out"
   },
+  "PqM/dq": {
+    "defaultMessage": "USB-OTG cable",
+    "description": "Compatibility note: a station plugged into a phone"
+  },
   "Pr92tW": {
     "defaultMessage": "average, latest step",
     "description": "Monitoring tile hint"
@@ -4826,6 +4922,10 @@
   "Q38nTc": {
     "defaultMessage": "Length",
     "description": "History field: a course's length"
+  },
+  "Q4+Rsj": {
+    "defaultMessage": "through an app on the same network",
+    "description": "Compatibility note: a browser reaches an offline race only by way of an app at the venue"
   },
   "Q5UxTx": {
     "defaultMessage": "Import this backup?",
@@ -4906,6 +5006,10 @@
   "QbTETu": {
     "defaultMessage": "Events",
     "description": "Admin nav: the event list"
+  },
+  "QdXUPj": {
+    "defaultMessage": "Slips",
+    "description": "Compatibility table group"
   },
   "QfzCQe": {
     "defaultMessage": "hidden",
@@ -5555,6 +5659,10 @@
     "defaultMessage": "Promotional race",
     "description": "Name of a template for creating a race"
   },
+  "U4zLsf": {
+    "defaultMessage": "Serving the race to the phones and laptops on the venue's network",
+    "description": "Compatibility table row"
+  },
   "U5OM6N": {
     "defaultMessage": "live",
     "description": "Results TV: on each class's heading while results are pushed as they arrive"
@@ -5911,6 +6019,10 @@
     "defaultMessage": "Take it over",
     "description": "Button taking the race over from a machine that has gone quiet"
   },
+  "VzeKML": {
+    "defaultMessage": "Competitions its members own, and those it organises, are listed for its members only: not in the public list, on public pages or in search engines. A competition's own visibility and its link work as before. The organisation is not in the public list either, and its members are not told. Competitions made from now on are moved to the bin seven days after their last change. Do not add anybody who also runs real competitions.",
+    "description": "What marking an organisation as testers means"
+  },
   "W+NQ1I": {
     "defaultMessage": "Coming up",
     "description": "Heading of the front page column listing future races"
@@ -6039,6 +6151,10 @@
     "defaultMessage": "Race information changed",
     "description": "History entry: venues, entry periods or other public information were changed"
   },
+  "WkzAfI": {
+    "defaultMessage": "At the race",
+    "description": "Compatibility table group"
+  },
   "WnO+AM": {
     "defaultMessage": "A round ({name}) has no id and cannot be rewritten.",
     "description": "Why the 0.8.3 event update could not run by itself"
@@ -6154,6 +6270,10 @@
   "XYPyP6": {
     "defaultMessage": "Course",
     "description": "Import preview column: course name"
+  },
+  "XYoCh1": {
+    "defaultMessage": "the system's print dialog",
+    "description": "Compatibility note: a browser prints a slip through the print dialog"
   },
   "XakqFI": {
     "defaultMessage": "Print templates",
@@ -6322,6 +6442,10 @@
   "YVSjZ6": {
     "defaultMessage": "Save the competition as it is now to a file first (recommended)",
     "description": "Checkbox saving the current event before a restore"
+  },
+  "YWJa1t": {
+    "defaultMessage": "Oldest version",
+    "description": "Compatibility table: the row of minimum versions"
   },
   "YWO1XZ": {
     "defaultMessage": "Asked for online, until it came back done",
@@ -6839,6 +6963,10 @@
     "defaultMessage": "read, with other punches",
     "description": "Station memory: the event's read of this card differs"
   },
+  "bcYC5b": {
+    "defaultMessage": "as a serial port; not yet tried",
+    "description": "Compatibility note: a classic Bluetooth printer on Windows"
+  },
   "bcg9Af": {
     "defaultMessage": "min",
     "description": "Short for minutes, in a time limit field"
@@ -7330,6 +7458,10 @@
   "eDgvtB": {
     "defaultMessage": "Before the race",
     "description": "Workflow phase: the weeks before the race day"
+  },
+  "eDrw66": {
+    "defaultMessage": "Safari, iPhone and iPad",
+    "description": "Compatibility table column"
   },
   "eGUS+i": {
     "defaultMessage": "Needs the steel app on the computer the station is plugged into, or Chrome or Edge with the station on this computer's cable.",
@@ -7855,6 +7987,10 @@
     "defaultMessage": "{span} · {machine} sent up {count, plural, one {# change} other {# changes}}",
     "description": "Synchronization dialog: the pushes of a stretch up to the online copy, as one arrow"
   },
+  "hUskdk": {
+    "defaultMessage": "with a condition",
+    "description": "Compatibility cell, for a screen reader: works with a condition"
+  },
   "hUsqED": {
     "defaultMessage": "Individual race",
     "description": "A form a race is run in, as a heading on the rules page"
@@ -7894,6 +8030,10 @@
   "hfUlfE": {
     "defaultMessage": "It is shown only now: copy what you need before closing this. It can be revoked on your profile.",
     "description": "AI setup dialog: the key is shown once"
+  },
+  "hg25qU": {
+    "defaultMessage": "updates itself",
+    "description": "Compatibility note: the Windows app replaces itself with a newer version"
   },
   "hgZrhp": {
     "defaultMessage": "Let in",
@@ -8391,6 +8531,10 @@
     "defaultMessage": "All published races",
     "description": "Link from the front page board to the full public directory"
   },
+  "kEpY3+": {
+    "defaultMessage": "Keeping current",
+    "description": "Compatibility table group"
+  },
   "kFlyBv": {
     "defaultMessage": "No entry holds this card, so it landed with no runner against it.",
     "description": "Notice on a borrowed invented read: what the event sees"
@@ -8719,6 +8863,10 @@
     "defaultMessage": "The distance is missing: without it, start intervals are not checked.",
     "description": "Competition settings: the rules' shortest start intervals depend on the race's distance, which is not chosen"
   },
+  "mDeEAv": {
+    "defaultMessage": "always the newest",
+    "description": "Compatibility note: a website needs no update"
+  },
   "mDriXo": {
     "defaultMessage": "More actions",
     "description": "Data grid button folding the list's actions into a menu on a narrow screen"
@@ -8838,6 +8986,10 @@
   "mnpS1c": {
     "defaultMessage": "Preview my profile",
     "description": "Link to one's own profile while it is off"
+  },
+  "mo3Wt2": {
+    "defaultMessage": "Web Serial, on the secure site",
+    "description": "Compatibility note: the browser API a station is reached through"
   },
   "mo8eOk": {
     "defaultMessage": "Everyone writes to the cloud again, and this machine keeps its copy.",
@@ -9391,6 +9543,10 @@
     "defaultMessage": "Load older changes",
     "description": "History graph: button loading the next older changes"
   },
+  "puFHzx": {
+    "defaultMessage": "SPORTident",
+    "description": "Compatibility table group"
+  },
   "pyQF5N": {
     "defaultMessage": "always shown",
     "description": "A grid column that cannot be hidden or removed"
@@ -9434,6 +9590,10 @@
   "qC6f/i": {
     "defaultMessage": "Round",
     "description": "History: one round of a series"
+  },
+  "qF5XG+": {
+    "defaultMessage": "Writing to the card on the station",
+    "description": "Compatibility table row"
   },
   "qFu/q0": {
     "defaultMessage": "No",
@@ -9719,6 +9879,10 @@
     "defaultMessage": "Results are public and need no account. Everything else — entries, the people organising, the cards that were read — is visible only to the organisers of that race.",
     "description": "Who can see what"
   },
+  "rhycSA": {
+    "defaultMessage": "A station or a Bluetooth device is reached from a browser only on the secure site, not on a venue machine's address. Apps for Mac, iPhone and iPad are being prepared.",
+    "description": "Compatibility page: footnotes"
+  },
   "ri2lok": {
     "defaultMessage": "Failed",
     "description": "Usage column: how many failed"
@@ -9907,6 +10071,10 @@
     "defaultMessage": "Switch between light and dark mode",
     "description": "Tooltip on the theme toggle"
   },
+  "sqEosI": {
+    "defaultMessage": "Updates",
+    "description": "Compatibility table row"
+  },
   "srzAvN": {
     "defaultMessage": "Delete “{name}” for good?",
     "description": "Title of deleting a race out of the bin"
@@ -10090,6 +10258,10 @@
   "tx1w1R": {
     "defaultMessage": "File",
     "description": "Label of the file chooser"
+  },
+  "u/DwTh": {
+    "defaultMessage": "not yet tried on the real device",
+    "description": "Compatibility note: written from the documentation, not tested on hardware"
   },
   "u1VW/O": {
     "defaultMessage": "Largest paint",
@@ -10591,6 +10763,10 @@
     "defaultMessage": "No entry holds this card. Find the runner holding it — their card becomes this one — or enter them. Either way they are ticked off as started.",
     "description": "Explanation in the dialog about an unknown card at the start"
   },
+  "wMa1rq": {
+    "defaultMessage": "A Reader BT over Bluetooth",
+    "description": "Compatibility table row"
+  },
   "wQ/NCz": {
     "defaultMessage": "You administer this deployment through its configuration. Ask whoever runs the server to remove you from it.",
     "description": "Account deletion blocker: an administrator set in the server's configuration"
@@ -10655,6 +10831,10 @@
     "defaultMessage": "Disconnect",
     "description": "Button releasing the station"
   },
+  "wqHldm": {
+    "defaultMessage": "while the page stays open",
+    "description": "Compatibility note: a browser prints every read only while its tab is open"
+  },
   "wr7O0z": {
     "defaultMessage": "The race is running on {machine}, which this machine reaches over the venue's network. Open it there — it asks for the race's phrase.",
     "description": "Under a failed event page on a machine that follows the race, naming the machine running it"
@@ -10714,6 +10894,10 @@
   "xBQa8I": {
     "defaultMessage": "Slip printer",
     "description": "Heading of the printer card"
+  },
+  "xEPc+i": {
+    "defaultMessage": "does not work",
+    "description": "Compatibility legend"
   },
   "xGOdsI": {
     "defaultMessage": "Upload a file",

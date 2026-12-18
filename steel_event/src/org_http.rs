@@ -31,6 +31,7 @@ pub fn attach_orgs(router: Router, services: Arc<Services>) -> Router {
         // Public directory and the caller's pending invitations must be declared before
         // the `{id}` route so they are not captured as an organisation id.
         .route(PUBLIC_ORGS_PATH, get(list_public_orgs))
+        .route(SUPER_ADMIN_ORG_TESTERS_PATH, get(testers_mark).put(set_testers_mark))
         .route(ORG_INVITATIONS_PATH, get(list_my_invitations))
         .route(
             &format!("{ORGS_PATH}/{{id}}"),
@@ -259,6 +260,44 @@ const PUBLIC_PAGE_COMPETITIONS: usize = 200;
 
 /// `GET /api/organisations/{id or slug}/public` — an organisation's public page.
 ///
+/// Whether an organisation is marked as testers (`crate::testers`), and marking it: global
+/// administrators only, and a 404 for anybody else — the mark is not something to learn of.
+pub const SUPER_ADMIN_ORG_TESTERS_PATH: &str = "/api/super-admin/organisations/{id}/testers";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct TestersMark {
+    testers: bool,
+}
+
+async fn testers_mark(
+    State(services): State<Arc<Services>>,
+    AuthUser(claims): AuthUser,
+    headers: axum::http::HeaderMap,
+    Path(id): Path<String>,
+) -> ApiResult<Json<TestersMark>> {
+    if !services.is_super_admin(&claims, crate::auth::bearer(&headers)).await {
+        return Err(ApiError::NotFound);
+    }
+    let org = services.orgs.find(&id).await?.ok_or(ApiError::NotFound)?;
+    Ok(Json(TestersMark { testers: org.testers }))
+}
+
+async fn set_testers_mark(
+    State(services): State<Arc<Services>>,
+    AuthUser(claims): AuthUser,
+    headers: axum::http::HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<TestersMark>,
+) -> ApiResult<Json<TestersMark>> {
+    if !services.is_super_admin(&claims, crate::auth::bearer(&headers)).await {
+        return Err(ApiError::NotFound);
+    }
+    let org = services.orgs.find(&id).await?.ok_or(ApiError::NotFound)?;
+    let org = services.orgs.set_testers(&org.id, body.testers).await?;
+    tracing::info!(org = %org.id, testers = org.testers, "an organisation's testers mark was changed");
+    Ok(Json(TestersMark { testers: org.testers }))
+}
+
 /// A public organisation answers anybody, signed in or not; a private one only its members and
 /// an administrator, and everybody else the 404 an unknown handle gets. The competitions are
 /// the ones anybody may read — public, not a demo, no password — whoever is asking: this is
@@ -277,12 +316,15 @@ async fn org_public_page(
     if org.visibility != Visibility::Public && role.is_none() {
         return Err(ApiError::NotFound);
     }
+    // A testers' race is on no page the world reads; on their own, for themselves.
+    let testers = crate::testers::Testers::load(&services.orgs).await?;
+    let viewer = claims.as_ref().map(|c| c.sub.as_str());
     let mut competitions: Vec<crate::api::PublicEvent> = services
         .events
         .list_public()
         .await?
         .into_iter()
-        .filter(|e| !e.demo && e.passwords().is_empty() && e.organiser_ids().contains(&org.id))
+        .filter(|e| !e.demo && e.passwords().is_empty() && e.organiser_ids().contains(&org.id) && !testers.hides(e, viewer))
         .map(|e| crate::api::PublicEvent::of(&e))
         .collect();
     // Newest day first; a race with no day yet after every dated one.

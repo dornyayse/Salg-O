@@ -21,12 +21,20 @@
     "defaultMessage": "sablon",
     "description": "Where a setting's answer comes from: the template the competition was made from"
   },
+  "+FpyXI": {
+    "defaultMessage": "működik",
+    "description": "Compatibility legend"
+  },
   "+G+sMG": {
     "defaultMessage": "{done} / {total}",
     "description": "Progress of a running job"
   },
   "+GvVC8": {
     "defaultMessage": "Legyen adminisztrátor"
+  },
+  "+Hdde+": {
+    "defaultMessage": "Chrome Androidon",
+    "description": "Compatibility table column"
   },
   "+KEn/y": {
     "defaultMessage": "Függő meghívások"
@@ -69,6 +77,10 @@
   "/BBM4N": {
     "defaultMessage": "Újra"
   },
+  "/Btlq3": {
+    "defaultMessage": "Több verseny megnyitva egymás mellett",
+    "description": "Compatibility table row"
+  },
   "/DLHiP": {
     "defaultMessage": "Rövidtávú OB (ROB)",
     "description": "Name of a template for creating a race"
@@ -94,6 +106,10 @@
   },
   "/ik9n5": {
     "defaultMessage": "Másolva"
+  },
+  "/Rw8wy": {
+    "defaultMessage": "Hőnyomtató Bluetooth Low Energyn",
+    "description": "Compatibility table row"
   },
   "/vVEZN": {
     "defaultMessage": "(te)"
@@ -161,6 +177,10 @@
     "defaultMessage": "Forduló eltávolítása",
     "description": "Removes a stage while creating a competition"
   },
+  "0tE3P+": {
+    "defaultMessage": "Állomás USB-kábelen",
+    "description": "Compatibility table row"
+  },
   "0WCIri": {
     "defaultMessage": "Az összeállítást a 0-idő előtt 2 órával le kell adni.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -208,6 +228,10 @@
   "1At4HC": {
     "defaultMessage": "Ezzel kikapcsolod {stations}. A dugókák egyszerre csak egy úton jöhetnek be.",
     "description": "Body asking before changing how the station connects; stations is a list such as 'the demo station and the USB station'"
+  },
+  "1Dbh9E": {
+    "defaultMessage": "Eredmények, rajtlisták és nevezések",
+    "description": "Compatibility table row"
   },
   "1Jw83W": {
     "defaultMessage": "Vissza erre",
@@ -296,6 +320,10 @@
   "450BqT": {
     "defaultMessage": "A megerősítéshez írja be: {email}. Ez nem vonható vissza."
   },
+  "4bg6eX": {
+    "defaultMessage": "lapokon",
+    "description": "Compatibility note: a browser opens several races as tabs"
+  },
   "4BhbGJ": {
     "defaultMessage": "Váltó",
     "description": "Name a stage is given when a race is made from a template"
@@ -353,6 +381,10 @@
   "5VGX7H": {
     "defaultMessage": "Futam",
     "description": "Label before the rounds card reads can be filed under, in the station dialog"
+  },
+  "5wqbs0": {
+    "defaultMessage": "Chrome vagy Edge számítógépen",
+    "description": "Compatibility table column"
   },
   "682eLA": {
     "defaultMessage": "Iskolákban vagy a Tájfutás Világhetén rendezett verseny: kevés dugóka jár körbe a futók között, és kiolvasáskor mondjuk meg, kié volt a futás.",
@@ -480,6 +512,10 @@
     "defaultMessage": "Fordulónként eltér",
     "description": "Opens one answer per stage under a setting"
   },
+  "ACi9yv": {
+    "defaultMessage": "Windows-alkalmazás",
+    "description": "Compatibility table column"
+  },
   "AhfXwW": {
     "defaultMessage": "hol történt: a weboldalon, a Windows- vagy az Android-alkalmazásban, és a lap alján látható verziószám;",
     "description": "Support page: what a bug report should contain"
@@ -534,6 +570,10 @@
   "BCt4GN": {
     "defaultMessage": "JWOC középtáv",
     "description": "Name of a template for creating a race"
+  },
+  "bcYC5b": {
+    "defaultMessage": "soros portként; még nem próbáltuk",
+    "description": "Compatibility note: a classic Bluetooth printer on Windows"
   },
   "bdH/CQ": {
     "defaultMessage": "Kiadás",
@@ -619,6 +659,10 @@
     "defaultMessage": "A rendező dolga",
     "description": "A rule Salg-O does nothing about"
   },
+  "CsFWfC": {
+    "defaultMessage": "A rendszerbe telepített nyomtató",
+    "description": "Compatibility table row"
+  },
   "cWzGrZ": {
     "defaultMessage": "Megjelent annak a szabályzatnak az újabb kiadása, amelyet ez a verseny követ. A verseny a mostaninál marad, hacsak át nem teszed.",
     "description": "Explains why an event is being offered a newer edition of its rules"
@@ -631,6 +675,10 @@
     "defaultMessage": "A <app>Salg-O</app> ingyenes tájfutóverseny-rendező program: nevezés, rajtlista, rajtoltatás, dugókakiolvasás cetlinyomtatással és eredmények, egy versenyre vagy sorozatra. Működik a weben, és alkalmazásként a célban, amely internettel vagy anélkül is lebonyolítja a versenyt.",
     "description": "About page: what the application is"
   },
+  "CZEXUq": {
+    "defaultMessage": "a Google Playen keresztül",
+    "description": "Compatibility note: the Android app is updated by Google Play"
+  },
   "CZqQF4": {
     "defaultMessage": "Selejtező",
     "description": "Name a stage is given when a race is made from a template"
@@ -638,6 +686,10 @@
   "D+69V6": {
     "defaultMessage": "{name} sablon törlése",
     "description": "Button deleting one of an organisation's templates"
+  },
+  "D9VdPx": {
+    "defaultMessage": "Cetli minden kiolvasáshoz, gombnyomás nélkül",
+    "description": "Compatibility table row"
   },
   "DA37Q4": {
     "defaultMessage": "A listát nem sikerült betölteni.",
@@ -663,6 +715,10 @@
     "defaultMessage": "A nyilvános tábla",
     "description": "Support page: link to the public issue tracker"
   },
+  "Dw/Qll": {
+    "defaultMessage": "Firefox",
+    "description": "Compatibility table column"
+  },
   "Eaq7gj": {
     "defaultMessage": "Mentés sablonként",
     "description": "Title of the dialog keeping a competition's settings as a template"
@@ -674,6 +730,10 @@
   "Ed1pjj": {
     "defaultMessage": "Mit kér a szabályzat?",
     "description": "Link from a competition's settings to the rules page, at its kind of race"
+  },
+  "eDrw66": {
+    "defaultMessage": "Safari, iPhone és iPad",
+    "description": "Compatibility table column"
   },
   "EJyBrR": {
     "defaultMessage": "Csak az kap helyezést, aki a pályát hibátlanul teljesítette.",
@@ -731,6 +791,10 @@
     "defaultMessage": "A <app>Salg-O</app>-ról",
     "description": "Title of the about page"
   },
+  "G5THVi": {
+    "defaultMessage": "Web Bluetooth, a biztonságos oldalon",
+    "description": "Compatibility note: the browser API a Bluetooth device is reached through"
+  },
   "g9juzW": {
     "defaultMessage": "A csapat tagjai egymás után futnak, kombinált pályákon. A bajnokságok kategóriái készen vannak.",
     "description": "What a template for creating a race makes, on its card"
@@ -738,6 +802,10 @@
   "G9SH+A": {
     "defaultMessage": "{count, plural, =0 {Még nincs jelszó} other {# jelszó}}",
     "description": "A race seen with a password: how many there are; opens them"
+  },
+  "GFMWQP": {
+    "defaultMessage": "Verseny lebonyolítása internet nélkül",
+    "description": "Compatibility table row"
   },
   "GIWmvJ": {
     "defaultMessage": "Európa-bajnokság: három futam, mindegyikből az első 15 jut a döntőbe.",
@@ -759,9 +827,17 @@
     "defaultMessage": "WOC rövidtáv",
     "description": "Name of a template for creating a race"
   },
+  "Gvh/hS": {
+    "defaultMessage": "Android-alkalmazás",
+    "description": "Compatibility table column"
+  },
   "gxQ42y": {
     "defaultMessage": "Csapatverseny, összesített",
     "description": "Name of a template for creating a race"
+  },
+  "GzXpFa": {
+    "defaultMessage": "Hőnyomtató Bluetoothon (klasszikus)",
+    "description": "Compatibility table row"
   },
   "H+h9ty": {
     "defaultMessage": "Váltás",
@@ -791,9 +867,25 @@
     "defaultMessage": "Minimális rajtidőközök táv, korcsoport és létszám szerint.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "hg25qU": {
+    "defaultMessage": "magát frissíti",
+    "description": "Compatibility note: the Windows app replaces itself with a newer version"
+  },
+  "HgB+uH": {
+    "defaultMessage": "A <app>Salg-O</app> bármely mai böngészőben működik. Az alkalmazások azt adják hozzá, amire a böngésző nem képes: verseny internet nélkül, állomás kábelen, cetlinyomtató.",
+    "description": "Introduction of the compatibility page"
+  },
+  "HJ+BzJ": {
+    "defaultMessage": "az alatta írt feltétellel",
+    "description": "Compatibility legend"
+  },
   "HMcneA": {
     "defaultMessage": "Szenior világbajnokság: a két távnak közös a selejtezője, és a középtávú döntő után a versenyzők a hosszútávú döntők között mozognak.",
     "description": "What a template for creating a race makes, on its card"
+  },
+  "hUskdk": {
+    "defaultMessage": "feltétellel",
+    "description": "Compatibility cell, for a screen reader: works with a condition"
   },
   "hUsqED": {
     "defaultMessage": "Egyéni verseny",
@@ -873,6 +965,10 @@
   "JAuUv5": {
     "defaultMessage": "Középtávú döntő",
     "description": "Name a stage is given when a race is made from a template"
+  },
+  "JbSlpG": {
+    "defaultMessage": "Verseny szervezése: kategóriák, pályák, sorsolás, beállítások",
+    "description": "Compatibility table row"
   },
   "JdSJ1P": {
     "defaultMessage": "A rövidtávú döntő a futamok fordított helyezési sorrendjében indul, a győztesek utoljára.",
@@ -962,6 +1058,10 @@
     "defaultMessage": "Világbajnokságon és világkupán a vegyes csapatok és egy ország második csapata nem kap helyezést.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "kEpY3+": {
+    "defaultMessage": "Frissítés",
+    "description": "Compatibility table group"
+  },
   "KGv2fP": {
     "defaultMessage": "eltér a szabálytól",
     "description": "A setting set by hand away from what the chosen rulebook asks"
@@ -1033,6 +1133,10 @@
     "defaultMessage": "Segítség",
     "description": "Footer link to the support page"
   },
+  "LgLqaZ": {
+    "defaultMessage": "Mindennap",
+    "description": "Compatibility table group"
+  },
   "lh37a/": {
     "defaultMessage": "Az azonos pályát futó kategóriákat (ha el nem kerülhető) időben el kell választani: olyan rajtidőket kapjanak, amelyek nem fedik egymást.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -1085,6 +1189,10 @@
     "defaultMessage": "Hiányzik a táv: enélkül a rajtidőközöket nem ellenőrizzük.",
     "description": "Competition settings: the rules' shortest start intervals depend on the race's distance, which is not chosen"
   },
+  "mDeEAv": {
+    "defaultMessage": "mindig a legújabb",
+    "description": "Compatibility note: a website needs no update"
+  },
   "mdmyxA": {
     "defaultMessage": "Hiba bejelentése, kérés",
     "description": "Support page: heading over bug reports and requests"
@@ -1114,6 +1222,10 @@
   "MNEy1I": {
     "defaultMessage": "Testreszabás: {stage}",
     "description": "Heading over one stage's own settings"
+  },
+  "mo3Wt2": {
+    "defaultMessage": "Web Serial, a biztonságos oldalon",
+    "description": "Compatibility note: the browser API a station is reached through"
   },
   "mOGyJR": {
     "defaultMessage": "{count} kategória készen áll: {names}.",
@@ -1158,6 +1270,10 @@
   "n6HMid": {
     "defaultMessage": "Más verseny",
     "description": "Choice of championships, over their templates: none of those named"
+  },
+  "NBY10J": {
+    "defaultMessage": "Tesztelők",
+    "description": "Super-admin switch: the organisation is a group of testers"
   },
   "NjCCu1": {
     "defaultMessage": "A bajnokság kategóriái, korhatáraikkal és életkorösszegeikkel.",
@@ -1227,6 +1343,10 @@
     "defaultMessage": "Sprint váltó: nő, férfi, férfi, nő; a szenioroknál háromfős.",
     "description": "What a template for creating a race makes, on its card"
   },
+  "ONb10d": {
+    "defaultMessage": "Mi hol működik",
+    "description": "Title of the compatibility page"
+  },
   "oObIE/": {
     "defaultMessage": "Minden más beállítás a szabályzat és a sablon szerinti. Amelyiken változtatsz, az itt megjelenik.",
     "description": "Creating a race run by a federation's rules: the summary names only what is left to decide and what was changed"
@@ -1267,6 +1387,10 @@
     "defaultMessage": "Szokásos",
     "description": "A stage that is neither a qualification nor a final"
   },
+  "PqM/dq": {
+    "defaultMessage": "USB-OTG kábellel",
+    "description": "Compatibility note: a station plugged into a phone"
+  },
   "Pr92tW": {
     "defaultMessage": "átlag, utolsó lépés",
     "description": "Monitoring tile hint"
@@ -1274,6 +1398,10 @@
   "pTBi1I": {
     "defaultMessage": "És a szokásos kísérő kategóriák, amelyek nem részei a bajnokságnak: {names}.",
     "description": "Creating a championship: a tick, on at first, for the side categories made with it"
+  },
+  "puFHzx": {
+    "defaultMessage": "SPORTident",
+    "description": "Compatibility table group"
   },
   "PuYWK5": {
     "defaultMessage": "Döntő",
@@ -1283,9 +1411,21 @@
     "defaultMessage": "Javítások a verseny napján: {stage}",
     "description": "Heading over a stage's corrections: failed controls, clocks, legs that do not count"
   },
+  "Q4+Rsj": {
+    "defaultMessage": "egy azonos hálózaton lévő alkalmazáson keresztül",
+    "description": "Compatibility note: a browser reaches an offline race only by way of an app at the venue"
+  },
   "qAhQ8/": {
     "defaultMessage": "5–12 kötelező pont, a térképen nagybetűvel jelölve, minden tagnak ugyanolyan térképpel.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
+  },
+  "QdXUPj": {
+    "defaultMessage": "Cetlik",
+    "description": "Compatibility table group"
+  },
+  "qF5XG+": {
+    "defaultMessage": "Írás az állomáson lévő dugókára",
+    "description": "Compatibility table row"
   },
   "QKvnVQ": {
     "defaultMessage": "melyik versenyen és melyik képernyőn;",
@@ -1318,6 +1458,10 @@
   "RHm292": {
     "defaultMessage": "A váltás kézérintéssel, a váltózónában történik.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
+  },
+  "rhycSA": {
+    "defaultMessage": "Állomást vagy Bluetooth-eszközt a böngésző csak a biztonságos oldalon ér el, a helyszíni gép címén nem. A Mac-, iPhone- és iPad-alkalmazás előkészületben van.",
+    "description": "Compatibility page: footnotes"
   },
   "riDO67": {
     "defaultMessage": "Egy sablon mindig egy szervezeté, és a munkatársai készíthetik. Egyik szervezetnek sem vagy munkatársa.",
@@ -1403,6 +1547,10 @@
     "defaultMessage": "A <app>Salg-O</app>-t egy egyesület készíti, olyanok, akik maguk is ezzel rendeznek versenyt. Írj nekünk, mindent elolvasunk.",
     "description": "Support page: introduction"
   },
+  "sqEosI": {
+    "defaultMessage": "Frissítések",
+    "description": "Compatibility table row"
+  },
   "su+RZJ": {
     "defaultMessage": "161 nevezőtől az A döntő 80 fős; 20 és 160 között a mezőny feleződik; a 20 fősnél kisebb utolsó döntő beolvad a felette lévőbe.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -1487,6 +1635,10 @@
     "defaultMessage": "Kulcsok",
     "description": "Monitoring tile: Redis keys"
   },
+  "u/DwTh": {
+    "defaultMessage": "valódi eszközön még nem próbáltuk",
+    "description": "Compatibility note: written from the documentation, not tested on hardware"
+  },
   "U4pqHV": {
     "defaultMessage": "Népszerűsítő verseny",
     "description": "Name of a template for creating a race"
@@ -1494,6 +1646,10 @@
   "u4vSFW": {
     "defaultMessage": "Táv…",
     "description": "In a stage's distance field, where none is chosen"
+  },
+  "U4zLsf": {
+    "defaultMessage": "A verseny kiszolgálása a helyszíni hálózat telefonjainak és laptopjainak",
+    "description": "Compatibility table row"
   },
   "U5clG7": {
     "defaultMessage": "Selejtező és döntő",
@@ -1635,6 +1791,10 @@
     "defaultMessage": "Ki készíti",
     "description": "About page: heading over who makes the application"
   },
+  "VzeKML": {
+    "defaultMessage": "A tagjai által birtokolt és az általa rendezett versenyek csak a tagjainak jelennek meg a listákban: sem a nyilvános listában, sem nyilvános oldalakon, sem a keresőkben. A verseny saját láthatósága és a linkje változatlanul működik. A szervezet sincs a nyilvános listában, és a tagjai nem kapnak róla értesítést. A mostantól létrehozott versenyek az utolsó módosításuk után hét nappal a kukába kerülnek. Ne vegyél fel olyat, aki valódi versenyt is rendez.",
+    "description": "What marking an organisation as testers means"
+  },
   "W0vBZa": {
     "defaultMessage": "Világbajnokság (WOC)",
     "description": "Choice of championships, over their templates"
@@ -1647,6 +1807,10 @@
     "defaultMessage": "Aki holtversenyben a döntő utolsó helyén végez, mind döntőbe jut.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "WkzAfI": {
+    "defaultMessage": "A versenyen",
+    "description": "Compatibility table group"
+  },
   "WL80zm": {
     "defaultMessage": "Frissítés"
   },
@@ -1654,8 +1818,16 @@
     "defaultMessage": "{n}. forduló",
     "description": "Suggested name of a stage added while creating a competition"
   },
+  "wMa1rq": {
+    "defaultMessage": "Reader BT Bluetoothon",
+    "description": "Compatibility table row"
+  },
   "WQGPUu": {
     "defaultMessage": "A fiók nem törlődött: {reason}"
+  },
+  "wqHldm": {
+    "defaultMessage": "amíg az oldal nyitva van",
+    "description": "Compatibility note: a browser prints every read only while its tab is open"
   },
   "wU1BSs": {
     "defaultMessage": "{count, plural, one {Egy forduló} other {# forduló}}",
@@ -1689,6 +1861,10 @@
     "defaultMessage": "Csapatverseny, összesített idővel",
     "description": "A form a race is run in, as a heading on the rules page"
   },
+  "xEPc+i": {
+    "defaultMessage": "nem működik",
+    "description": "Compatibility legend"
+  },
   "XImpBe": {
     "defaultMessage": "Selejtező és döntő",
     "description": "A form a race is run in, as a heading on the rules page"
@@ -1712,6 +1888,10 @@
   "xvJyze": {
     "defaultMessage": "Délelőtt selejtező, délután döntő. F70-től és N55-től a kategóriák egyből a döntőt futják.",
     "description": "What a template for creating a race makes, on its card"
+  },
+  "XYoCh1": {
+    "defaultMessage": "a rendszer nyomtatási ablakán át",
+    "description": "Compatibility note: a browser prints a slip through the print dialog"
   },
   "xysnOk": {
     "defaultMessage": "Egy forduló sötétben. A rajt idejét a naplementéhez kell igazítani.",
@@ -2911,6 +3091,10 @@
   "yUsPGC": {
     "defaultMessage": "Biztonsági hiba bejelentése",
     "description": "Support page: heading over reporting a vulnerability"
+  },
+  "YWJa1t": {
+    "defaultMessage": "Legrégebbi verzió",
+    "description": "Compatibility table: the row of minimum versions"
   },
   "yY12yA": {
     "defaultMessage": "Európa-bajnokság: négyfős csapatok, az első és az utolsó futó nő.",

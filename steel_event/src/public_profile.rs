@@ -154,13 +154,14 @@ pub async fn page(services: &Services, handle: &str, viewer: Option<&str>) -> Re
         .filter(|o| o.role_of(&uid).is_some())
         .map(|o| ProfileOrganisation { name: o.name, slug: o.slug })
         .collect();
+    let testers = crate::testers::Testers::load(&services.orgs).await?;
     let mut competitions: Vec<PublicEvent> = services
         .events
         .list_public()
         .await?
         .into_iter()
         .filter(|e| {
-            !e.demo && e.passwords().is_empty() && e.members.get(&uid).is_some_and(|role| *role >= Role::Manager)
+            !e.demo && e.passwords().is_empty() && e.members.get(&uid).is_some_and(|role| *role >= Role::Manager) && !testers.hides(e, viewer)
         })
         .map(|e| PublicEvent::of(&e))
         .collect();

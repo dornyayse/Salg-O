@@ -99,6 +99,13 @@ pub struct Organisation {
     /// The club's own website, linked from its page.
     #[serde(default)]
     pub website: String,
+    /// A global administrator has marked it as testers: what it and its members make is listed
+    /// for its members alone (`crate::testers`). Never told to anybody else.
+    #[serde(default)]
+    pub testers: bool,
+    /// When it was marked, for what is deleted after it (`testers::sweep`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub testers_since: Option<String>,
     /// A global administrator has let it host files for others (`org_files`).
     #[serde(default)]
     pub uploads_allowed: bool,
@@ -128,6 +135,8 @@ impl Organisation {
             description: String::new(),
             website: String::new(),
             uploads_allowed: false,
+            testers: false,
+            testers_since: None,
         }
     }
 
@@ -274,13 +283,14 @@ impl OrgStore {
             .all()
             .await?
             .into_iter()
-            .filter(|o| o.visibility == Visibility::Public && o.role_of(uid).is_none())
+            .filter(|o| o.visibility == Visibility::Public && !o.testers && o.role_of(uid).is_none())
             .collect())
     }
 
     /// Every public organisation, members' own included — the directory as a whole.
     pub async fn list_public(&self) -> Result<Vec<Organisation>> {
-        Ok(self.all().await?.into_iter().filter(|o| o.visibility == Visibility::Public).collect())
+        // Not the testers: an organisation nobody outside it is to come across.
+        Ok(self.all().await?.into_iter().filter(|o| o.visibility == Visibility::Public && !o.testers).collect())
     }
 
     /// An organisation by its id or by its slug, which is what a page address carries.
@@ -392,6 +402,18 @@ impl OrgStore {
         self.core
             .set_path(ORGS_NAMESPACE, id, "$.website", &org.website, json!({ "op": "set_org_details" }))
             .await?;
+        Ok(org)
+    }
+
+    /// Marks it as testers, or not — a global administrator's decision (`crate::testers`).
+    pub async fn set_testers(&self, id: &str, testers: bool) -> Result<Organisation> {
+        let mut org = self.load(id).await?;
+        // Marked again while marked keeps the day it was first marked.
+        let since = testers.then(|| org.testers_since.clone().filter(|_| org.testers).unwrap_or_else(steel_core::now_ts));
+        org.testers = testers;
+        org.testers_since = since.clone();
+        self.core.set_path(ORGS_NAMESPACE, id, "$.testers", &testers, json!({ "op": "set_org_testers" })).await?;
+        self.core.set_path(ORGS_NAMESPACE, id, "$.testers_since", &since, json!({ "op": "set_org_testers" })).await?;
         Ok(org)
     }
 

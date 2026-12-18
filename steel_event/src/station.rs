@@ -849,6 +849,7 @@ fn is_cp2110_id(device: &str) -> bool {
     let Some(rest) = device.strip_prefix("hid:") else { return false };
     let Some((vid, pid)) = rest.split_once(':') else { return false };
     match (u16::from_str_radix(vid, 16), u16::from_str_radix(pid, 16)) {
+        #[cfg(feature = "wired")]
         (Ok(vid), Ok(pid)) => steel_si::transport::cp2110::is_cp2110(vid, pid),
         _ => false,
     }
@@ -888,7 +889,15 @@ async fn close_for_reopening(device: &str, reader: &SiReader) {
     }
 }
 
+/// A build with no cable to a station (`wired` off: an iPhone's) reaches a Reader BT alone.
+#[cfg(not(feature = "wired"))]
+async fn open_device(device: &str, baud: u32) -> Result<SiReader> {
+    let _ = baud;
+    anyhow::bail!("this build reaches a station over Bluetooth only, and {device} is not one")
+}
+
 /// Opens whichever kind of device the id names.
+#[cfg(feature = "wired")]
 async fn open_device(device: &str, baud: u32) -> Result<SiReader> {
     if let Some(name) = device.strip_prefix(PLATFORM_USB_PREFIX) {
         let platform = platform_usb()
@@ -919,6 +928,7 @@ async fn open_device(device: &str, baud: u32) -> Result<SiReader> {
 }
 
 /// Opens whichever kind of device the id names.
+#[cfg(feature = "wired")]
 fn open(device: &str, baud: u32) -> Result<SiReader> {
     if let Some(rest) = device.strip_prefix("hid:") {
         let (vid, pid) = rest

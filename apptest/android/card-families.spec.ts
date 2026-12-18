@@ -160,7 +160,7 @@ for (const family of FAMILIES) {
     expect(controlsOf(read)).toEqual(runCourse(clean));
 
     const count = (await reads()).length;
-    await page.getByRole("button", { name: "Utolsó kártya újbóli beolvasása" }).click();
+    await page.getByRole("button", { name: "Utolsó dugóka újbóli beolvasása" }).click();
     await page.waitForTimeout(4_000);
     expect((await reads()).length, "a second read of an unchanged card made another run").toBe(count);
 

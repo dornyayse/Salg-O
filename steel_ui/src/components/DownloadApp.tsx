@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Link } from "@tanstack/react-router";
 
 import { can } from "@/lib/environment";
 import { type AppDownload, downloadHref, humanSize, useAppDownloads } from "@/api/downloads";
@@ -75,7 +76,8 @@ export function DownloadApp({
   if (!can.offerTheApp() || builds.length === 0) return null;
 
   const tiles = (
-    <div className={cn("flex flex-wrap gap-3", centered && "justify-center", !heading && className)}>
+    <div className={cn("grid gap-3", centered && "justify-items-center", !heading && className)}>
+    <div className={cn("flex flex-wrap gap-3", centered && "justify-center")}>
       {builds.map((build) => {
         const known = PLATFORMS[build.platform];
         const name = known?.name ?? build.label;
@@ -105,6 +107,10 @@ export function DownloadApp({
           </a>
         );
       })}
+    </div>
+      <Link to="/compatibility" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        <FormattedMessage defaultMessage="What works where" description="Title of the compatibility page" />
+      </Link>
     </div>
   );
   if (!heading) return tiles;

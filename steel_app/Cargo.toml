@@ -51,7 +51,8 @@ tauri = { version = "2", features = ["tray-icon"] }
 serde = { workspace = true }
 serde_json = "1"
 # Shared HTTP service + DTOs, so the desktop app serves the same API as steel_online.
-steel_event = { path = "../steel_event", features = ["http", "discovery", "auth"] }
+# Its features by name: what a station is reached over differs by platform, below.
+steel_event = { path = "../steel_event", default-features = false, features = ["local", "http", "discovery", "auth"] }
 # The app keeps its own copy of the events it works on, so it can run a race with the
 # venue's internet down. Same store steel_online uses in a `local` build.
 steel_core = { path = "../steel_core" }
@@ -99,14 +100,23 @@ tauri-plugin-play-update = { path = "../tauri-plugin-play-update" }
 # phone falls back to when Play Services or a registered signing key is missing.
 tauri-plugin-google-auth = "0.5"
 
-# One copy of the application per machine. Desktop only: a phone has no second launch to
-# refuse, and the plugin does not build for mobile.
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-# The Reader BT over Bluetooth, held as this machine's station; Android has its own plugin.
-steel_event = { path = "../steel_event", features = ["ble"] }
+# A station on a cable — serial, USB HID, the phone's USB-OTG. Everywhere but an iPhone or
+# iPad, which has no way to one.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+steel_event = { path = "../steel_event", default-features = false, features = ["wired"] }
+
+# Bluetooth Low Energy through btleplug: the desktops, and an iPhone or iPad (CoreBluetooth).
+# Android has its own plugins for both.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# The Reader BT over Bluetooth, held as this machine's station.
+steel_event = { path = "../steel_event", default-features = false, features = ["ble"] }
 # BLE thermal printers (`ble_printer.rs`); the versions steel_si's `ble` feature already uses.
 btleplug = "0.13"
 uuid = "1"
+
+# One copy of the application per machine. Desktop only: a phone has no second launch to
+# refuse, and the plugin does not build for mobile.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 # Replacing this installation with a newer one. Desktop only, and that is the platform's
 # limit rather than a choice of ours: the plugin does not build for Android or iOS, where

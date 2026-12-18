@@ -11,7 +11,7 @@ default-members = ['steel_db', 'steel_formats', 'steel_core', 'steel_event', 'st
 # (which reads `CARGO_PKG_VERSION`) reports this one number everywhere.
 [workspace.package]
 license = "MIT"
-version = "0.11.0"
+version = "0.11.1"
 edition = "2024"
 
 [workspace.dependencies]

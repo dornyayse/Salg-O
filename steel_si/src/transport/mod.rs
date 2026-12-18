@@ -72,7 +72,12 @@ impl Transport {
             #[cfg(feature = "usb")]
             Transport::Cp2110(t) => t.read(buf).await,
             #[cfg(all(feature = "usb", windows))]
-            Transport::Cp2110Windows(t) => t.read(buf).await,
+            Transport::Cp2110Windows(t) => t.read(buf).await,            // A build with no wired transport (an iPhone's) has no connection to hold.
+            #[cfg(not(any(feature = "serial", feature = "usb")))]
+            _ => {
+                let _ = buf;
+                unreachable!("this build has no wired transport")
+            }
         }
     }
 
@@ -88,7 +93,12 @@ impl Transport {
             #[cfg(feature = "usb")]
             Transport::Cp2110(t) => t.write_all(data).await,
             #[cfg(all(feature = "usb", windows))]
-            Transport::Cp2110Windows(t) => t.write_all(data).await,
+            Transport::Cp2110Windows(t) => t.write_all(data).await,            // A build with no wired transport (an iPhone's) has no connection to hold.
+            #[cfg(not(any(feature = "serial", feature = "usb")))]
+            _ => {
+                let _ = data;
+                unreachable!("this build has no wired transport")
+            }
         }
     }
 }

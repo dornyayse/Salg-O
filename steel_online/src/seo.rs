@@ -132,6 +132,7 @@ async fn race_page(State(seo): State<Seo>, Path(handle): Path<String>, headers: 
     // run scripts (`seo_results`). Not a demo: those are not indexed anyway.
     if results
         && !race.demo
+        && !race.unlisted
         && crate::seo_results::is_over(race.last.as_deref(), &crate::seo_results::budapest_today())
         && let Ok(Some(event)) = seo.services.events.get(&race.id).await
         && let Some(block) = crate::seo_results::block(&seo.services, &event).await
@@ -237,6 +238,8 @@ struct Race {
     name: String,
     slug: String,
     demo: bool,
+    /// A testers' race (`steel_event::testers`): its page says `noindex`.
+    unlisted: bool,
     first: Option<String>,
     last: Option<String>,
     /// Public organisations: name and slug.
@@ -325,7 +328,9 @@ impl Seo {
                 organisers.push((org.name, org.slug));
             }
         }
-        Some(Race { id: event.id, name: event.name, slug: event.slug, demo: event.demo, first, last, organisers })
+        // A testers' race is kept out of search engines as a demo is.
+        let unlisted = steel_event::testers::Testers::load(&self.services.orgs).await.map(|t| t.hides(&event, None)).unwrap_or(false);
+        Some(Race { id: event.id, name: event.name, slug: event.slug, demo: event.demo, unlisted, first, last, organisers })
     }
 }
 
@@ -497,7 +502,7 @@ fn race_head(shell: &str, race: &Race, origin: &str, results: bool) -> String {
             url: format!("{origin}{path}/{page}"),
             image,
             image_alt,
-            noindex: race.demo,
+            noindex: race.demo || race.unlisted,
             json_ld: event,
         },
     )
@@ -627,10 +632,12 @@ impl Seo {
         {
             return published.clone();
         }
+        // A testers' race is in no list (`steel_event::testers`); with none known, none is.
+        let testers = steel_event::testers::Testers::load(&self.services.orgs).await.unwrap_or_default();
         let races: Vec<String> = match self.services.events.list_public().await {
             Ok(events) => events
                 .into_iter()
-                .filter(|e| !e.demo && e.passwords().is_empty())
+                .filter(|e| !e.demo && e.passwords().is_empty() && !testers.hides(e, None))
                 .map(|e| e.slug)
                 .collect(),
             Err(e) => {
@@ -755,6 +762,7 @@ mod tests {
             name: "Salgó Kupa <2026>".into(),
             slug: "salgo-kupa-2026-bdfa2658".into(),
             demo: false,
+            unlisted: false,
             first: Some("2026-08-19".into()),
             last: Some("2026-08-21".into()),
             organisers: vec![("Salgótarjáni Dornyay SE".into(), "dornyay".into())],

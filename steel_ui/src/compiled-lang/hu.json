@@ -63,6 +63,12 @@
       "value": "error"
     }
   ],
+  "+FpyXI": [
+    {
+      "type": 0,
+      "value": "működik"
+    }
+  ],
   "+G+sMG": [
     {
       "type": 1,
@@ -103,6 +109,12 @@
     {
       "type": 0,
       "value": "Legyen adminisztrátor"
+    }
+  ],
+  "+Hdde+": [
+    {
+      "type": 0,
+      "value": "Chrome Androidon"
     }
   ],
   "+HnMPK": [
@@ -401,6 +413,12 @@
       "value": "Előtte"
     }
   ],
+  "/Btlq3": [
+    {
+      "type": 0,
+      "value": "Több verseny megnyitva egymás mellett"
+    }
+  ],
   "/C1vnR": [
     {
       "type": 0,
@@ -443,6 +461,12 @@
     {
       "type": 0,
       "value": "(nem létezett)"
+    }
+  ],
+  "/Rw8wy": [
+    {
+      "type": 0,
+      "value": "Hőnyomtató Bluetooth Low Energyn"
     }
   ],
   "/Rxj5v": [
@@ -907,6 +931,12 @@
       "value": "Nincs párosított nyomtató ezen az eszközön."
     }
   ],
+  "0tE3P+": [
+    {
+      "type": 0,
+      "value": "Állomás USB-kábelen"
+    }
+  ],
   "0tUkZ3": [
     {
       "type": 0,
@@ -1011,6 +1041,12 @@
     {
       "type": 0,
       "value": ". A dugókák egyszerre csak egy úton jöhetnek be."
+    }
+  ],
+  "1Dbh9E": [
+    {
+      "type": 0,
+      "value": "Eredmények, rajtlisták és nevezések"
     }
   ],
   "1FZp3b": [
@@ -2067,6 +2103,12 @@
       "value": "Nem frissül"
     }
   ],
+  "4bg6eX": [
+    {
+      "type": 0,
+      "value": "lapokon"
+    }
+  ],
   "4bgW97": [
     {
       "type": 1,
@@ -2529,6 +2571,12 @@
     {
       "type": 0,
       "value": "Amíg ez tart, semmit nem lehet módosítani. Általában néhány másodperc."
+    }
+  ],
+  "5wqbs0": [
+    {
+      "type": 0,
+      "value": "Chrome vagy Edge számítógépen"
     }
   ],
   "5xEJuz": [
@@ -3971,6 +4019,12 @@
       "value": "Rajtidő"
     }
   ],
+  "ACi9yv": [
+    {
+      "type": 0,
+      "value": "Windows-alkalmazás"
+    }
+  ],
   "AFrL/i": [
     {
       "type": 1,
@@ -4647,6 +4701,12 @@
       "value": "meghívott valakit"
     }
   ],
+  "CZEXUq": [
+    {
+      "type": 0,
+      "value": "a Google Playen keresztül"
+    }
+  ],
   "CZqQF4": [
     {
       "type": 0,
@@ -4699,6 +4759,12 @@
     {
       "type": 0,
       "value": "A rendező dolga"
+    }
+  ],
+  "CsFWfC": [
+    {
+      "type": 0,
+      "value": "A rendszerbe telepített nyomtató"
     }
   ],
   "Cyjj13": [
@@ -4783,6 +4849,12 @@
     {
       "type": 0,
       "value": " bemutató"
+    }
+  ],
+  "D9VdPx": [
+    {
+      "type": 0,
+      "value": "Cetli minden kiolvasáshoz, gombnyomás nélkül"
     }
   ],
   "D9ZT0h": [
@@ -5063,6 +5135,12 @@
     {
       "type": 0,
       "value": "+ szöveg"
+    }
+  ],
+  "Dw/Qll": [
+    {
+      "type": 0,
+      "value": "Firefox"
     }
   ],
   "DxPCOV": [
@@ -5713,6 +5791,12 @@
       "value": "Balra"
     }
   ],
+  "G5THVi": [
+    {
+      "type": 0,
+      "value": "Web Bluetooth, a biztonságos oldalon"
+    }
+  ],
   "G7QVv2": [
     {
       "type": 0,
@@ -5782,6 +5866,12 @@
     {
       "type": 0,
       "value": "Eredmények megjelenítése"
+    }
+  ],
+  "GFMWQP": [
+    {
+      "type": 0,
+      "value": "Verseny lebonyolítása internet nélkül"
     }
   ],
   "GIWmvJ": [
@@ -5906,10 +5996,22 @@
       "value": "Kiolvasások"
     }
   ],
+  "Gvh/hS": [
+    {
+      "type": 0,
+      "value": "Android-alkalmazás"
+    }
+  ],
   "GzLo88": [
     {
       "type": 0,
       "value": "A többi futtatása"
+    }
+  ],
+  "GzXpFa": [
+    {
+      "type": 0,
+      "value": "Hőnyomtató Bluetoothon (klasszikus)"
     }
   ],
   "H+h9ty": [
@@ -6000,6 +6102,12 @@
     {
       "type": 0,
       "value": "Dugókát adott egy nevezéshez"
+    }
+  ],
+  "HJ+BzJ": [
+    {
+      "type": 0,
+      "value": "az alatta írt feltétellel"
     }
   ],
   "HKhDh5": [
@@ -6110,6 +6218,26 @@
     {
       "type": 0,
       "value": "Segítő bejelentkezett a helyszínen"
+    }
+  ],
+  "HgB+uH": [
+    {
+      "type": 0,
+      "value": "A "
+    },
+    {
+      "type": 8,
+      "value": "app",
+      "children": [
+        {
+          "type": 0,
+          "value": "Salg-O"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " bármely mai böngészőben működik. Az alkalmazások azt adják hozzá, amire a böngésző nem képes: verseny internet nélkül, állomás kábelen, cetlinyomtató."
     }
   ],
   "Hhao7d": [
@@ -6692,6 +6820,12 @@
     {
       "type": 0,
       "value": "Ez a kiszolgáló nem teszi lehetővé a másik eszközről való bejelentkezést. Használja inkább az e-mail-címét."
+    }
+  ],
+  "JbSlpG": [
+    {
+      "type": 0,
+      "value": "Verseny szervezése: kategóriák, pályák, sorsolás, beállítások"
     }
   ],
   "JblUD1": [
@@ -7361,6 +7495,12 @@
       "value": "."
     }
   ],
+  "LgLqaZ": [
+    {
+      "type": 0,
+      "value": "Mindennap"
+    }
+  ],
   "LjLH6x": [
     {
       "type": 0,
@@ -7925,6 +8065,12 @@
       "value": "A belőle létrehozott versenyek megtartják a beállításaikat, és továbbra is megnevezik."
     }
   ],
+  "NBY10J": [
+    {
+      "type": 0,
+      "value": "Tesztelők"
+    }
+  ],
   "NI/vzO": [
     {
       "type": 0,
@@ -8287,6 +8433,12 @@
     {
       "type": 0,
       "value": "Eredmények"
+    }
+  ],
+  "ONb10d": [
+    {
+      "type": 0,
+      "value": "Mi hol működik"
     }
   ],
   "OOh/Ny": [
@@ -8733,6 +8885,12 @@
       "value": "Nincs a keresésnek megfelelő verseny."
     }
   ],
+  "PqM/dq": [
+    {
+      "type": 0,
+      "value": "USB-OTG kábellel"
+    }
+  ],
   "Pr92tW": [
     {
       "type": 0,
@@ -8791,6 +8949,12 @@
     {
       "type": 0,
       "value": "Hossz"
+    }
+  ],
+  "Q4+Rsj": [
+    {
+      "type": 0,
+      "value": "egy azonos hálózaton lévő alkalmazáson keresztül"
     }
   ],
   "Q5UxTx": [
@@ -8937,6 +9101,12 @@
     {
       "type": 0,
       "value": "Versenyek"
+    }
+  ],
+  "QdXUPj": [
+    {
+      "type": 0,
+      "value": "Cetlik"
     }
   ],
   "QfzCQe": [
@@ -10135,6 +10305,12 @@
       "value": "Népszerűsítő verseny"
     }
   ],
+  "U4zLsf": [
+    {
+      "type": 0,
+      "value": "A verseny kiszolgálása a helyszíni hálózat telefonjainak és laptopjainak"
+    }
+  ],
   "U5OM6N": [
     {
       "type": 0,
@@ -10721,6 +10897,12 @@
       "value": "Átveszem"
     }
   ],
+  "VzeKML": [
+    {
+      "type": 0,
+      "value": "A tagjai által birtokolt és az általa rendezett versenyek csak a tagjainak jelennek meg a listákban: sem a nyilvános listában, sem nyilvános oldalakon, sem a keresőkben. A verseny saját láthatósága és a linkje változatlanul működik. A szervezet sincs a nyilvános listában, és a tagjai nem kapnak róla értesítést. A mostantól létrehozott versenyek az utolsó módosításuk után hét nappal a kukába kerülnek. Ne vegyél fel olyat, aki valódi versenyt is rendez."
+    }
+  ],
   "W+NQ1I": [
     {
       "type": 0,
@@ -10945,6 +11127,12 @@
       "value": "Versenyinformációk módosítva"
     }
   ],
+  "WkzAfI": [
+    {
+      "type": 0,
+      "value": "A versenyen"
+    }
+  ],
   "WnO+AM": [
     {
       "type": 0,
@@ -11141,6 +11329,12 @@
     {
       "type": 0,
       "value": "Pálya"
+    }
+  ],
+  "XYoCh1": [
+    {
+      "type": 0,
+      "value": "a rendszer nyomtatási ablakán át"
     }
   ],
   "XakqFI": [
@@ -11401,6 +11595,12 @@
     {
       "type": 0,
       "value": "Előbb a verseny jelenlegi állapotának mentése fájlba (ajánlott)"
+    }
+  ],
+  "YWJa1t": [
+    {
+      "type": 0,
+      "value": "Legrégebbi verzió"
     }
   ],
   "YWO1XZ": [
@@ -12325,6 +12525,12 @@
     {
       "type": 0,
       "value": "kiolvasva, más lyukasztásokkal"
+    }
+  ],
+  "bcYC5b": [
+    {
+      "type": 0,
+      "value": "soros portként; még nem próbáltuk"
     }
   ],
   "bcg9Af": [
@@ -13503,6 +13709,12 @@
     {
       "type": 0,
       "value": "Verseny előtt"
+    }
+  ],
+  "eDrw66": [
+    {
+      "type": 0,
+      "value": "Safari, iPhone és iPad"
     }
   ],
   "eGUS+i": [
@@ -15101,6 +15313,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "hUskdk": [
+    {
+      "type": 0,
+      "value": "feltétellel"
+    }
+  ],
   "hUsqED": [
     {
       "type": 0,
@@ -15282,6 +15500,12 @@
     {
       "type": 0,
       "value": "Csak most látható: másold ki, amire szükséged van, mielőtt bezárod. A profilodon visszavonható."
+    }
+  ],
+  "hg25qU": [
+    {
+      "type": 0,
+      "value": "magát frissíti"
     }
   ],
   "hgZrhp": [
@@ -16561,6 +16785,12 @@
       "value": "Minden közzétett verseny"
     }
   ],
+  "kEpY3+": [
+    {
+      "type": 0,
+      "value": "Frissítés"
+    }
+  ],
   "kFlyBv": [
     {
       "type": 0,
@@ -17137,6 +17367,12 @@
       "value": "Hiányzik a táv: enélkül a rajtidőközöket nem ellenőrizzük."
     }
   ],
+  "mDeEAv": [
+    {
+      "type": 0,
+      "value": "mindig a legújabb"
+    }
+  ],
   "mDriXo": [
     {
       "type": 0,
@@ -17455,6 +17691,12 @@
     {
       "type": 0,
       "value": "Profilom előnézete"
+    }
+  ],
+  "mo3Wt2": [
+    {
+      "type": 0,
+      "value": "Web Serial, a biztonságos oldalon"
     }
   ],
   "mo8eOk": [
@@ -18692,6 +18934,12 @@
       "value": "Régebbi változások betöltése"
     }
   ],
+  "puFHzx": [
+    {
+      "type": 0,
+      "value": "SPORTident"
+    }
+  ],
   "pyQF5N": [
     {
       "type": 0,
@@ -18774,6 +19022,12 @@
     {
       "type": 0,
       "value": "Forduló"
+    }
+  ],
+  "qF5XG+": [
+    {
+      "type": 0,
+      "value": "Írás az állomáson lévő dugókára"
     }
   ],
   "qFu/q0": [
@@ -19445,6 +19699,12 @@
       "value": "Az eredmények nyilvánosak, fiók sem kell hozzájuk. Minden más — a nevezések, a szervezők, a kiolvasott chipek — csak az adott verseny szervezői számára látható."
     }
   ],
+  "rhycSA": [
+    {
+      "type": 0,
+      "value": "Állomást vagy Bluetooth-eszközt a böngésző csak a biztonságos oldalon ér el, a helyszíni gép címén nem. A Mac-, iPhone- és iPad-alkalmazás előkészületben van."
+    }
+  ],
   "ri2lok": [
     {
       "type": 0,
@@ -19813,6 +20073,12 @@
     {
       "type": 0,
       "value": "Váltás világos és sötét mód között"
+    }
+  ],
+  "sqEosI": [
+    {
+      "type": 0,
+      "value": "Frissítések"
     }
   ],
   "srzAvN": [
@@ -20275,6 +20541,12 @@
     {
       "type": 0,
       "value": "Fájl"
+    }
+  ],
+  "u/DwTh": [
+    {
+      "type": 0,
+      "value": "valódi eszközön még nem próbáltuk"
     }
   ],
   "u1VW/O": [
@@ -21223,6 +21495,12 @@
       "value": "Ezt a dugókát egyik nevezés sem tartalmazza. Keresd meg, kinél van — az ő dugókája ez lesz —, vagy vedd fel új versenyzőként. Mindkét esetben elindultként lesz kipipálva."
     }
   ],
+  "wMa1rq": [
+    {
+      "type": 0,
+      "value": "Reader BT Bluetoothon"
+    }
+  ],
   "wQ/NCz": [
     {
       "type": 0,
@@ -21358,6 +21636,12 @@
       "value": "Leválasztás"
     }
   ],
+  "wqHldm": [
+    {
+      "type": 0,
+      "value": "amíg az oldal nyitva van"
+    }
+  ],
   "wr7O0z": [
     {
       "type": 0,
@@ -21478,6 +21762,12 @@
     {
       "type": 0,
       "value": "Cetlinyomtató"
+    }
+  ],
+  "xEPc+i": [
+    {
+      "type": 0,
+      "value": "nem működik"
     }
   ],
   "xGOdsI": [

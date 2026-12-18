@@ -57,7 +57,9 @@ mod window_state;
 // The print spooler, which is how a receipt printer is reached on Windows.
 #[cfg(windows)]
 mod windows_printers;
-#[cfg(desktop)]
+// Wherever btleplug reaches the radio: the desktops, and an iPhone or iPad (CoreBluetooth).
+// Android has its own plugin.
+#[cfg(not(target_os = "android"))]
 mod ble_printer;
 
 /// The frontend built for **this window** — `steel_ui`'s `APP` build.
@@ -607,8 +609,8 @@ async fn list_printers(
     Ok(printers)
 }
 
-/// The prefix of a BLE printer's address, on every platform: `ble_printer` on a desktop,
-/// `tauri-plugin-bt-print`'s `printBle` on Android.
+/// The prefix of a BLE printer's address, on every platform: `ble_printer` on a desktop and on
+/// an iPhone or iPad, `tauri-plugin-bt-print`'s `printBle` on Android.
 const BLE_PREFIX: &str = "ble:";
 
 /// `invoke("scan_ble_printers")` — every Bluetooth LE device nearby, printers first, for the
@@ -616,12 +618,12 @@ const BLE_PREFIX: &str = "ble:";
 /// whenever the card opens.
 #[tauri::command]
 async fn scan_ble_printers(app: tauri::AppHandle) -> std::result::Result<Vec<tauri_plugin_bt_print::BleDevice>, String> {
-    #[cfg(desktop)]
+    #[cfg(not(target_os = "android"))]
     {
         let _ = &app;
         ble_printer::scan().await
     }
-    #[cfg(not(desktop))]
+    #[cfg(target_os = "android")]
     {
         use tauri_plugin_bt_print::BtPrintExt as _;
         // The plugin blocks for the scan; off the async runtime's threads.
@@ -649,12 +651,12 @@ async fn print_bytes(
     address: String,
     data: Vec<u8>,
 ) -> std::result::Result<String, String> {
-    #[cfg(desktop)]
+    #[cfg(not(target_os = "android"))]
     if address.starts_with(BLE_PREFIX) {
         let _ = &app;
         return ble_printer::print(&address, &data).await.map(str::to_owned);
     }
-    #[cfg(not(desktop))]
+    #[cfg(target_os = "android")]
     if let Some(ble) = address.strip_prefix(BLE_PREFIX) {
         use tauri_plugin_bt_print::BtPrintExt as _;
         let (app, ble) = (app.clone(), ble.to_owned());

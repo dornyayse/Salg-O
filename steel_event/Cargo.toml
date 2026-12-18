@@ -6,7 +6,7 @@ edition = "2024"
 description = "Service layer to manage one-or-many events, built on steel_core + steel_si."
 
 [features]
-default = ["local"]
+default = ["local", "wired"]
 # Local embedded backend (redb), forwarded to steel_core.
 local  = ["steel_core/local"]
 # Cloud backend (Redis), forwarded to steel_core.
@@ -14,6 +14,9 @@ online = ["steel_core/online"]
 # Shared HTTP service (axum router + server) consumed by steel_app and steel_online.
 # DTOs are always available; only the server needs this feature.
 http = ["dep:axum", "dep:tower-http", "dep:tokio", "dep:tokio-util", "dep:tokio-stream", "tokio/fs", "tokio/sync"]
+# A station on a cable: a serial port, or USB HID (`steel_si/serial`, `steel_si/hid`). Off where
+# there is no such thing — an iPhone, which has the Reader BT alone.
+wired = ["steel_si/serial", "steel_si/hid"]
 # A SPORTident Reader BT reached over Bluetooth by this machine, held as its station
 # (`steel_si/ble`). The desktop app turns it on.
 ble = ["steel_si/ble"]
@@ -26,7 +29,8 @@ auth = ["http", "dep:tower", "dep:jsonwebtoken", "dep:reqwest", "dep:tokio-tungs
 steel_core = { path = "../steel_core", default-features = false }
 # The formats themselves: what each declares and what each computes. No HTTP, no storage.
 steel_formats = { path = "../steel_formats" }
-steel_si = { path = "../steel_si" }
+# The transports are chosen by the features above; the reader itself is always wanted.
+steel_si = { path = "../steel_si", default-features = false, features = ["station"] }
 anyhow = "1"
 serde = { workspace = true }
 serde_json = { workspace = true }

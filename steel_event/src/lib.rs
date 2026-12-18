@@ -70,6 +70,7 @@ pub mod local_operator;
 pub use local_operator::LocalOperator;
 
 mod org;
+pub mod testers;
 pub use org::{
     normalise_email, Invitation, JoinRequest, OrgRole, OrgStore, Organisation, Visibility,
     ORGS_NAMESPACE,

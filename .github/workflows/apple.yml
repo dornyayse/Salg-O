@@ -1,0 +1,73 @@
+# The Apple builds, on GitHub's own macOS runners — the reason this repository has workflows at
+# all. Started by hand. Nothing here is signed yet: the Mac job proves the desktop app builds
+# and hands back a disk image to try; signing, notarising and the iPhone and iPad build come
+# with the Apple secrets.
+name: apple
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TAURI_CLI_VERSION: "^2.11"
+
+jobs:
+  macos:
+    name: macOS app (unsigned)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: steel_ui/package-lock.json
+
+      - name: Rust, for both kinds of Mac
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc -V
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: macos-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: macos-cargo-
+
+      # Both bundles: the app embeds the window's and the venue's (rust-embed resolves the two
+      # folders when it compiles).
+      - name: Frontend
+        run: |
+          npm ci --prefix steel_ui
+          npm --prefix steel_ui run build:app
+
+      - name: Tauri CLI
+        run: npm i -g @tauri-apps/cli@${{ env.TAURI_CLI_VERSION }}
+
+      # The frontend is built above, so the hook that would build it again is blanked; the
+      # updater's public key rides along as it does for Windows.
+      - name: Build
+        working-directory: steel_app
+        run: |
+          jq '.build.beforeBuildCommand = ""' tauri.updater.conf.json > "$RUNNER_TEMP/tauri.build.json"
+          tauri build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/tauri.build.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: salg-o-macos-unsigned
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7

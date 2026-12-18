@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The iPhone and iPad app's additions to its Info.plist, merged in by Tauri: what the person
+     is asked before the radio and the network are used, the background mode that keeps a
+     connected reader read with the screen off, and the export answer (HTTPS only: exempt). -->
+<plist version="1.0">
+<dict>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Salg-O uses Bluetooth to reach a SPORTident Reader BT and a slip printer.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Salg-O finds the other devices running the race on this network, and serves the race to them.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_steel._tcp</string>
+  </array>
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>bluetooth-central</string>
+  </array>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
+</dict>
+</plist>

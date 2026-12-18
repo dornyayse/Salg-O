@@ -140,7 +140,8 @@ async function readAndAssign(button) {
   );
   // Typed, as somebody at the desk would, and the one name the list narrows to taken.
   await search.setValue(meant.competitorName);
-  const row = await browser.$(`//*[@data-radix-popper-content-wrapper]//button[contains(normalize-space(.), "${meant.competitorName}")]`);
+  // The first of them: a runner entered in two rounds is in the list once for each.
+  const row = await browser.$(`(//*[@data-radix-popper-content-wrapper]//button[contains(normalize-space(.), "${meant.competitorName}")])[1]`);
   await row.waitForClickable({ timeout: 10_000, timeoutMsg: `${meant.competitorName} is not in the list` });
   await row.click();
   // Enabled once the choice has landed, and moved: the dialog grows with it. A run on another
@@ -185,7 +186,7 @@ for (const family of FAMILIES) {
 
   test(`${family}: the same card read again is the same read`, async () => {
     const count = (await reads()).length;
-    await (await app.browser.$('button[aria-label="Utolsó kártya újbóli beolvasása"]')).click();
+    await (await app.browser.$('button[aria-label="Utolsó dugóka újbóli beolvasása"]')).click();
     await app.browser.pause(4_000);
     assert.equal((await reads()).length, count, "a second read of an unchanged card made another run");
   });

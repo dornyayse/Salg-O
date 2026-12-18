@@ -205,6 +205,7 @@ async fn main() -> anyhow::Result<()> {
             let app = steel_event::attach_org_activity(app, services.clone());
             let app = steel_event::attach_hosted_roles(app, services.clone());
             steel_event::demo_expiry::spawn_sweeper(services.clone());
+            steel_event::testers::spawn_sweeper(services.clone());
             let app = attach_users(app, services.clone());
             let app = attach_plugins(app, services.clone());
             // The slip each event type prints. Read by anybody signed in, edited by an admin.
