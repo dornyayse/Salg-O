@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged into the application's manifest by Gradle.
+
+  `required="false"` on purpose. Declaring USB host support as required would make the APK
+  refuse to install on any phone that has not got it — and a phone with no OTG is still a
+  perfectly good client for a race being run on a laptop, which is what most people holding
+  one are doing. The application asks `steel_si::can_host_station()` at runtime and says so
+  when the answer is no.
+
+  There is no `<uses-permission>` for USB and there cannot be one: access to a device is
+  granted per device, by the user, through the dialogue `SiUsbPlugin` raises. That is the
+  whole reason this plugin exists.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+</manifest>

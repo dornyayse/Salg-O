@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop",
+  "description": "What only a desktop window may ask for. Separate from `default` because that file is applied on every target, including Android, and a permission naming a plugin that is not a dependency there fails the manifest with \"Permission updater:default not found\" — the same failure `tauri-plugin-opener` caused when it was declared desktop-only in Cargo.toml. `platforms` is what keeps the two apart. `remote` is repeated rather than inherited: capabilities do not merge their window or remote scopes, and the main window moves itself onto `http://localhost:1421` at start-up (steel_ui/src/auth/appOrigin.ts), so without it this capability would apply to no page the app actually shows. The updater permission is the whole point of the file — checking for a newer copy of the application and installing it, which is desktop-only because the plugin does not build for mobile and because on a phone installing a package belongs to the store. See docs/AUTO_UPDATE.md.",
+  "platforms": ["windows", "macOS", "linux"],
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://localhost:1421/*", "http://127.0.0.1:1421/*"]
+  },
+  "permissions": ["updater:default", "allow-update-channel-check", "allow-update-channel-install"]
+}

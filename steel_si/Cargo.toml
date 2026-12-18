@@ -1,0 +1,64 @@
+[package]
+name = "steel_si"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Talk to SPORTident timing hardware over serial and USB HID."
+
+[features]
+default = ["serial", "hid"]
+# Talking to a station at all: the reader and its transports, and the async runtime they run
+# on. Everything a machine needs, and nothing the card decoder does — without it the crate is
+# `card` and `protocol` alone, which is what builds to WebAssembly for a page that reads a
+# card itself (`steel_si_wasm`). Every transport implies it, so a default build is unchanged.
+station = ["dep:tokio", "dep:bytes", "dep:tracing"]
+# USB-serial / virtual COM master stations (FTDI / CP210x), through a port the operating
+# system has already made. Not available on Android, which has no such port — see `usb`.
+serial = ["station", "dep:tokio-serial"]
+# Talking to USB devices directly, pure-Rust via nusb (no system libusb/libudev). What
+# `hid` used to mean on its own, split out because it is now also how a station is reached
+# on Android: there the platform hands over a file descriptor and the CP210x bridge inside
+# the station has to be driven by this crate rather than by a kernel driver.
+usb = ["station", "dep:nusb"]
+# Raw USB HID devices. Implies `usb`, which is where nusb comes from.
+hid = ["usb"]
+# A SPORTident Reader BT reached over Bluetooth Low Energy by this machine (`reader_bt::link`),
+# through btleplug: WinRT on Windows, BlueZ over D-Bus on Linux (which links the system's
+# libdbus). For the desktop app; Android has its own Bluetooth plugin.
+ble = ["station", "dep:btleplug", "dep:uuid", "dep:futures"]
+
+[dependencies]
+# tokio-serial pulls serialport, whose default features link libudev on Linux.
+# Disable them: we open ports by path and enumerate ourselves, which keeps the
+# crate buildable on minimal hosts and bundles cleanly inside a Tauri app.
+tokio-serial = { version = "5", default-features = false, optional = true }
+nusb = { version = "0.2", optional = true, features = ["tokio"] }
+
+tokio = { version = "1", features = ["rt", "sync", "time", "io-util", "macros"], optional = true }
+bytes = { version = "1", optional = true }
+thiserror = "2"
+tracing = { version = "0.1", optional = true }
+serde = { workspace = true }
+btleplug = { version = "0.13", optional = true }
+uuid = { version = "1", optional = true }
+futures = { version = "0.3", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+# Windows has no `/dev` to scan, and the ports plus the devices behind them are in the
+# registry. Pure Rust over windows-sys, so it needs no build environment — the same
+# constraint that keeps libudev out on Linux — and it is already in the lock file, pulled
+# in by Tauri.
+winreg = "0.56"
+# SPORTident's HID units on Windows, where the HID class driver owns them and only hid.dll can
+# reach them (`transport::cp2110_windows`). Already in the lock file through Tauri.
+windows-sys = { version = "0.101", features = [
+  "Win32_Foundation",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Storage_FileSystem",
+  "Win32_Security",
+  "Win32_System_IO",
+] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }

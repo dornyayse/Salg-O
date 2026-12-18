@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-log-upload-set"
+description = "Enables the log_upload_set command without any pre-configured scope."
+commands.allow = ["log_upload_set"]
+
+[[permission]]
+identifier = "deny-log-upload-set"
+description = "Denies the log_upload_set command without any pre-configured scope."
+commands.deny = ["log_upload_set"]

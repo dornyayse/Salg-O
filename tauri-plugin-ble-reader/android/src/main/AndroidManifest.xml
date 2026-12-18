@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged into the application's manifest by Gradle.
+
+  Finding a Reader BT is a Bluetooth Low Energy scan. From Android 12 that is BLUETOOTH_SCAN,
+  declared `neverForLocation` because it is true — steel finds a reader and derives nothing about
+  where anybody is — plus BLUETOOTH_CONNECT to talk to it. Before 12 a scan needs the location
+  permission, which is therefore declared only for those versions.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- A phone without Bluetooth Low Energy is still a good client for a race; the reader is
+         one way of reading cards among several. -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+</manifest>

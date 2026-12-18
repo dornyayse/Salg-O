@@ -1,0 +1,123 @@
+[package]
+name = "steel_app"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Steel desktop application (Tauri v2)."
+
+[lib]
+# Tauri v2 keeps the app logic in a lib so the same code can target desktop and
+# (later) mobile; `main.rs` is a thin launcher.
+name = "steel_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Load the frontend from the binary instead of from a dev server. **Do not remove.**
+#
+# Tauri decides between `devUrl` and `frontendDist` on this feature and nothing else, so a
+# build without it is a build that opens `http://localhost:5174` — which works beautifully
+# on the machine that happens to be running `npm run dev`, and shows nothing at all
+# anywhere else. `cargo tauri build` adds it; a plain `cargo build --release` does not, and
+# that is the build somebody hands to a colleague. Declaring it here is what makes
+# `cargo build --release --features custom-protocol` a real release.
+custom-protocol = ["tauri/custom-protocol"]
+
+# The web inspector, in a build that is otherwise a release.
+#
+# For Android, where it is the difference between being able to look at the running page and
+# not. A release APK's webview is not debuggable — deliberately, for something handed to a
+# venue — and the documented alternative is `cargo tauri android build --debug`, which is
+# hundreds of megabytes and every architecture, so what gets inspected is not the build
+# anybody runs. This turns on `setWebContentsDebuggingEnabled` and nothing else, so
+# `chrome://inspect` finds a page that is otherwise the real thing.
+#
+# **Never in a shipped build**, which is why it is a feature and not a default: it is off in
+# CI, and turning it on would let anything with adb access to the phone drive the page.
+inspector = ["tauri/devtools"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
+# The same matcher Tauri resolves a capability's `remote.urls` with, so the test below
+# asks the real question rather than a similar-looking one.
+urlpattern = "0.6"
+regex = "1"
+url = "2"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { workspace = true }
+serde_json = "1"
+# Shared HTTP service + DTOs, so the desktop app serves the same API as steel_online.
+steel_event = { path = "../steel_event", features = ["http", "discovery", "auth"] }
+# The app keeps its own copy of the events it works on, so it can run a race with the
+# venue's internet down. Same store steel_online uses in a `local` build.
+steel_core = { path = "../steel_core" }
+semver = { workspace = true }
+tracing = "0.1"
+# The sync loop runs for the life of the app, alongside the HTTP server.
+tokio = { workspace = true }
+# Serve the built steel_ui over HTTP at `/`. axum to attach the fallback; rust-embed
+# bundles steel_ui/dist into the binary (release) / reads it from disk (debug).
+axum = { workspace = true }
+rust-embed = { version = "8", features = ["mime-guess"] }
+# Opening a URL in the *system* browser rather than in this webview. **Every target, and
+# Android above all** — it is the platform the plugin exists for, since Google will not
+# sign anybody in from inside a webview and the pairing page has to open in a real
+# browser. It spent one commit in the desktop-only section below, where it built fine on
+# Windows and failed the Android manifest with "Permission opener:allow-open-url not
+# found": a permission granted in `capabilities/` for a plugin that was not a dependency
+# on that target.
+tauri-plugin-opener = "2"
+
+# Asking Android for permission to the SPORTident station plugged into the phone, and
+# handing the descriptor down. Every target, unlike the two below: it compiles to a plugin
+# that does nothing off Android, which keeps the platform question inside the crate that is
+# about the platform rather than putting a `cfg` around every call here.
+tauri-plugin-si-usb = { path = "../tauri-plugin-si-usb" }
+
+# A slip printer over a Bluetooth serial link. Every target, for the same reason as the
+# station plugin: it compiles to a plugin that does nothing off Android.
+tauri-plugin-bt-print = { path = "../tauri-plugin-bt-print" }
+tauri-plugin-ble-reader = { path = "../tauri-plugin-ble-reader" }
+
+# Keeping a phone that runs a race serving with the app in the background: a foreground
+# service, wake and Wi-Fi locks. Every target, like the two above; started from
+# `src/keep_running.rs`.
+tauri-plugin-keep-running = { path = "../tauri-plugin-keep-running" }
+
+# Google Play's in-app update: asking Play whether a newer version is waiting, downloading it in
+# the background and installing it on a press. Every target, like the three above.
+tauri-plugin-play-update = { path = "../tauri-plugin-play-update" }
+
+# Google sign-in through the platform native way of doing it. On Android that is the
+# Credential Manager account picker — the system bottom sheet, one tap, no browser — which is
+# what makes signing in on a phone feel like the phone rather than like a web page. The
+# loopback flow in `auth/googleLoopback.ts` stays: it is what the desktop uses, and what a
+# phone falls back to when Play Services or a registered signing key is missing.
+tauri-plugin-google-auth = "0.5"
+
+# One copy of the application per machine. Desktop only: a phone has no second launch to
+# refuse, and the plugin does not build for mobile.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# The Reader BT over Bluetooth, held as this machine's station; Android has its own plugin.
+steel_event = { path = "../steel_event", features = ["ble"] }
+# BLE thermal printers (`ble_printer.rs`); the versions steel_si's `ble` feature already uses.
+btleplug = "0.13"
+uuid = "1"
+tauri-plugin-single-instance = "2"
+# Replacing this installation with a newer one. Desktop only, and that is the platform's
+# limit rather than a choice of ours: the plugin does not build for Android or iOS, where
+# installing a package is the store's business and not an application's. What the phone
+# gets instead is the version comparison in `steel_ui/src/api/updates.ts`, which tells
+# somebody an APK is waiting and hands them the link — see `docs/AUTO_UPDATE.md`.
+tauri-plugin-updater = "2"
+
+[target.'cfg(windows)'.dependencies]
+# The print spooler, for sending ESC/POS to a receipt printer that installed itself as a
+# Windows queue rather than as a serial port — which is what the one on the test machine
+# does, and what `docs/PRINTING.md` said had to be checked before this was written. Already
+# in the lock file via Tauri, so it costs no new tree.
+windows = { version = "0.101", features = ["Win32_Graphics_Printing", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security"] }

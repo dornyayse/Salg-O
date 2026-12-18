@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The race notification, in the phone's own language: English by default, Hungarian below. -->
+<resources>
+    <string name="race_running_text">This phone is running the race. Keep it switched on and charging.</string>
+    <string name="race_channel_name">Running race</string>
+    <string name="race_channel_description">While this phone runs a race</string>
+</resources>

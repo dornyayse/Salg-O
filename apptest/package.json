@@ -1,0 +1,14 @@
+{
+  "name": "steel-apptest",
+  "private": true,
+  "type": "module",
+  "description": "Automated tests of the two apps themselves: the Linux desktop window (WebdriverIO through tauri-driver) and the APK in an emulator (Playwright over adb). docs/TESTING_THE_APP.md.",
+  "scripts": {
+    "test:android": "playwright test --config android/playwright.config.ts",
+    "test:desktop": "node --test --test-concurrency=1 desktop/*.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "webdriverio": "10.2.0"
+  }
+}

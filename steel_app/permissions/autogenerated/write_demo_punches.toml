@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-write-demo-punches"
+description = "Enables the write_demo_punches command without any pre-configured scope."
+commands.allow = ["write_demo_punches"]
+
+[[permission]]
+identifier = "deny-write-demo-punches"
+description = "Denies the write_demo_punches command without any pre-configured scope."
+commands.deny = ["write_demo_punches"]

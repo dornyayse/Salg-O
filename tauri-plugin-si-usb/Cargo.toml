@@ -1,0 +1,24 @@
+[package]
+name = "tauri-plugin-si-usb"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Asking Android for permission to a SPORTident station, and handing the file descriptor down."
+# Required by `tauri-plugin`, and required to equal the package name: it is how the build
+# script finds this plugin's `android/` project and copies it into the generated Gradle
+# build. Without it the crate compiles and the Kotlin half is simply never included.
+links = "tauri-plugin-si-usb"
+
+# Android is the only platform this does anything on, and the crate is written so that
+# saying so costs nothing elsewhere: on every other target it compiles to a plugin that
+# registers no mobile handle and whose calls report that there is nothing to ask. The
+# alternative — a `#[cfg]` around the dependency in steel_app — puts the platform question
+# in the application instead of in the one place that is about the platform.
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { workspace = true }
+thiserror = "2"
+tracing = "0.1"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

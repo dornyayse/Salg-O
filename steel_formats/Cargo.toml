@@ -1,0 +1,22 @@
+[package]
+name = "steel_formats"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "The event formats, in Rust: what each declares and what each computes."
+
+[features]
+# Formats that exist only to be tested against — the publish and per-column paths no
+# shipped format uses. Turned on by `steel_event`'s dev-dependency, never in a release.
+testing = []
+
+[dependencies]
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# IOF Data Standard XML. Pull parsing, so files that carry elements this crate does not
+# model still import instead of failing to deserialise.
+quick-xml = "0.42"
+# Only for the timestamp an IOF document carries when the caller gives none.
+# No `wasmbind` (a default): built to WebAssembly for the page too, with nothing to bind it to.
+chrono = { version = "0.4", default-features = false, features = ["serde", "std", "now"] }

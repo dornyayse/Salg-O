@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="race_running_text">Ezen a telefonon fut a verseny. Maradjon bekapcsolva és töltőn.</string>
+    <string name="race_channel_name">Futó verseny</string>
+    <string name="race_channel_description">Amíg ez a telefon futtat egy versenyt</string>
+</resources>

@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ['steel_db', 'steel_formats', 'steel_core', 'steel_event', 'steel_si', 'steel_app', 'steel_online', 'tauri-plugin-si-usb', 'tauri-plugin-bt-print', 'tauri-plugin-ble-reader', 'tauri-plugin-keep-running', 'tauri-plugin-play-update', 'steel_si_wasm', 'steel_formats_wasm']
+# steel_app (Tauri) needs GUI system libraries (webkit2gtk, …) and the built
+# frontend; keep it out of default `cargo build`/`test` so the libraries build
+# everywhere. Build it explicitly with `cargo tauri dev` / `-p steel_app`.
+default-members = ['steel_db', 'steel_formats', 'steel_core', 'steel_event', 'steel_si', 'steel_online']
+
+# Single source of truth for the version across the whole workspace. Every crate sets
+# `version.workspace = true`, so they release in lockstep and the HTTP version endpoint
+# (which reads `CARGO_PKG_VERSION`) reports this one number everywhere.
+[workspace.package]
+license = "MIT"
+version = "0.11.0"
+edition = "2024"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros"] }
+axum = "0.8"
+tower-http = { version = "0.7", features = ["cors", "trace", "decompression-gzip"] }
+semver = "1"
+# Line numbers in backtraces, without full debug info: debug builds link faster and are a
+# fraction of the size, which is most of what the dev stack's rebuild-on-save waits for and
+# most of what `target/` fills the disk with. Release builds are unaffected.
+[profile.dev]
+debug = "line-tables-only"

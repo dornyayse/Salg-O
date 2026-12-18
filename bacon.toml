@@ -1,0 +1,55 @@
+# bacon — background rust code checker with auto rebuild-and-restart.
+#
+#   bacon                 # default job: `cargo check` across the workspace
+#   bacon run-online      # build + run steel_online, restarting it on every save
+#   bacon test            # workspace tests
+#
+# Rust has no true hot reload — no state-preserving swap like the frontend's HMR. What
+# these jobs give is a rebuild and process restart on save, which for steel_online is a
+# few seconds incremental. In-flight connections are dropped across a restart; avoiding
+# that would need systemfd/listenfd and a change to steel_online's socket setup.
+#
+# `default-members` excludes steel_app (it needs GUI system libraries), so the
+# workspace-wide jobs below skip it too.
+
+default_job = "check"
+
+[jobs.check]
+command = ["cargo", "check", "--workspace", "--color", "always"]
+need_stdout = false
+
+[jobs.check-all]
+command = ["cargo", "check", "--workspace", "--all-targets", "--color", "always"]
+need_stdout = false
+
+[jobs.clippy]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--color", "always"]
+need_stdout = false
+
+[jobs.test]
+command = ["cargo", "test", "--workspace", "--color", "always"]
+need_stdout = true
+
+# Run the cloud API server, restarting it whenever a source file changes.
+#
+# `background = false` keeps the server's own stdout streaming into bacon so tracing
+# output is visible; `kill_then_restart` stops the old process before starting the new
+# one, which matters here because it would otherwise fail to bind the same port.
+[jobs.run-online]
+command = [
+    "cargo",
+    "run",
+    "-p",
+    "steel_online",
+    "--color",
+    "always",
+]
+need_stdout = true
+allow_warnings = true
+background = false
+on_change_strategy = "kill_then_restart"
+kill = ["kill", "-s", "INT"]
+
+[keybindings]
+# `r` for the server job, alongside bacon's built-in c/t/k bindings.
+r = "job:run-online"

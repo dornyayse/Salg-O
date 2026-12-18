@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-scan-ble-printers"
+description = "Enables the scan_ble_printers command without any pre-configured scope."
+commands.allow = ["scan_ble_printers"]
+
+[[permission]]
+identifier = "deny-scan-ble-printers"
+description = "Denies the scan_ble_printers command without any pre-configured scope."
+commands.deny = ["scan_ble_printers"]

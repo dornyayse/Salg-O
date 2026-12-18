@@ -1,0 +1,439 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/* The two typefaces, from npm into this build rather than from Google Fonts at run time: a
+   machine at a venue has no internet, and the window, the APK and the website should look the
+   same there as anywhere. Each is one variable file per alphabet, and a browser fetches only
+   the alphabets a page uses (Latin, and Latin Extended for ő and ű). */
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Plugin UIs are styled with the same utilities as the app, but they are fetched at
+   runtime and are not part of this build — so Tailwind never saw them and generated
+   none of the classes they use. The visible result was a plugin whose layout silently
+   collapsed: `sm:grid-cols-4` did nothing, and four stat tiles meant to sit in a row
+   stacked full width.
+   Both the built modules and their TypeScript sources are listed: the built file is what
+   the browser loads, and the source is what a class is added to, so scanning only one of
+   them makes a fresh utility work only after a plugin rebuild. */
+@source "../../plugins/*/ui.mjs";
+@source "../../plugins/*/ui_src/**/*.ts";
+
+/* Tailwind v4 is configured from CSS, not a tailwind.config.js. `@custom-variant dark`
+   makes `dark:` follow an explicit `.dark` class on an ancestor rather than the OS
+   preference, so the app can drive the theme itself. */
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens: the "northern-lights" theme from tweakcn
+   (https://tweakcn.com/r/themes/northern-lights.json). Every shadcn/ui component reads
+   these through the `@theme inline` block below, so restyling the app means editing
+   these values — not the components. */
+
+:root {
+  --background: oklch(0.9824 0.0013 286.3757);
+  --foreground: oklch(0.3211 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.3211 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3211 0 0);
+  --primary: oklch(0.6487 0.1538 150.3071);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.6746 0.1414 261.338);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.8828 0.0285 98.1033);
+  --muted-foreground: oklch(0.5382 0 0);
+  --accent: oklch(0.8269 0.108 211.9627);
+  --accent-foreground: oklch(0.3211 0 0);
+  --destructive: oklch(0.6368 0.2078 25.3313);
+  --destructive-foreground: oklch(1 0 0);
+  /* What only a demo event offers — invented data, set-to-now, sample files — and the
+     Demo badge itself, so a practice-only control is never mistaken for a real one. */
+  --demo: oklch(0.52 0.2 300);
+  --demo-foreground: oklch(1 0 0);
+  /* What only a deployment administrator can do, shown outside the administration pages —
+     an organisation or a race they are not part of — so acting with that power is never
+     mistaken for acting as a member. */
+  --superadmin: oklch(0.55 0.22 27);
+  --superadmin-foreground: oklch(1 0 0);
+  --border: oklch(0.8699 0 0);
+  --input: oklch(0.8699 0 0);
+  --ring: oklch(0.6487 0.1538 150.3071);
+  --chart-1: oklch(0.6487 0.1538 150.3071);
+  --chart-2: oklch(0.6746 0.1414 261.338);
+  --chart-3: oklch(0.8269 0.108 211.9627);
+  --chart-4: oklch(0.588 0.0993 245.7394);
+  --chart-5: oklch(0.5905 0.1608 148.2409);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.9824 0.0013 286.3757);
+  --sidebar-foreground: oklch(0.3211 0 0);
+  --sidebar-primary: oklch(0.6487 0.1538 150.3071);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.8269 0.108 211.9627);
+  --sidebar-accent-foreground: oklch(0.3211 0 0);
+  --sidebar-border: oklch(0.8699 0 0);
+  --sidebar-ring: oklch(0.6487 0.1538 150.3071);
+  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --shadow-color: oklch(0 0 0);
+  --shadow-opacity: 0.1;
+  --shadow-blur: 3px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 0;
+  --shadow-offset-y: 1px;
+  --letter-spacing: 0em;
+  --spacing: 0.25rem;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+  --tracking-normal: 0em;
+}
+
+.dark {
+  /* Native controls follow the theme too — a checkbox, a scrollbar and a date picker are
+     painted by the browser, not by us, and it paints them light unless told. Without this
+     the grid's tick boxes are white squares on a dark table. */
+  color-scheme: dark;
+  --background: oklch(0.2303 0.0125 264.2926);
+  --foreground: oklch(0.9219 0 0);
+  --card: oklch(0.321 0.0078 223.6661);
+  --card-foreground: oklch(0.9219 0 0);
+  --popover: oklch(0.321 0.0078 223.6661);
+  --popover-foreground: oklch(0.9219 0 0);
+  --primary: oklch(0.6487 0.1538 150.3071);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.588 0.0993 245.7394);
+  --secondary-foreground: oklch(0.9219 0 0);
+  --muted: oklch(0.3867 0 0);
+  --muted-foreground: oklch(0.7155 0 0);
+  --accent: oklch(0.6746 0.1414 261.338);
+  --accent-foreground: oklch(0.9219 0 0);
+  --destructive: oklch(0.6368 0.2078 25.3313);
+  --destructive-foreground: oklch(1 0 0);
+  --demo: oklch(0.74 0.15 300);
+  --demo-foreground: oklch(0.2 0 0);
+  --superadmin: oklch(0.7 0.19 25);
+  --superadmin-foreground: oklch(0.2 0 0);
+  --border: oklch(0.3867 0 0);
+  --input: oklch(0.3867 0 0);
+  --ring: oklch(0.6487 0.1538 150.3071);
+  --chart-1: oklch(0.6487 0.1538 150.3071);
+  --chart-2: oklch(0.588 0.0993 245.7394);
+  --chart-3: oklch(0.6746 0.1414 261.338);
+  --chart-4: oklch(0.8269 0.108 211.9627);
+  --chart-5: oklch(0.5905 0.1608 148.2409);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.2303 0.0125 264.2926);
+  --sidebar-foreground: oklch(0.9219 0 0);
+  --sidebar-primary: oklch(0.6487 0.1538 150.3071);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.6746 0.1414 261.338);
+  --sidebar-accent-foreground: oklch(0.9219 0 0);
+  --sidebar-border: oklch(0.3867 0 0);
+  --sidebar-ring: oklch(0.6487 0.1538 150.3071);
+  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --shadow-color: oklch(0 0 0);
+  --shadow-opacity: 0.1;
+  --shadow-blur: 3px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 0;
+  --shadow-offset-y: 1px;
+  --letter-spacing: 0em;
+  --spacing: 0.25rem;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+}
+
+@theme inline {
+  /* Colours, exposed as background, text and border utilities. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-demo: var(--demo);
+  --color-demo-foreground: var(--demo-foreground);
+  --color-superadmin: var(--superadmin);
+  --color-superadmin-foreground: var(--superadmin-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Typography. */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  /* Radii, derived from the theme's base --radius. */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Letter spacing. */
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+
+  /* Elevation. */
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* From the theme's own `css` block. */
+    letter-spacing: var(--tracking-normal);
+  }
+}
+
+/* Which set of navigation links is painted before Firebase has confirmed the session.
+   `data-auth` is set by AUTH_HINT_SCRIPT in <head>, from the last known answer, so the
+   right links are on screen at first paint instead of appearing a beat later. Both sets
+   are in the markup — CSS chooses — which keeps the server and client renders identical
+   and so avoids a hydration mismatch. With no hint at all, the signed-out links show:
+   the right guess for a first-time visitor, and the safe one either way. */
+/* One prerendered shell serves every route and it carries the general application bar, so
+   an event page must render that same bar on its first pass or React discards the whole
+   document — see `lib/shellHint.ts`. This hides it for the single frame between that
+   render and the event's own bar taking over; the attribute is removed on mount, after
+   which React alone decides. */
+:root[data-shell="event"] .shell-general-bar {
+  display: none;
+}
+
+/* How wide a page is allowed to be.
+
+   The application is a tool, and a tool uses the window it is given. Every screen that is
+   *worked* on — the event list, an event, the clubs, the administration — spans it, which
+   is what makes a grid of competitors show its columns instead of scrolling inside a
+   column of its own. This was already true inside an event and false everywhere else, so
+   opening a race widened the page and leaving one narrowed it again.
+
+   There is still a ceiling. Past about 1920px a table stops being wide and starts being a
+   line somebody tracks across with a finger, and the bar at the top separates from the
+   thing it labels. `120rem` is "the whole of any screen this is run on" without being the
+   whole of a television.
+
+   Reading pages are deliberately not this: a public results board is read rather than
+   operated, and prose the width of a desk is worse, not better. They keep their own
+   measure and do not use this class. */
+.page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 120rem;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .page-width {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Room for the phone's own furniture.
+
+   An Android app draws edge to edge: the web view fills the screen and the status bar sits
+   *on top of* it, so a bar at `top: 0` is under the clock and its buttons cannot be
+   pressed. The gesture bar does the same at the bottom.
+
+   `env(safe-area-inset-*)` is how the platform says how much room to leave, and it reads
+   as `0` everywhere else — a browser on a laptop, a desktop window — so this costs nothing
+   off a phone. It is only ever non-zero because `viewport-fit=cover` is set in the
+   document head; without that the values exist but are always zero, which is the version
+   of this bug that looks fixed. */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* There is deliberately no `top: env(safe-area-inset-top)` helper to go with these.
+
+   A sticky bar wants `top: 0` and `.safe-top`: its background then covers the status bar,
+   which is how an edge-to-edge app is meant to look, and its contents clear the clock.
+   Offsetting the sticky position *as well* counts the inset twice — the box starts one
+   status bar down with the page scrolling past above it, and pads its contents another
+   status bar below that. That is what the event bar did, and it is why opening an event
+   on a phone had a band of empty space that no other page had. */
+
+:root[data-auth="in"] .auth-signed-out {
+  display: none;
+}
+
+/* Anything other than a positive hint — "out", or no attribute at all because the
+   script was blocked — shows the signed-out links. Defaulting this way means the
+   fallback is the state that asks someone to sign in, never one that implies they
+   already are. */
+:root:not([data-auth="in"]) .auth-signed-in {
+  display: none;
+}
+
+/* A grid row whose contents just changed (`components/DataGrid/flash.ts`): green and
+   longer for the row somebody changed, yellow and shorter for one that changed with it. */
+@keyframes grid-flash-direct {
+  0% {
+    background-color: transparent;
+  }
+  15%,
+  55% {
+    background-color: color-mix(in oklab, var(--color-emerald-500) 28%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+@keyframes grid-flash-implicit {
+  0% {
+    background-color: transparent;
+  }
+  25% {
+    background-color: color-mix(in oklab, var(--color-amber-400) 30%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.grid-flash-direct {
+  animation: grid-flash-direct 3.2s ease-in-out;
+}
+.grid-flash-implicit {
+  animation: grid-flash-implicit 1.8s ease-in-out;
+}
+
+/* The dashes of a line in the data-flow drawing (`components/DataFlowCard.tsx`) running
+   from its start towards its end: one dash and gap per cycle. */
+@keyframes data-flow {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+/* The two hosts taking turns under the tent in the data-flow explanation: each shown for half
+   the cycle, crossfading at the turns. The second runs half a cycle behind the first. */
+@keyframes host-swap {
+  0%, 40% { opacity: 1; }
+  50%, 90% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+
+/* A bar chip's light, moving (`components/LightChip.tsx`): bands of `--tint`, leaning 30° off
+   upright, drifting left to right across the chip — 64px of colour, near-even with soft edges,
+   then 32px of nothing. The pattern repeats every 96px along its line; at 120° a sideways step
+   of 96px / sin 60° (110.85px) moves it by exactly one repeat, so the image is that much wider
+   than the chip and slides that far — a loop with no seam. Still for anybody who asked for less
+   motion. */
+.light-sweep {
+  background-image: repeating-linear-gradient(
+    120deg,
+    transparent 0px,
+    color-mix(in oklch, var(--tint) 10%, transparent) 6px,
+    color-mix(in oklch, var(--tint) 16%, transparent) 12px,
+    color-mix(in oklch, var(--tint) 20%, transparent) 24px,
+    color-mix(in oklch, var(--tint) 20%, transparent) 40px,
+    color-mix(in oklch, var(--tint) 16%, transparent) 52px,
+    color-mix(in oklch, var(--tint) 10%, transparent) 58px,
+    transparent 64px,
+    transparent 96px
+  );
+  background-size: calc(100% + 110.85px) 100%;
+  background-repeat: no-repeat;
+  animation: light-sweep 5s linear infinite;
+}
+@keyframes light-sweep {
+  from { background-position: -110.85px 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-sweep {
+    animation: none;
+  }
+}
+
+/* A notice on a phone stays on the screen.
+
+   notistack anchors its stack to the top right and gives each notice a minimum width, so a
+   long message on a narrow screen ran off the right edge — "That race is not open to this
+   account…" lost its second half on a Pixel. Below `sm` the stack spans the screen with a
+   margin each side and the text wraps instead. */
+@media (max-width: 639px) {
+  .notistack-SnackbarContainer {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+  }
+  .notistack-MuiContent {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  #notistack-snackbar {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* How far a sticky toolbar keeps below the top of what scrolls under it. The window scrolls
+   under the bar, so the bar's height, which the bar itself publishes as it changes
+   (`lib/barHeight.ts`; this is only the value before it has); a race's content column from `lg`
+   up scrolls by itself, below the bar, so nothing (routes/events.$eventId.tsx). */
+:root {
+  --bar-offset: calc(3.5rem + env(safe-area-inset-top));
+}
+@media (width >= 64rem) {
+  #event-content {
+    --bar-offset: 0px;
+  }
+}
+

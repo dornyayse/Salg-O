@@ -1,0 +1,55 @@
+# steel_online, packaged from a binary somebody else built.
+#
+# The sibling `Dockerfile` compiles from source and is what you want by hand. This one
+# compiles nothing: it takes `dist-bin/steel_online` out of the build context and wraps it
+# in the same runtime the other produces. `deploy.yml` puts the binary there, having built
+# it on the runner in about half a minute against a cargo cache that survives between runs.
+#
+# # Why a second file rather than a stage in the first
+#
+# The obvious version is one Dockerfile with a `prebuilt` stage and `--target runtime`, and
+# it does not work here. `az acr build` runs the **classic** Docker builder, which builds
+# every stage that appears before the target whether the target needs it or not — so the
+# compile-from-source stage ran anyway and the deployment still took eleven minutes, with
+# the log cheerfully showing `Compiling steel_online` inside an image that was never going
+# to be used. Two files is what the classic builder understands.
+#
+# # What has to stay true
+#
+# The binary is built on a machine and run on this image, so they must agree about libc.
+# The runner's container is `rust:1.97-bookworm` and this is `debian:bookworm-slim` — one
+# platform. `deploy.yml` checks it before building, by reading the highest glibc version
+# the binary asks for; a mismatch would otherwise surface as a container that starts and
+# dies on its first symbol, having reported a successful deployment.
+#
+# **Keep this stage identical to the runtime stage of `Dockerfile`.** They are the same
+# image made two ways, and a difference between them is a difference between what was
+# tested and what is deployed.
+FROM debian:bookworm-slim
+
+# reqwest is built with rustls + webpki-roots, so trust roots are compiled in; these are
+# here for anything that consults the system store.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10001 steel
+
+COPY dist-bin/steel_online /usr/local/bin/steel_online
+
+# Which build this is, e.g. `0.1.1-alpha.631c3b5`, so `/api/version` can answer "which
+# commit is running". Baked into the binary by the compile step rather than here; this is
+# only for anything that reads the environment.
+ARG STEEL_BUILD
+ENV STEEL_BUILD=${STEEL_BUILD}
+
+# Writable home for the Firebase JWKS disk cache (FIREBASE_JWKS_CACHE).
+RUN mkdir -p /var/cache/steel && chown steel:steel /var/cache/steel
+VOLUME ["/var/cache/steel"]
+
+USER steel
+EXPOSE 8080
+
+# Overridable via STEEL_ONLINE_ADDR; 0.0.0.0 so the port publishes outside the container.
+ENV STEEL_ONLINE_ADDR=0.0.0.0:8080
+
+CMD ["steel_online"]

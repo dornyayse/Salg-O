@@ -1,0 +1,115 @@
+[package]
+name = "steel_event"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Service layer to manage one-or-many events, built on steel_core + steel_si."
+
+[features]
+default = ["local"]
+# Local embedded backend (redb), forwarded to steel_core.
+local  = ["steel_core/local"]
+# Cloud backend (Redis), forwarded to steel_core.
+online = ["steel_core/online"]
+# Shared HTTP service (axum router + server) consumed by steel_app and steel_online.
+# DTOs are always available; only the server needs this feature.
+http = ["dep:axum", "dep:tower-http", "dep:tokio", "dep:tokio-util", "dep:tokio-stream", "tokio/fs", "tokio/sync"]
+# A SPORTident Reader BT reached over Bluetooth by this machine, held as its station
+# (`steel_si/ble`). The desktop app turns it on.
+ble = ["steel_si/ble"]
+# mDNS service discovery: advertise/browse `_steel._tcp` peers on the LAN.
+discovery = ["dep:mdns-sd", "dep:gethostname"]
+# Firebase ID-token verification (server-side). Needs `http` for the axum extractor.
+auth = ["http", "dep:tower", "dep:jsonwebtoken", "dep:reqwest", "dep:tokio-tungstenite", "dep:futures-util", "dep:flate2", "dep:base64", "dep:argon2", "dep:rand", "dep:rustls", "dep:webpki-roots"]
+
+[dependencies]
+steel_core = { path = "../steel_core", default-features = false }
+# The formats themselves: what each declares and what each computes. No HTTP, no storage.
+steel_formats = { path = "../steel_formats" }
+steel_si = { path = "../steel_si" }
+anyhow = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+# Timestamps on invitations and join requests.
+chrono = { version = "0.4", features = ["serde"] }
+# IOF Data Standard XML. Pull parsing, so files that carry elements this crate does not
+# model still import instead of failing to deserialise.
+quick-xml = "0.42"
+semver = { workspace = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+# HTTP service deps, enabled by the `http` feature.
+# `ws`: the tent's link to the cloud (`machine_socket.rs`).
+axum = { workspace = true, optional = true, features = ["ws"] }
+tower-http = { workspace = true, optional = true }
+# Dispatching an MCP tool call to the server's own routes (`mcp.rs`).
+tower = { version = "0.5", features = ["util"], optional = true }
+tokio = { workspace = true, optional = true }
+# Streams a file into an axum body, so serving the desktop installer does not read tens
+# of megabytes into memory per download.
+tokio-util = { version = "0.7", features = ["io"], optional = true }
+# Turns the station's broadcast channel into the stream an SSE body wants, so a card read
+# reaches every screen at the venue the moment it happens instead of on the next poll.
+tokio-stream = { version = "0.1", features = ["sync"], optional = true }
+# mDNS discovery, enabled by the `discovery` feature.
+mdns-sd = { version = "0.23", optional = true }
+gethostname = { version = "1", optional = true }
+# Firebase auth deps, enabled by the `auth` feature.
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "gzip", "http2"], optional = true }
+# The tent's end of its WebSocket to the cloud, on the TLS configuration `http_client` builds
+# (compiled-in roots, never the platform verifier) — `machine_socket.rs`.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "__rustls-tls"], optional = true }
+# The socket's halves, read and written from two tasks.
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
+# Packing a push before it goes up a poor uplink (`master_agent::HttpCloud::sync`); reqwest's
+# own `gzip` only unpacks answers.
+flate2 = { version = "1", optional = true }
+# The roots that client trusts, compiled in rather than asked of the platform. Direct deps
+# because `http_client` builds the TLS configuration itself: left to its own devices reqwest
+# reaches for `rustls-platform-verifier`, which cannot answer on Android and panics rather
+# than failing. See the header of `src/http_client.rs`.
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std"], optional = true }
+webpki-roots = { version = "1", optional = true }
+# Reading a JWT's own expiry without verifying it — the holder deciding whether its token
+# is worth sending, which is not the same question as a server deciding to trust one.
+base64 = { version = "0.23", optional = true }
+# Hashing the shared event passphrase. A verbal password is short and guessable by
+# design, so the stored form has to be expensive to attack offline.
+argon2 = { version = "0.6", optional = true }
+# Session tokens and passphrase salts.
+rand = { version = "0.10", optional = true }
+# Hashing what a machine is offered before it is trusted. Already in the tree via argon2's
+# stack.
+sha2 = "0.11"
+fs4 = "1.1.0"
+axum-server = { version = "0.9", features = ["tls-rustls"] }
+rcgen = "0.14.8"
+instant-acme = "0.8.5"
+x509-parser = "0.18.1"
+
+
+[[bin]]
+name = "steel_venue"
+# Without auth there are no event routes, so there is no server worth starting; and it opens
+# a redb file by path, so it is a `local` binary. Naming only `auth` made
+# `--features online,auth` fail to build the *crate* — the bin is built by any `cargo test`
+# on it, and it called `Core::open`, which the Redis backend does not have.
+required-features = ["auth", "local"]
+
+[dev-dependencies]
+# The synthetic formats the access tests need: a published collection, and columns that
+# narrow what a collection allows. No format a race runs has either.
+steel_formats = { path = "../steel_formats", features = ["testing"] }
+tempfile = "3"
+# Its `row_of` builds a slip's row in the browser; a test here holds it to this crate's.
+steel_formats_wasm = { path = "../steel_formats_wasm" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+# `tests/three_machines.rs` is a client of three real servers, so it needs an HTTP client
+# and the ability to sign the tokens they will verify — the same two things a browser and
+# a Firebase project supply in production.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "blocking"] }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
+# `ServiceExt::oneshot` for exercising the axum router in unit tests.
+tower = { version = "0.5", features = ["util"] }

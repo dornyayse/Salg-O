@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-sign-in-cloud"
+description = "Enables the desktop_sign_in_cloud command without any pre-configured scope."
+commands.allow = ["desktop_sign_in_cloud"]
+
+[[permission]]
+identifier = "deny-desktop-sign-in-cloud"
+description = "Denies the desktop_sign_in_cloud command without any pre-configured scope."
+commands.deny = ["desktop_sign_in_cloud"]

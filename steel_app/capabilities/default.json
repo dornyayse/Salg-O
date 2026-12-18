@@ -1,0 +1,52 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the app's own windows may ask the application for. Covers the main window, a second window on the same event (steel_ui/src/lib/eventWindows.ts) and the sign-in window (steel_ui/src/auth/useAuth.ts). `remote` is not optional here: the main window moves itself onto the server this app is running (steel_ui/src/auth/appOrigin.ts) so that Firebase will accept the origin, and Tauri classes that as a remote page — without this it is served the frontend and then refused every command, silently. Setting the title is included because each window names the race and the page it is showing (steel_ui/src/lib/windowTitle.ts), which is how several open at once are told apart. The app's own commands are listed too: the ACL covers them exactly as it covers a plugin's, and a remote page that is not granted one is refused with a message that reads as though the command did not exist. The two printer commands are here for the same reason as the others: a slip printer is paired to this device and reachable only from it, so the window is who asks. `opener:allow-open-url` lets the app hand a URL to the system browser, and carries a scope because the command on its own refuses every URL — which showed up as Google sign-in navigating the app’s own page to Google instead of opening a browser. It lets the pairing screen hand a URL to the system browser, which is the only way a Google sign-in can succeed from the Android app: the page it would otherwise navigate is the one waiting for the pairing to complete. Plain `http` is in the scope as well because a machine at a venue is reached by its address on the venue network, usually without a certificate: a second laptop with no internet offers the page of the machine running the race (steel_ui/src/components/RaceElsewhere.tsx).",
+  "windows": [
+    "main",
+    "event-*",
+    "signin-*"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:1421/*",
+      "http://127.0.0.1:1421/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-set-focus",
+    "core:window:allow-close",
+    "core:webview:allow-get-all-webviews",
+    "core:window:allow-set-title",
+    "allow-set-cloud-token",
+    "allow-log-upload-state",
+    "allow-log-upload-set",
+    "allow-network-throttle-state",
+    "allow-network-throttle-set",
+    "allow-network-throttle-drop",
+    "allow-write-demo-punches",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*"
+        }
+      ]
+    },
+    "allow-list-printers",
+    "allow-print-bytes",
+    "allow-scan-ble-printers",
+    "allow-keep-running-status",
+    "allow-keep-running-allow-notifications",
+    "allow-desktop-sign-in-cloud",
+    "allow-play-update-check",
+    "allow-play-update-start",
+    "allow-play-update-complete",
+    "google-auth:default"
+  ]
+}

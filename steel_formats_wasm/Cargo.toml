@@ -1,0 +1,15 @@
+[package]
+name = "steel_formats_wasm"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "steel_formats as WebAssembly, so a browser holding an event's data works out its results itself."
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+steel_formats = { path = "../steel_formats" }
+serde = { workspace = true }
+serde_json = { workspace = true }

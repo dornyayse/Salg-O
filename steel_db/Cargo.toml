@@ -1,0 +1,40 @@
+[package]
+name = "steel_db"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[features]
+default = ["local"]
+local = ["dep:redb", "dep:tokio"]
+redis = ["dep:redis", "dep:tokio"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt"] }
+
+redb = { version = "5", optional = true }
+
+# `tls-rustls` + `tokio-rustls-comp` are what make `rediss://` work: every managed Redis
+# worth using — Azure's included — refuses an unencrypted client, and without these the
+# URL scheme is simply unsupported at runtime rather than at compile time.
+# `rustls` rather than native-tls so the container needs no system OpenSSL, matching the
+# rest of this workspace.
+redis = { version = "1.2.1", optional = true, features = ["tokio-comp", "json", "tls-rustls", "tokio-rustls-comp", "tls-rustls-webpki-roots", "connection-manager"] }
+tokio = { version = "1.52.3", optional = true, features = ["full"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+# Reads a live Redis; only meaningful with that backend compiled in.
+[[example]]
+name = "prefix_bench"
+required-features = ["redis"]
+
+[[example]]
+name = "verify_index"
+required-features = ["redis"]

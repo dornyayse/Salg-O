@@ -1,0 +1,209 @@
+/**
+ * "This race just changed", pushed: one `GET /api/events/{id}/live` stream (Server-Sent Events,
+ * `steel_event::live`) per open race, shared by everything on the page that wants to know.
+ *
+ * A card read reaches the cloud from the tent in about a third of a second
+ * (`steel_event/tests/three_machines.rs`, `sync_latency_during_a_busy_finish`); what made a page
+ * feel slow was the page, which asked again only on its refresh clock — every thirty seconds by
+ * default. With this the page asks the moment it is told, bursts merged, and the clock stays
+ * behind it for the stretch a connection is down.
+ *
+ * Read with `fetch`, not `EventSource`: an `EventSource` cannot send the sign-in or a race's
+ * password, so a race that is not public would never go live for the people running it. The
+ * stream is the page's own server's — the cloud, or on a machine the machine (`API_BASE_URLS`).
+ */
+
+import { useLatest } from "@/lib/useLatest";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+
+import { API_BASE_URLS, bearerToken } from "@/api/client";
+import { EVENT_PASSWORD_HEADER, eventPassword } from "@/lib/eventPassword";
+
+type Listener = () => void;
+
+// ---- whether to listen at all ----------------------------------------------------------
+
+/**
+ * **Live is a choice, on by default**, kept per device beside the refresh interval. Off is the
+ * page as it was before: no stream, the countdown, and the refresh clock alone.
+ */
+const LIVE_KEY = "steel.refresh.live";
+const choiceWatchers = new Set<() => void>();
+let enabled: boolean | null = null;
+
+function liveEnabled(): boolean {
+  if (enabled === null) {
+    enabled = typeof window === "undefined" || window.localStorage.getItem(LIVE_KEY) !== "off";
+  }
+  return enabled;
+}
+
+/** Whether pages listen to their race's stream, and the way to change it. */
+export function useLiveChoice(): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore(
+    (notify) => {
+      choiceWatchers.add(notify);
+      return () => {
+        choiceWatchers.delete(notify);
+      };
+    },
+    liveEnabled,
+    () => true,
+  );
+  const set = (next: boolean) => {
+    enabled = next;
+    try {
+      window.localStorage.setItem(LIVE_KEY, next ? "on" : "off");
+    } catch {
+      // Not being able to remember it is not a reason not to do it.
+    }
+    for (const watch of choiceWatchers) watch();
+  };
+  return [on, set];
+}
+
+interface Stream {
+  listeners: Set<Listener>;
+  live: boolean;
+  watchers: Set<() => void>;
+  stop: AbortController;
+}
+
+const streams = new Map<string, Stream>();
+/** Told whenever any race's stream goes up or down. */
+const everyone = new Set<() => void>();
+
+function setLive(stream: Stream, live: boolean) {
+  if (stream.live === live) return;
+  stream.live = live;
+  for (const watch of stream.watchers) watch();
+  for (const watch of everyone) watch();
+}
+
+/** Keeps the race's one stream open while anything listens; tells every listener of a change. */
+function open(eventId: string): Stream {
+  const held = streams.get(eventId);
+  if (held) return held;
+  const stream: Stream = { listeners: new Set(), live: false, watchers: new Set(), stop: new AbortController() };
+  streams.set(eventId, stream);
+  const tell = () => {
+    for (const listener of stream.listeners) listener();
+  };
+  void (async () => {
+    let backoff = 1000;
+    while (!stream.stop.signal.aborted) {
+      try {
+        // A fresh token on every (re)connection; a back-off between them, doubling to half a minute.
+        const token = await bearerToken().catch(() => null);
+        const password = eventPassword(eventId);
+        const res = await fetch(`${API_BASE_URLS.online}/api/events/${encodeURIComponent(eventId)}/live`, {
+          headers: {
+            accept: "text/event-stream",
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...(password ? { [EVENT_PASSWORD_HEADER]: password } : {}),
+          },
+          cache: "no-store",
+          signal: stream.stop.signal,
+        });
+        if (!res.ok || !res.body) throw new Error(`live stream answered ${res.status}`);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let held = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          held += decoder.decode(value, { stream: true });
+          for (let end = held.indexOf("\n\n"); end >= 0; end = held.indexOf("\n\n")) {
+            const event = /^event: *(.*)$/m.exec(held.slice(0, end))?.[1]?.trim();
+            held = held.slice(end + 2);
+            if (event === "ready") {
+              backoff = 1000;
+              setLive(stream, true);
+              // Once on (re)connecting, for whatever happened while it was down.
+              tell();
+            } else if (event === "changed") tell();
+          }
+        }
+      } catch {
+        // Aborted on leaving, or the connection dropped: either way, below.
+      }
+      if (stream.stop.signal.aborted) return;
+      setLive(stream, false);
+      await new Promise((r) => window.setTimeout(r, backoff));
+      backoff = Math.min(backoff * 2, 30_000);
+    }
+  })();
+  return stream;
+}
+
+function release(eventId: string, stream: Stream) {
+  if (stream.listeners.size > 0 || stream.watchers.size > 0) return;
+  stream.stop.abort();
+  streams.delete(eventId);
+  if (stream.live) for (const watch of everyone) watch();
+}
+
+/**
+ * Calls `onChange` when the race changes — at most once per `debounceMs`, a burst of card reads
+ * being one ask — and once on (re)connecting. `eventId` empty listens to nothing.
+ */
+export function useRaceChanges(eventId: string, onChange: () => void, debounceMs = 1000): void {
+  const latest = useLatest(onChange);
+  const [on] = useLiveChoice();
+  useEffect(() => {
+    if (!on || !eventId || typeof window === "undefined") return;
+    let timer: number | null = null;
+    let lastAsk = 0;
+    const listener = () => {
+      if (timer !== null) return;
+      const wait = Math.max(0, lastAsk + debounceMs - Date.now());
+      timer = window.setTimeout(() => {
+        timer = null;
+        lastAsk = Date.now();
+        latest.current();
+      }, wait);
+    };
+    const stream = open(eventId);
+    stream.listeners.add(listener);
+    return () => {
+      stream.listeners.delete(listener);
+      if (timer !== null) window.clearTimeout(timer);
+      release(eventId, stream);
+    };
+  }, [eventId, debounceMs, on, latest]);
+}
+
+/** Whether the race's stream is connected — the page is told rather than asking. */
+export function useRaceLive(eventId: string): boolean {
+  const [on] = useLiveChoice();
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!on || !eventId || typeof window === "undefined") return () => {};
+      const stream = open(eventId);
+      stream.watchers.add(notify);
+      return () => {
+        stream.watchers.delete(notify);
+        release(eventId, stream);
+      };
+    },
+    [eventId, on],
+  );
+  const live = useSyncExternalStore(subscribe, () => (eventId ? (streams.get(eventId)?.live ?? false) : false), () => false);
+  return on && live;
+}
+
+/** Whether any race open on this page is live, for the one refresh control the page has. */
+export function useAnyRaceLive(): boolean {
+  const [on] = useLiveChoice();
+  const live = useSyncExternalStore(
+    (notify) => {
+      everyone.add(notify);
+      return () => {
+        everyone.delete(notify);
+      };
+    },
+    () => [...streams.values()].some((s) => s.live),
+    () => false,
+  );
+  return on && live;
+}

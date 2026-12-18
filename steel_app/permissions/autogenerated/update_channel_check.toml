@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-channel-check"
+description = "Enables the update_channel_check command without any pre-configured scope."
+commands.allow = ["update_channel_check"]
+
+[[permission]]
+identifier = "deny-update-channel-check"
+description = "Denies the update_channel_check command without any pre-configured scope."
+commands.deny = ["update_channel_check"]

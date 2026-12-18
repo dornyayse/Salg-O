@@ -1,0 +1,18 @@
+[package]
+name = "tauri-plugin-keep-running"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Keeping a phone that is running a race awake and serving, with the app in the background."
+# Required by `tauri-plugin`, and required to equal the package name — see
+# tauri-plugin-bt-print/Cargo.toml.
+links = "tauri-plugin-keep-running"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

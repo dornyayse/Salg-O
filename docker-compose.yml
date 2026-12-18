@@ -1,0 +1,64 @@
+# The steel_online deployment: a Rust API server plus the Node SSR tier in front of it.
+#
+#   docker compose up --build
+#   ->  http://localhost:3000   server-rendered frontend
+#       http://localhost:8080   the API (/api/version, /api/peers, /api/me)
+#
+# Two processes because steel_online is a Rust binary and React SSR needs a JS runtime.
+# steel_ui renders the HTML; steel_online serves the JSON.
+
+services:
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+
+  # The Rust API. Built from the repo root so the cargo workspace resolves.
+  #
+  # steel_online is Redis, always: its store is the copy every venue machine syncs
+  # against, so it has to be shared storage rather than a file on one container.
+  steel_online:
+    build:
+      context: .
+      dockerfile: steel_online/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      STEEL_ONLINE_ADDR: 0.0.0.0:8080
+      # Enables Firebase ID-token verification on /api/me. Without it the server logs a
+      # warning and runs unauthenticated.
+      FIREBASE_PROJECT_ID: steel-77f4f
+      # Cache Google's signing keys on the volume so restarts do not refetch them.
+      FIREBASE_JWKS_CACHE: /var/cache/steel/jwks.json
+      # Global administrators: comma-separated Firebase uids, and/or verified emails
+      # via STEEL_SUPER_ADMIN_EMAILS. Deliberately server config — nothing in the app
+      # can grant this, so a compromised owner account cannot escalate into it.
+      STEEL_SUPER_ADMIN_UIDS: IAqWUuNxwQMfnYdG2j4vrcvCmry2
+      # The store. Redis 8's image carries RedisJSON, which every value here needs.
+      STEEL_ONLINE_REDIS_URL: redis://redis:6379
+      RUST_LOG: steel_online=info,steel_event=info
+    volumes:
+      - steel_jwks:/var/cache/steel
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # The SSR frontend. `VITE_*` values are inlined into the client bundle at *build*
+  # time and the browser is what uses them, so they must be reachable from the user's
+  # machine — hence localhost:8080, not http://steel_online:8080.
+  steel_ui:
+    build:
+      context: ./steel_ui
+      args:
+        VITE_ONLINE_API_BASE_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+    depends_on:
+      - steel_online
+    restart: unless-stopped
+
+volumes:
+  steel_jwks:

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged into the application's manifest by Gradle.
+
+  Two eras of Bluetooth permission, and both have to be declared. Before Android 12 the
+  install-time `BLUETOOTH` grant was the whole of it; from 12 the runtime `BLUETOOTH_CONNECT`
+  replaced it, which is why the older two are capped with `maxSdkVersion` — left uncapped
+  they are flagged as over-broad on a modern phone for no benefit.
+
+  `neverForLocation` says what is true and matters: a classic printer is one somebody has
+  already paired, and a BLE printer search (`BleWriter`) derives nothing about where anybody
+  is. Without it Android treats Bluetooth as a location signal and the app inherits a location
+  permission it has no use for.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_CONNECT"
+        android:usesPermissionFlags="neverForLocation" />
+    <!-- Searching for a Bluetooth LE printer (`BleWriter`): a scan from Android 12, which
+         derives nothing about where anybody is; before 12 a scan needs location. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+
+    <!-- A phone with no Bluetooth is still a perfectly good client for a race being run on a
+         laptop, so this must not keep the APK off it. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+</manifest>

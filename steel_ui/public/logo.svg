@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="steel">
+  <!--
+    The mark: an orienteering control flag with a compass needle on it.
+
+    The flag is the diagonal white-and-orange square every orienteer recognises from a
+    hundred metres away, which is what makes this read as *this sport* rather than as a
+    generic navigation app. The needle is what the application is named after — steel is
+    the magnetised sliver in a compass, the part that actually points north.
+
+    The dark disc is not decoration. Half a compass needle is white, and a white needle on
+    the white half of the flag is an invisible needle; the disc gives both halves something
+    to sit on, and reads as the capsule at the same time. It is kept small on purpose:
+    drawn any larger it covers the flag, and at sixteen pixels the mark becomes a dark blob
+    with an orange corner. Everything here is sized for the favicon, because that is where
+    it is seen most and where it survives least.
+  -->
+  <defs>
+    <clipPath id="corner">
+      <rect width="64" height="64" rx="14" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#corner)">
+    <!-- White above the diagonal, orange below: the control flag, corner to corner. -->
+    <path d="M0 0 H64 L0 64 Z" fill="#FFFFFF" />
+    <path d="M64 0 V64 H0 Z" fill="#FF7A00" />
+    <!-- A hairline inside the edge. Without it the white half dissolves into any pale
+         page and the mark looks like a bitten-off orange triangle. -->
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none"
+          stroke="#0F172A" stroke-opacity="0.18" stroke-width="1.5" />
+  </g>
+
+  <!-- The capsule and the needle, off north by a few degrees: a compass at rest never
+       sits square to the page, and a needle drawn upright reads as an arrow instead. -->
+  <g transform="rotate(-24 32 32)">
+    <circle cx="32" cy="32" r="15.5" fill="#0F172A" />
+    <!-- Symmetric about the pivot, and three times as long as it is wide. Both matter:
+         halves of unequal length read as an arrow rather than a needle, and a needle much
+         wider than this reads as a play button. -->
+    <path d="M32 17 L37 32 L27 32 Z" fill="#DC2626" />
+    <path d="M32 47 L37 32 L27 32 Z" fill="#F8FAFC" />
+    <circle cx="32" cy="32" r="2.2" fill="#0F172A" />
+  </g>
+</svg>

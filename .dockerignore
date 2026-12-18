@@ -1,0 +1,26 @@
+# Context for steel_online/Dockerfile is the repo root; keep the host build artefacts
+# and the frontend's node_modules out of it.
+/target
+/.idea
+/.git
+steel_ui/node_modules
+# The built frontend is *needed* in the context now — steel_online serves it — so only the
+# SSR output is excluded, not the client bundle the image embeds.
+steel_ui/dist/server
+steel_ui/.output
+# `az acr build` was seen ignoring this one and uploading all 2.8 GB of it — thirty
+# minutes of gzip and no run ever registered server-side — so it is spelled both ways.
+steel_app/gen
+**/gen
+librust_out.rlib
+
+# The Android signing key. It has no business in a build context: the image does not want
+# it, and a context is uploaded to a registry and kept.
+.keystore
+*.jks
+*.keystore
+# Local databases and captured screenshots, which are nobody's build input.
+*.redb
+*.redb.old-*
+.playwright-mcp
+.opencode

@@ -1,0 +1,51 @@
+[package]
+name = "steel_online"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "Cloud server for steel events; exposes the shared steel_event HTTP API."
+
+[features]
+# steel_online is Redis, always.
+#
+# It used to be able to build against redb so a checkout would run with no Redis to hand,
+# and that convenience was a trap: a deployment built the easy way comes up on a local
+# file no other replica can see, and the symptom — "why is this replica empty", "why is
+# my data not shared" — appears long after the build that caused it. The cloud is the
+# copy every machine syncs against; it is not something to run on a file by accident.
+#
+# A venue machine is the other way round and keeps redb: see steel_app and steel_venue.
+default = ["online"]
+online = ["steel_event/online", "steel_core/online"]
+
+[dependencies]
+# Reuse the shared HTTP service + DTOs so the interface matches steel_app exactly.
+# `default-features = false` so this crate's own `local`/`online` feature is what picks
+# the backend, rather than steel_event's default quietly adding redb to a Redis build.
+steel_event = { path = "../steel_event", default-features = false, features = ["http", "discovery", "auth"] }
+# The event store needs a Core, on the same backend as the one above.
+steel_core = { path = "../steel_core", default-features = false }
+# A finished race's results written into its page for search engines (`src/seo_results.rs`):
+# the Budapest day, and the formats' own helper for its offset.
+steel_formats = { path = "../steel_formats" }
+chrono = { version = "0.4" }
+tokio = { workspace = true }
+# The relay that tells every copy of the cloud about a race another copy changed
+# (`src/live_relay.rs`): Redis pub/sub, on the same Redis as the event store.
+redis = { version = "1.2.1", features = ["tokio-comp", "tls-rustls", "tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+tokio-stream = "0.1"
+# The web interface, bundled into the binary so one image serves the API and the pages it
+# is called by — see src/frontend.rs.
+rust-embed = { version = "8", features = ["mime-guess"] }
+axum = { workspace = true }
+# Compressed responses: the page's main script is a megabyte, and sent as it is, it was
+# seconds of a blank page on a venue's mobile data. See `main`.
+tower-http = { workspace = true, features = ["compression-gzip", "compression-br"] }
+anyhow = { workspace = true }
+tracing = "0.1"
+# A public race's schema.org `SportsEvent`, written into its page (`src/seo.rs`).
+serde_json = { workspace = true }
+serde = { workspace = true }
+# A public race's preview picture, drawn as SVG and rendered to PNG (`src/preview.rs`). No
+# system fonts: the two it uses are compiled in.
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }

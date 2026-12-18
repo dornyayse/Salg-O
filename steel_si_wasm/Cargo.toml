@@ -1,0 +1,28 @@
+[package]
+name = "steel_si_wasm"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+description = "steel_si's card decoder as WebAssembly, for a page that reads a card off a station itself."
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Two WebAssembly files from one crate, so a page that only reads cards off a station does not
+# download the Reader BT's protocol: `build:si-wasm` builds each alone. Both by default, for
+# the tests and for the native build.
+default = ["card", "reader_bt", "station"]
+card = []
+reader_bt = []
+# A station on the page's own cable: system data, sent punches, backup memory.
+station = []
+
+[dependencies]
+# No default features: the card decoder alone, without the reader, its transports and the
+# async runtime, none of which builds for the browser or is wanted there.
+steel_si = { path = "../steel_si", default-features = false }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
