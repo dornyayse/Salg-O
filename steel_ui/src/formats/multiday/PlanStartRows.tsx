@@ -31,9 +31,16 @@ interface PlannedRow {
   runners: number;
   last_start: number | null;
   clashes: number;
+  /** The classes whose rules ask a longer interval than the row has. */
+  too_short?: { class: string; minimum: number }[];
 }
 
 interface Plan {
+  /** The rule set the intervals were taken from, and the race's own. */
+  rules?: string;
+  race_rules?: string;
+  /** The round says no distance, and was planned as a middle one. */
+  distance_assumed?: boolean;
   rows: PlannedRow[];
   remove: string[];
   clashes: number;
@@ -66,7 +73,11 @@ export function PlanStartRows({
     useCollection<{ id?: string; name?: string }>("stages").items,
   );
   const [stage, setStage] = useState(stageId ?? "");
-  const [interval, setInterval] = useState("3");
+  // Empty is "as the rules ask": each class on its own least interval (`multiday::start_rows`).
+  const [interval, setInterval] = useState("");
+  // The rule set to plan by; empty is the planner's own choice — the race's, or the IOF's
+  // where the race has none — which the plan then names.
+  const [rules, setRules] = useState("");
   const [firstStart, setFirstStart] = useState("0");
   const [spare, setSpare] = useState("0");
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -76,7 +87,7 @@ export function PlanStartRows({
   const chosen = stage || String(stages[0]?.id ?? "");
 
   // A new stage or new numbers above the table start the plan over.
-  const [edits, setEdits] = useStateFrom<EditedRow[] | null>(null, `${chosen}|${interval}|${firstStart}|${spare}`);
+  const [edits, setEdits] = useStateFrom<EditedRow[] | null>(null, `${chosen}|${interval}|${firstStart}|${spare}|${rules}`);
 
   useEffect(() => {
     if (!chosen) return;
@@ -85,9 +96,10 @@ export function PlanStartRows({
       api
         .call<Plan>("plan_start_rows", {
           stage_id: chosen,
-          interval_minutes: Number.parseInt(interval, 10) || 1,
+          ...(Number.parseInt(interval, 10) > 0 ? { interval_minutes: Number.parseInt(interval, 10) } : {}),
           first_start_minute: Number.parseInt(firstStart, 10) || 0,
           spare: Number.parseInt(spare, 10) || 0,
+          ...(rules ? { rules } : {}),
           ...(edits ? { rows: edits } : {}),
         })
         .then((next) => {
@@ -104,7 +116,7 @@ export function PlanStartRows({
       live = false;
       window.clearTimeout(timer);
     };
-  }, [api, chosen, interval, firstStart, spare, edits]);
+  }, [api, chosen, interval, firstStart, spare, rules, edits]);
 
   const edit = (index: number, change: Partial<EditedRow>) => {
     if (!plan) return;
@@ -156,12 +168,29 @@ export function PlanStartRows({
             </Select>
           </Field>
         ) : null}
+        <Field label={t("Intervals by")}>
+          <Select value={rules || plan?.rules || ""} onValueChange={setRules}>
+            <SelectTrigger size="sm" className="w-60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RULE_SETS.map(([id, label]) => (
+                <SelectItem key={id} value={id}>
+                  {id === "club" ? t("No rule set: the interval typed") : t(label)}
+                  {id !== "club" && id === plan?.race_rules ? ` · ${t("this race's")}` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
         <Field label={t("Interval (minutes)")}>
           <Input
             type="number"
             min="1"
-            className="w-24"
+            className="w-28"
             value={interval}
+            placeholder={t("by the rules")}
+            title={t("Left empty, each class starts on the shortest interval its rules allow; a number here is the least any class gets.")}
             onChange={(e) => setInterval(e.currentTarget.value)}
           />
         </Field>
@@ -187,6 +216,17 @@ export function PlanStartRows({
 
       {plan ? (
         <>
+          {/* What the plan took for granted, where the race did not say. */}
+          {!rules && plan.race_rules === "club" && plan.rules !== "club" ? (
+            <p className="text-muted-foreground text-sm">
+              {t("This race names no rule set, so the intervals follow the IOF rules. Choose another above, or none.")}
+            </p>
+          ) : null}
+          {plan.distance_assumed ? (
+            <p className="text-muted-foreground text-sm">
+              {t("This round says no distance, so it is planned as a middle distance. A sprint's shorter intervals need the round's distance set.")}
+            </p>
+          ) : null}
           <p className="text-sm">
             {t("Last start {last}, best possible {best}.", {
               last: minute(plan.last_start),
@@ -264,6 +304,12 @@ export function PlanStartRows({
                             min={0}
                             onCommit={(n) => edit(i, { interval_minutes: n })}
                           />
+                          {/* Shorter than a class of the row is owed by its rules: said, not refused. */}
+                          {(row.too_short ?? []).map((short) => (
+                            <div key={short.class} className="text-xs whitespace-nowrap text-amber-700 dark:text-amber-300">
+                              {t("{class}: at least {n}", { class: short.class, n: short.minimum })}
+                            </div>
+                          ))}
                         </td>
                         <td className="px-2 py-1 text-right">
                           <NumberCell
@@ -399,6 +445,17 @@ export function CourseChip({
     </span>
   );
 }
+
+/** The rule sets a plan can take its intervals from, labelled as the race's own setting is. */
+const RULE_SETS: [string, string][] = [
+  ["iof_2026", "IOF rules, 2026"],
+  ["iof_2027", "IOF rules, 2027"],
+  ["iof_masters_2026", "IOF masters, 2026"],
+  ["iof_masters_2027", "IOF masters, 2027"],
+  ["mtfsz_ranked_2026", "MTFSZ ranked race, 2026"],
+  ["mtfsz_championship_2026", "MTFSZ championship, 2026"],
+  ["club", "Club race"],
+];
 
 /** The planned rows under one heading per interval and first start, in that order. */
 function sections(rows: PlannedRow[]): {

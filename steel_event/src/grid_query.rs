@@ -483,7 +483,25 @@ pub fn narrow(
     q: Option<&str>,
     filters: &[Filter],
 ) -> ApiResult<Vec<Value>> {
-    let mut rows = docs;
+    // Which of them pass, by their place in the list, before the list is taken apart.
+    let mut passes = vec![false; docs.len()];
+    for doc in narrow_borrowed(docs.iter(), columns, q, filters)? {
+        let at = (std::ptr::from_ref(doc) as usize - docs.as_ptr() as usize) / std::mem::size_of::<Value>();
+        passes[at] = true;
+    }
+    Ok(docs.into_iter().zip(passes).filter(|(_, pass)| *pass).map(|(doc, _)| doc).collect())
+}
+
+/// [`narrow`] over rows somebody else holds — a list kept with its snapshot and asked for by
+/// every desk — handing back which of them pass, so that nobody copies three thousand rows to
+/// show fifty.
+pub fn narrow_borrowed<'a>(
+    docs: impl Iterator<Item = &'a Value>,
+    columns: &[ColumnSpec],
+    q: Option<&str>,
+    filters: &[Filter],
+) -> ApiResult<Vec<&'a Value>> {
+    let mut rows: Vec<&'a Value> = docs.collect();
     for filter in filters {
         let column = column(columns, &filter.field)?;
         if !column.filterable {
@@ -533,37 +551,59 @@ pub fn recent(
     page: usize,
     size: usize,
 ) -> GridPage {
+    recent_borrowed(docs.iter().collect(), columns, newest, page, size)
+}
+
+/// [`recent`] over borrowed rows: only the page's are copied.
+pub fn recent_borrowed(
+    docs: Vec<&Value>,
+    columns: &[ColumnSpec],
+    newest: &HashMap<String, String>,
+    page: usize,
+    size: usize,
+) -> GridPage {
     let size = size.clamp(1, MAX_SIZE);
     let total = docs.len();
 
-    let mut rows: Vec<(Option<String>, Value)> = docs
+    let mut rows: Vec<(Option<&String>, &Value)> = docs
         .into_iter()
         .map(|doc| {
             let stamp = doc
                 .get("id")
                 .and_then(Value::as_str)
-                .and_then(|id| newest.get(id))
-                .cloned();
+                .and_then(|id| newest.get(id));
             (stamp, doc)
         })
         .collect();
 
     // Newest first; the ones with no entry after them, in a stable order by id so the
     // page does not shuffle between requests.
-    rows.sort_by(|(a, a_doc), (b, b_doc)| match (a, b) {
-        (Some(x), Some(y)) => y.cmp(x),
+    //
+    // **Only as far as the page asked for.** A finish desk asks for the newest fifty after
+    // every card, and putting seven thousand reads in order to hand back fifty was a tenth
+    // of a busy server's work: the page's worth is picked out first, then put in order.
+    let id_of = |doc: &Value| doc.get("id").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| text_of(doc.get("id")));
+    let order = |(a, a_doc): &(Option<&String>, &Value), (b, b_doc): &(Option<&String>, &Value)| match (a, b) {
+        (Some(x), Some(y)) => y.cmp(x).then_with(|| id_of(a_doc).cmp(&id_of(b_doc))),
         (Some(_), None) => std::cmp::Ordering::Less,
         (None, Some(_)) => std::cmp::Ordering::Greater,
-        (None, None) => text_of(a_doc.get("id")).cmp(&text_of(b_doc.get("id"))),
-    });
+        (None, None) => id_of(a_doc).cmp(&id_of(b_doc)),
+    };
+    let wanted = page.saturating_add(1).saturating_mul(size);
+    if wanted < rows.len() {
+        rows.select_nth_unstable_by(wanted, order);
+        rows.truncate(wanted);
+    }
+    rows.sort_by(order);
 
     let rows = rows
         .into_iter()
         .skip(page * size)
         .take(size)
-        .map(|(stamp, mut doc)| {
+        .map(|(stamp, doc)| {
+            let mut doc = doc.clone();
             if let (Some(stamp), Some(object)) = (stamp, doc.as_object_mut()) {
-                object.insert(MODIFIED_AT.to_owned(), Value::String(stamp));
+                object.insert(MODIFIED_AT.to_owned(), Value::String(stamp.clone()));
             }
             doc
         })

@@ -58,7 +58,7 @@ good APP window. Ask the window something a capability decides:
 |---|---|---|
 | "Copies on this machine", "Timing station" on the event's settings | APP, APP_HTTP | ONLINE |
 | The second-window button in the event bar | APP | everything else |
-| "Local network" in the menu | APP, APP_HTTP, APP_MOBILE | ONLINE |
+| "Settings" in the menu | APP, APP_HTTP, APP_MOBILE | ONLINE |
 
 Two notes on ports. `9222` is also what `scripts/android-device.sh inspect` forwards a *phone's*
 webview onto — with that forward up, WebView2 cannot bind it and CDP silently gets you the phone
@@ -140,7 +140,7 @@ is not yet a bug.
 
 A browser's developer tools throttle a page; nothing throttles what the **machine** sends — the
 race's sync, the WebSocket, sign-in refreshes — so the app carries its own, for testing only
-(`steel_event/src/throttle.rs`). *Local network* → *Slow the internet down (testing)*. Desktop
+(`steel_event/src/throttle.rs`). *Settings* → *Slow the internet down (testing)*. Desktop
 app and APK (`can.throttleTheNetwork`); not a venue browser, whose own tools slow only the phone.
 
 | Setting | What it does |

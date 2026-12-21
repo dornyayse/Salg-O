@@ -51,6 +51,16 @@ pub fn entry_for(log_key: &str, log_entry: &serde_json::Value) -> Option<(String
     Some((key, summary))
 }
 
+/// The time and the document of a time-index key relative to its namespace,
+/// `_bytime:{ts}:{seq}:{target}` — what [`entry_for`] put there.
+pub fn parts_of(key: &str) -> Option<(&str, &str)> {
+    let body = key.strip_prefix(MARKER)?;
+    let ts = body.get(..TS_LEN)?;
+    let rest = body.get(TS_LEN..)?.strip_prefix(':')?;
+    let (_seq, target) = rest.split_once(':')?;
+    Some((ts, target))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,6 +73,8 @@ mod tests {
         assert_eq!(key, "{cup:plugin:multiday:competitors}:_bytime:2026-08-13T07:39:26.733828000Z:0000000042:abc:def");
         assert_eq!(summary["target"], "abc:def", "a document id may hold a colon");
         assert_eq!(summary["change"], "_change:abc:def:2026-08-13T07:39:26.733828000Z:0000000042");
+        let rel = key.strip_prefix("{cup:plugin:multiday:competitors}:").unwrap();
+        assert_eq!(parts_of(rel), Some(("2026-08-13T07:39:26.733828000Z", "abc:def")), "and read back off the key");
         assert_eq!(summary["context"]["actor"], "zali");
         assert!(summary.get("params").is_none(), "no values in the index");
         assert!(entry_for("{cup}:doc-1", &entry).is_none());

@@ -1,3 +1,4 @@
+import { onAMachine } from "@/lib/environment";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
@@ -25,7 +26,16 @@ const subscribe = (listen: () => void) => {
 function preferencesQuery(uid: string) {
   return queryOptions({
     queryKey: ["preferences", uid],
-    queryFn: async () => ({ ...DEFAULT_PREFERENCES, ...(await (await onCloud()).get<Partial<Preferences>>(PATH)).data }),
+    // Unreachable from a machine, the defaults: a list of this machine's races does not wait
+    // on a preference kept in the cloud.
+    queryFn: async () => {
+      try {
+        return { ...DEFAULT_PREFERENCES, ...(await (await onCloud()).get<Partial<Preferences>>(PATH)).data };
+      } catch (error) {
+        if (!onAMachine()) throw error;
+        return { ...DEFAULT_PREFERENCES };
+      }
+    },
     staleTime: 5 * 60_000,
   });
 }

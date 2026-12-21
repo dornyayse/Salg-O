@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/youtrack-app.json",
+  "name": "salg-o-reports",
+  "title": "Salg-O reports",
+  "description": "A report sent through Salg-O's form is the team's until it is approved, and a rejected one never becomes public.",
+  "version": "1.0.0",
+  "vendor": { "name": "Dornyay SE", "url": "https://salg-o.hu" }
+}

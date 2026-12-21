@@ -1,3 +1,5 @@
+import { chooserWasClosed } from "@/lib/deviceFaults";
+import { isThePrinterPort } from "@/lib/serialPorts";
 import { useEffect, useSyncExternalStore } from "react";
 
 import {
@@ -549,14 +551,15 @@ async function connect(baudRate: number, options?: { pick?: boolean }) {
     // needs the picker, which the browser will only show on a click — that permission
     // model is a feature, and remembering what it already granted is the half of it
     // that makes the screen useful.
-    const granted = options?.pick ? [] : await serial.getPorts().catch(() => []);
+    // Never the slip printer's port, which this origin holds as well (`lib/serialPorts.ts`).
+    const granted = options?.pick ? [] : (await serial.getPorts().catch(() => [])).filter((p) => !isThePrinterPort(p));
     const chosen = granted[0] ?? (await serial.requestPort());
     set({ events: [] });
     await openAt(chosen, baudRate);
     await probe(chosen, baudRate);
   } catch (err) {
-    // Including the person closing the picker without choosing, which is not a fault.
-    set({ error: (err as Error).message });
+    // The person closing the picker without choosing is not a fault, and is not said as one.
+    if (!chooserWasClosed(err)) set({ error: (err as Error).message });
     await disconnect();
   }
 }
@@ -595,7 +598,9 @@ export function useBrowserStation(baudRate = 38400): BrowserStation {
     askedForRemembered = true;
     void serialHere()
       ?.getPorts()
-      .then((ports) => {
+      .then((all) => {
+        // The slip printer's port is not a station remembered.
+        const ports = all.filter((p) => !isThePrinterPort(p));
         set({ remembered: ports.length > 0 });
         if (ports.length === 1 && !port) void connect(baudRate);
       })

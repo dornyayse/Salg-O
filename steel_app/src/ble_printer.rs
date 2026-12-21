@@ -256,6 +256,14 @@ pub async fn print(address: &str, data: &[u8]) -> Result<&'static str, String> {
     }
 }
 
+/// Lets go of the printer at `address` now: somebody chose to stop using it. Nothing to do
+/// when it is not held — between slips it usually is not.
+pub async fn forget(address: &str) {
+    let id = address.strip_prefix(PREFIX).unwrap_or(address);
+    release(&mut *connected().lock().await, id).await;
+    tracing::info!(target: "ble_printer", "{id} let go of");
+}
+
 /// Lets go of `id` after [`IDLE`] unless another slip went to it meanwhile.
 fn release_when_idle(id: &str) {
     let slip = {

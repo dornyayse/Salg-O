@@ -20,13 +20,15 @@ export const Route = createFileRoute("/auth/desktop-callback")({
 
 const ARRIVED = captureFragment();
 
-function captureFragment(): { state: string | null; idToken: string | null } {
-  if (typeof window === "undefined") return { state: null, idToken: null };
+function captureFragment(): { state: string | null; idToken: string | null; customToken: string | null } {
+  if (typeof window === "undefined") return { state: null, idToken: null, customToken: null };
   const params = new URLSearchParams(window.location.hash.slice(1));
-  const captured = { state: params.get("state"), idToken: params.get("id_token") };
-  if (captured.idToken) history.replaceState(null, "", window.location.pathname);
+  // Google's ID token, or — Apple — a session the deployment minted (`handoff_token`).
+  const captured = { state: params.get("state"), idToken: params.get("id_token"), customToken: params.get("custom_token") };
+  if (captured.idToken || captured.customToken) history.replaceState(null, "", window.location.pathname);
   return captured;
 }
+const CARRIED = Boolean(ARRIVED.idToken || ARRIVED.customToken);
 
 type State =
   | { kind: "working" }
@@ -44,13 +46,13 @@ function DesktopCallback() {
     }),
   ]);
   const [state, setState] = useState<State>(() =>
-    ARRIVED.state && ARRIVED.idToken ? { kind: "working" } : { kind: "nothing" },
+    ARRIVED.state && CARRIED ? { kind: "working" } : { kind: "nothing" },
   );
 
   useEffect(() => {
-    if (!ARRIVED.state || !ARRIVED.idToken) return;
+    if (!ARRIVED.state || !CARRIED) return;
     let stillHere = true;
-    handOverToTheDesktop(ARRIVED.state, ARRIVED.idToken)
+    handOverToTheDesktop(ARRIVED.state, { idToken: ARRIVED.idToken ?? undefined, customToken: ARRIVED.customToken ?? undefined })
       .then(() => stillHere && setState({ kind: "done" }))
       .catch((error: unknown) => {
         if (stillHere) setState({ kind: "failed", because: error instanceof Error ? error.message : "unknown" });

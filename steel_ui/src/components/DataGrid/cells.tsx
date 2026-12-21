@@ -207,7 +207,8 @@ function PlainCellValue({
   ) {
     // An em dash rather than an empty cell: a blank looks like the column failed to
     // render, while a dash says plainly that there is nothing there yet.
-    return <span className="text-muted-foreground">—</span>;
+    // Faint: a column of dashes is a column of nothing, and should read as one.
+    return <span className="text-muted-foreground/35">—</span>;
   }
 
   switch (column.kind) {

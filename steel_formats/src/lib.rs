@@ -24,6 +24,17 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
+/// `row` without the fields named.
+pub fn without(mut row: Value, fields: &[&str]) -> Value {
+    if let Some(object) = row.as_object_mut() {
+        for field in fields {
+            object.remove(*field);
+        }
+    }
+    row
+}
+
+pub mod board;
 pub mod helpers;
 /// What a card read means on the screen it lands on — shared by every format.
 pub mod exchange;
@@ -417,6 +428,13 @@ pub trait Format: Send + Sync {
     /// mechanics of calling, not the decision about who may.
     fn compute(&self, function: &str, request: &Request<'_>) -> anyhow::Result<Value>;
 
+    /// [`compute`](Self::compute), with what the read log of **this same request** kept
+    /// ([`annotate_readouts_shared`](Self::annotate_readouts_shared)) there to be used
+    /// instead of worked out again. The same answer either way.
+    fn compute_knowing(&self, function: &str, request: &Request<'_>, _kept: Option<&reuse::Memo>) -> anyhow::Result<Value> {
+        self.compute(function, request)
+    }
+
     /// Columns this format adds to the host's grid of card reads.
     ///
     /// The card reads belong to the host — every event has them, whatever it runs — but
@@ -455,6 +473,50 @@ pub trait Format: Send + Sync {
         _previous: Option<(&Request<'_>, &reuse::Memo)>,
     ) -> anyhow::Result<Option<reuse::Memo>> {
         self.annotate_readouts(request, rows).map(|()| None)
+    }
+
+    /// [`annotate_readouts_reusing`](Format::annotate_readouts_reusing) for a host that keeps
+    /// the rows: each card read's row comes back shared, and a row the format keeps from last
+    /// time is *the same one* — not a copy of it. On a race with thousands of reads behind it
+    /// a card read then costs the rows of one class, where copying every row for every card
+    /// was megabytes a card.
+    ///
+    /// `ids` are the reads' ids in the order of `request.readouts`, and `row` makes the row
+    /// of the read at a place in that order, before the format has said what it means — asked
+    /// only for the rows that are worked out.
+    ///
+    /// **Without `detail`.** Those fields — a card's punches, the legs worked out from them —
+    /// are most of a row and nothing a list shows, and kept on every row of a race with days
+    /// behind it they were a third of a gigabyte. They are worked out with the row and left
+    /// off what is kept; one read's are made again when somebody opens it
+    /// ([`annotate_readouts_in_full`](Format::annotate_readouts_in_full)).
+    fn annotate_readouts_shared(
+        &self,
+        request: &Request<'_>,
+        ids: &[String],
+        row: &dyn Fn(usize) -> Value,
+        previous: Option<(&Request<'_>, &reuse::Memo)>,
+        detail: &[&str],
+    ) -> anyhow::Result<(Vec<std::sync::Arc<Value>>, Option<reuse::Memo>)> {
+        let mut rows: Vec<Value> = (0..ids.len()).map(row).collect();
+        let kept = self.annotate_readouts_reusing(request, &mut rows, previous)?;
+        Ok((rows.into_iter().map(|row| std::sync::Arc::new(without(row, detail))).collect(), kept))
+    }
+
+    /// A few reads' rows with everything on them, for the ones somebody opens — `rows` as the
+    /// host makes them, each already saying the round it was settled into. `kept` is what the
+    /// last [`annotate_readouts_shared`](Format::annotate_readouts_shared) of this very
+    /// request returned, so that nothing is worked out twice.
+    fn annotate_readouts_in_full(&self, request: &Request<'_>, rows: &mut [Value], _kept: Option<&reuse::Memo>) -> anyhow::Result<()> {
+        self.annotate_readouts(request, rows)
+    }
+
+    /// Whether nothing a round's results read has moved between two requests whose card reads
+    /// are the same — so that what was worked out from the first (the annotated reads, a
+    /// board's answer) is what would be worked out from the second, and is kept instead. A
+    /// format that cannot tell says no, which is always correct.
+    fn results_unmoved(&self, _previous: &Request<'_>, _current: &Request<'_>) -> bool {
+        false
     }
 
     /// Fills a collection's [`computed`](ColumnSpec::computed) columns in, on the rows a grid

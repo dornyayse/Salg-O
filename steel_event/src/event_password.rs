@@ -17,6 +17,8 @@ pub const HEADER: &str = "x-steel-event-password";
 
 tokio::task_local! {
     static PRESENTED: Option<String>;
+    /// Whose request it is, for counting wrong passwords (`rate_limit::RESULTS_PASSWORD`).
+    static WHO: String;
 }
 
 /// The password this request presented, if any.
@@ -33,7 +35,14 @@ pub fn unlocks(event: &Event) -> bool {
     }
     let Some(given) = presented() else { return false };
     // Every one compared, so the time taken does not say which matched.
-    passwords.iter().fold(false, |found, password| same(given.as_bytes(), password.as_bytes()) | found)
+    let right = passwords.iter().fold(false, |found, password| same(given.as_bytes(), password.as_bytes()) | found);
+    // A wrong one is a strike against whoever sent it: ten different ones in ten minutes and
+    // they are out ([`scope`] refuses them). The same wrong one again is not another — a page
+    // left open with a password since changed asks with it on every refresh.
+    if !right && let Ok(who) = WHO.try_with(Clone::clone) {
+        crate::rate_limit::RESULTS_PASSWORD.strike(&who, &given);
+    }
+    right
 }
 
 /// Whether `event` is public but held behind a password this request did not present.
@@ -61,5 +70,13 @@ pub async fn scope(request: axum::extract::Request, next: axum::middleware::Next
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned)
         .filter(|v| !v.is_empty());
-    with_presented(given, next.run(request)).await
+    let who = crate::rate_limit::address_of(request.headers(), request.extensions());
+    // Out for wrong passwords: refused while presenting one at all, right or wrong. Without
+    // one the request is the public's like anybody's, and is answered as such.
+    if given.is_some()
+        && let Err(refused) = crate::rate_limit::RESULTS_PASSWORD.admit(&who)
+    {
+        return axum::response::IntoResponse::into_response(refused);
+    }
+    WHO.scope(who, with_presented(given, next.run(request))).await
 }

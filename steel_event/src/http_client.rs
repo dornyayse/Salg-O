@@ -66,7 +66,11 @@ fn tls() -> rustls::ClientConfig {
 /// For the callers that need to say something more — a timeout, a redirect policy. Anything
 /// set here is kept; only the TLS configuration is decided for them.
 pub fn builder() -> reqwest::ClientBuilder {
+    // Which version is asking, on every request (`crate::compat`).
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(crate::compat::VERSION_HEADER, reqwest::header::HeaderValue::from_static(env!("CARGO_PKG_VERSION")));
     let builder = reqwest::Client::builder()
+        .default_headers(headers)
         .use_preconfigured_tls(tls())
         .proxy(reqwest::Proxy::custom(crate::throttle::proxy_for));
     // Naming a proxy turns off reqwest's own reading of `HTTPS_PROXY` and friends, so they are

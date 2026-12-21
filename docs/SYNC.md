@@ -67,9 +67,24 @@ merged to one ask a second, and a card read reached the public board in about 0.
 system. The refresh clock keeps running behind it for the stretch a connection is down; the
 control shows **élő** in place of the countdown while the stream is up.
 
+**A results page is not live unless an organiser chooses it** (`LiveKind`: `results`, off by
+default, offered only to somebody who organises the race): read by a crowd, it follows the clock
+and holds no connection. What follows is the screens a race is run from, and a hall's screen.
+
 **Live is a choice**, on by default and kept per device (*Élő frissítés: be/ki* in the refresh
 picker). Off is the page as it was: the clock alone. The cost of on: during a busy finish each
 open page syncs at most once a second instead of every thirty — one delta request each.
+
+## What a page asks, measured
+
+A race of 300 runners on the built pages (2026-12-19), bytes as they travel (compressed):
+opening a race page is 27 requests and 40 kB, of which the first sync is 18 kB; an idle minute
+is 7 requests and under a kilobyte; a change elsewhere is a delta and the list's rows again,
+about 2.5 kB; another page of the same race is 4 requests. Four things had been asked twice
+and are not: the race and its formats under both of its names (slug in the address, id under
+it), a collection beside the sync that brings it (`settledDocs` in `useCollection` and the
+grid), the list's rows when the copy first arrives, and everything again when the stream first
+connects. The person's own details and their organisation's are off the refresh clock.
 
 ## The page's copy (`steel_ui/src/api/eventSync.ts`)
 

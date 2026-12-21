@@ -1526,7 +1526,27 @@ async fn call_function(
     crate::auth::MaybeAuthUser(claims): crate::auth::MaybeAuthUser,
     Path((eid, pid, function)): Path<(String, String, String)>,
     body: Option<Json<serde_json::Value>>,
-) -> ApiResult<Json<serde_json::Value>> {
+) -> ApiResult<axum::response::Response> {
+    use axum::response::IntoResponse;
+    let mut input = body.map(|Json(v)| v).unwrap_or(serde_json::Value::Null);
+    // The tag of the answer the caller holds, which is not part of the question.
+    let known = input
+        .as_object_mut()
+        .and_then(|o| o.remove("known"))
+        .and_then(|k| k.as_str().map(str::to_owned));
+
+    // **Said once for everybody asking in the same moment** (`public_answers`): what the public
+    // may read, kept as it is sent. Somebody with no account and no password is answered from
+    // it before the race is even looked up.
+    let kept_key = native(&pid)
+        .and_then(|f| f.function(&function))
+        .filter(|f| matches!(f.capability, steel_formats::Capability::Public) && !f.volatile && !f.card_memory)
+        .map(|_| crate::public_answers::key(&eid, &pid, &function, &input));
+    let nobody = claims.is_none() && crate::event_password::presented().is_none();
+    if let Some(answer) = kept_key.as_deref().filter(|_| nobody).and_then(|key| crate::public_answers::find(key, true)) {
+        return Ok(crate::public_answers::respond(&answer, known.as_deref()));
+    }
+
     let (event, access, format) =
         plugin_context_public(&services, &eid, &pid, claims.as_ref()).await?;
 
@@ -1537,20 +1557,36 @@ async fn call_function(
         return Err(if access.is_signed_in() { ApiError::Forbidden } else { ApiError::NotFound });
     }
 
-    let result = invoke(
-        &services,
-        &event,
-        &pid,
-        &function,
-        body.map(|Json(v)| v).unwrap_or(serde_json::Value::Null),
-    )
-    .await?;
+    // Let in, and with no role: the same answer anybody else with none was given.
+    if !access.is_signed_in()
+        && let Some(answer) = kept_key.as_deref().and_then(|key| crate::public_answers::find(key, false))
+    {
+        return Ok(crate::public_answers::respond(&answer, known.as_deref()));
+    }
+
+    // **For the public, a board by class is cut from a whole one that stands a moment**
+    // (`public_answers::whole`): the classes asked for after a card read are then one
+    // working-out between them, and a busy finish is one every second or two, not one a card.
+    let result = match kept_key.as_deref().filter(|_| !access.is_signed_in() && spec.by_class) {
+        Some(_) => {
+            // Under the question with the class taken out: the one board every class is cut from.
+            let whole_input = steel_formats::board::whole_input(&input);
+            let whole_key = format!("{}|whole", crate::public_answers::key(&eid, &pid, &function, &whole_input));
+            let whole = crate::public_answers::whole(&whole_key, invoke(&services, &event, &pid, &function, whole_input)).await?;
+            steel_formats::board::narrow(&input, &whole)
+        }
+        None => invoke(&services, &event, &pid, &function, input).await?,
+    };
 
     let result = if spec.card_memory { with_card_memory(result) } else { result };
     if access.is_signed_in() {
-        return Ok(Json(result));
+        return Ok(Json(result).into_response());
     }
-    Ok(Json(crate::public_view::public_json(&result, &spec.public_fields)))
+    let public = crate::public_view::public_json(&result, &spec.public_fields);
+    match kept_key {
+        Some(key) => Ok(crate::public_answers::respond(&crate::public_answers::keep(key, nobody, &public), known.as_deref())),
+        None => Ok(Json(public).into_response()),
+    }
 }
 
 /// An invented read's answer with the card behind it: `memory`, the bytes a station would
@@ -1953,11 +1989,20 @@ mod tests {
         let eid = published_event(&services).await;
         let path = format!("{EVENTS_PATH}/{eid}/plugins/publisher/call/public_view");
 
-        let (status, result) = json_req(&services, "POST", &path, None, Some(json!({}))).await;
+        let (status, mut result) = json_req(&services, "POST", &path, None, Some(json!({}))).await;
         assert_eq!(status, StatusCode::OK);
+        // With the answer's fingerprint, which the public is sent to hand back (`public_answers`).
+        let tag = result.as_object_mut().and_then(|o| o.remove("tag")).and_then(|t| t.as_str().map(str::to_owned));
+        assert!(tag.is_some(), "{result}");
         // The same script ran; the card number one level down and the top-level note both
         // failed to be listed, so neither left.
         assert_eq!(result, json!({ "rows": [{ "name": "Anna", "place": 1 }] }));
+
+        // **Somebody who holds that answer is told so in a line**, and a wrong tag is the answer.
+        let (_, same) = json_req(&services, "POST", &path, None, Some(json!({ "known": tag }))).await;
+        assert_eq!(same, json!({ "unchanged": true, "tag": tag }));
+        let (_, other) = json_req(&services, "POST", &path, None, Some(json!({ "known": "0000" }))).await;
+        assert_eq!(other["rows"], json!([{ "name": "Anna", "place": 1 }]));
 
         // A member gets what the function actually returned.
         let (status, result) = json_req(&services, "POST", &path, Some("alice"), Some(json!({}))).await;
@@ -3000,7 +3045,14 @@ mod tests {
         let round = stage["id"].clone();
         let results = |uid: Option<&'static str>| {
             let (services, base, round) = (services.clone(), base.clone(), round.clone());
-            async move { json_req(&services, "POST", &format!("{base}/call/public_view"), uid, Some(json!({ "round": round }))).await }
+            async move {
+                let (status, mut answer) = json_req(&services, "POST", &format!("{base}/call/public_view"), uid, Some(json!({ "round": round }))).await;
+                // The fingerprint a live race's answer carries is not part of what it says.
+                if let Some(object) = answer.as_object_mut() {
+                    object.remove("tag");
+                }
+                (status, answer)
+            }
         };
         let (st, before) = results(None).await;
         assert_eq!(st, StatusCode::OK, "{before}");
@@ -4265,6 +4317,26 @@ mod tests {
         json_req(&services, "DELETE", &format!("{cats}/{added_id}"), Some("alice"), None).await;
         let (_, gone) = json_req(&services, "POST", &sync, Some("alice"), Some(ask(&cursors))).await;
         assert_eq!(gone["collections"]["categories"]["deletes"], json!([added_id]), "{gone}");
+    }
+
+    /// The twenty-first race somebody makes in an hour is refused, and nobody else's is.
+    #[tokio::test]
+    async fn so_many_races_an_hour_and_no_more() {
+        crate::rate_limit::enforced(async {
+            let (services, _dir) = services();
+            let make = |who: &'static str, n: usize| {
+                let services = services.clone();
+                async move { json_req(&services, "POST", EVENTS_PATH, Some(who), Some(json!({ "name": format!("Race {n}"), "schema": {
+                    "plugin_id": "multiday", "schema_id": "individual", "config": { "start_date": "2026-08-15" }
+                }}))).await.0 }
+            };
+            for n in 0..20 {
+                assert_eq!(make("hoarder", n).await, StatusCode::CREATED, "race {n}");
+            }
+            assert_eq!(make("hoarder", 20).await, StatusCode::TOO_MANY_REQUESTS);
+            assert_eq!(make("somebody-else", 0).await, StatusCode::CREATED);
+        })
+        .await;
     }
 
     /// A delta longer than one step back through the time index still carries every change.

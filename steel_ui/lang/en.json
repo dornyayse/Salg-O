@@ -55,10 +55,6 @@
     "defaultMessage": "Make administrator",
     "description": "Button confirming that somebody is made an administrator"
   },
-  "+Hdde+": {
-    "defaultMessage": "Chrome on Android",
-    "description": "Compatibility table column"
-  },
   "+HnMPK": {
     "defaultMessage": "Card read put back",
     "description": "History entry: a card read was restored by an undo"
@@ -167,6 +163,10 @@
     "defaultMessage": "Then ask it something, for example: “Who is still out in {race}?”",
     "description": "AI setup dialog, step 3"
   },
+  "+tkqmj": {
+    "defaultMessage": "The app",
+    "description": "App settings: heading of the section about the app's own upkeep"
+  },
   "+uxuB7": {
     "defaultMessage": "At a world championship: 30 minutes for the qualification, 15 for a mass-start heat.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -195,6 +195,10 @@
     "defaultMessage": "shown",
     "description": "History value: a column is shown"
   },
+  "/649y9": {
+    "defaultMessage": "if á, é, ő or ű print wrong",
+    "description": "Hint beside the folded section on the printer's character encoding"
+  },
   "/7bwP5": {
     "defaultMessage": "Send the key with every request. The routes are described at {spec}.",
     "description": "AI setup dialog: how a script uses the key"
@@ -218,10 +222,6 @@
   "/BJ0d8": {
     "defaultMessage": "Before",
     "description": "History details: column of the value before the change"
-  },
-  "/Btlq3": {
-    "defaultMessage": "Several races open side by side",
-    "description": "Compatibility table row"
   },
   "/C1vnR": {
     "defaultMessage": "Every key on this deployment. Each acts as the person who made it, never as more; people make their own on their {profile}.",
@@ -247,17 +247,9 @@
     "defaultMessage": "(did not exist)",
     "description": "Shown where a change created something that was not there before"
   },
-  "/Rw8wy": {
-    "defaultMessage": "A thermal printer over Bluetooth Low Energy",
-    "description": "Compatibility table row"
-  },
   "/Rxj5v": {
     "defaultMessage": "The event's preset is the empty one.",
     "description": "One change made by the 0.8.6 event update"
-  },
-  "/UpS7X": {
-    "defaultMessage": "Bluetooth printer, from this browser",
-    "description": "Printer picker option: a BLE thermal printer driven by the page"
   },
   "/WIQuu": {
     "defaultMessage": "Teams level on time are placed in the order their last runners finished; a finish judge decides where it is close.",
@@ -310,6 +302,14 @@
   "/p3HkB": {
     "defaultMessage": "Usage and load across the deployment, by the hour. Kept for 30 days.",
     "description": "Subheading of the admin statistics page"
+  },
+  "/rN97S": {
+    "defaultMessage": "Download",
+    "description": "Download page: the button that downloads one file"
+  },
+  "/sP/lY": {
+    "defaultMessage": "Races on this machine",
+    "description": "Link under a long wait in the app: back to the list of races"
   },
   "/vVEZN": {
     "defaultMessage": "(you)",
@@ -431,6 +431,10 @@
     "defaultMessage": "Newer",
     "description": "Button paging towards more recent history"
   },
+  "0adCAa": {
+    "defaultMessage": "On today",
+    "description": "Events list, a race's state: it is run today"
+  },
   "0cM/Mv": {
     "defaultMessage": "WOC middle distance",
     "description": "Name of a template for creating a race"
@@ -483,8 +487,8 @@
     "defaultMessage": "No paired printer on this device.",
     "description": "Empty state of the paired printer list"
   },
-  "0tE3P+": {
-    "defaultMessage": "A station on a USB cable",
+  "0tTDuQ": {
+    "defaultMessage": "Firefox",
     "description": "Compatibility table row"
   },
   "0tUkZ3": {
@@ -507,9 +511,17 @@
     "defaultMessage": "The final result, with one final or with A, B and C finals.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "1/uj4L": {
+    "defaultMessage": "Over",
+    "description": "Events list, a race's state: its last day has passed"
+  },
   "13yVjq": {
     "defaultMessage": "{hour} o'clock",
     "description": "One hour in the time picker, for a screen reader"
+  },
+  "14TBCR": {
+    "defaultMessage": "The same underneath: {names}",
+    "description": "Compatibility table: the browsers built on the engine of the one above them"
   },
   "15LTnI": {
     "defaultMessage": "Other machines on this network",
@@ -538,10 +550,6 @@
   "1At4HC": {
     "defaultMessage": "This turns off {stations}. Card reads come in one way at a time.",
     "description": "Body asking before changing how the station connects; stations is a list such as 'the demo station and the USB station'"
-  },
-  "1Dbh9E": {
-    "defaultMessage": "Results, start lists and entries",
-    "description": "Compatibility table row"
   },
   "1FZp3b": {
     "defaultMessage": "Added.",
@@ -579,6 +587,10 @@
     "defaultMessage": "Competitor register",
     "description": "Admin nav: the register of competitors from federation databases"
   },
+  "1XodkG": {
+    "defaultMessage": "demo",
+    "description": "Printer card, under a way of printing: the demo printer"
+  },
   "1ZJ5PH": {
     "defaultMessage": "Choose…",
     "description": "Placeholder of the searchable picker"
@@ -606,10 +618,6 @@
   "1gbihR": {
     "defaultMessage": "Version {version} is available.",
     "description": "Shown when a newer application version exists"
-  },
-  "1l+2FN": {
-    "defaultMessage": "This machine, the others it can see here, and which of them are allowed to talk to it.",
-    "description": "Subheading of the local network page"
   },
   "1liwPl": {
     "defaultMessage": "taken automatically",
@@ -670,6 +678,10 @@
   "25u6ZU": {
     "defaultMessage": "Slip printer",
     "description": "Heading of the printer dialog"
+  },
+  "26OcnZ": {
+    "defaultMessage": "Web Serial, with SPORTident's USB driver",
+    "description": "Compatibility note: Web Serial on Windows, where the station needs its driver"
   },
   "28A/wv": {
     "defaultMessage": "Everyone writes to the cloud again",
@@ -810,6 +822,10 @@
   "2mz7DG": {
     "defaultMessage": "{minute} minutes",
     "description": "One minute in the time picker, for a screen reader"
+  },
+  "2tFbwj": {
+    "defaultMessage": "Only a printer on a serial cable minds it.",
+    "description": "Help under the baud rate of a serial-port printer"
   },
   "2v1N+z": {
     "defaultMessage": "No cards go round yet. Add some in the invented station's settings, or make up five there.",
@@ -1067,6 +1083,10 @@
     "defaultMessage": "Current round",
     "description": "History field: the round a race is on now"
   },
+  "4PSyNW": {
+    "defaultMessage": "What is it?",
+    "description": "Report form: label over the choice between a bug and a request"
+  },
   "4PnZl4": {
     "defaultMessage": "You are this deployment's last administrator. Make somebody else an administrator first.",
     "description": "Account deletion blocker: the last administrator"
@@ -1086,6 +1106,10 @@
   "4SBOns": {
     "defaultMessage": "Early: {name}",
     "description": "Title of the dialog about a runner at the start before being called"
+  },
+  "4TPMgM": {
+    "defaultMessage": "SI station, USB",
+    "description": "Compatibility table column: a SPORTident station on a cable"
   },
   "4TuOdA": {
     "defaultMessage": "It acts as you, never above the key's role. Every change it makes is one line in the race's history and can be undone there.",
@@ -1127,10 +1151,6 @@
     "defaultMessage": "Not refreshing",
     "description": "Shown instead of the countdown when auto-refresh is switched off"
   },
-  "4bg6eX": {
-    "defaultMessage": "in tabs",
-    "description": "Compatibility note: a browser opens several races as tabs"
-  },
   "4bgW97": {
     "defaultMessage": "{machine} has it",
     "description": "State of a change the machine running the race has collected"
@@ -1142,6 +1162,10 @@
   "4cXWst": {
     "defaultMessage": "Nobody organising it has opened it for a few days, so on {date} it moved out of the live database. Its results can still be read. It comes back by itself, in a second or two, when one of its organisers opens it.",
     "description": "What being archived means for a race; date is when it was archived"
+  },
+  "4cru/1": {
+    "defaultMessage": "Somebody already read runs again; which run counts is the round's rule.",
+    "description": "Hint under the invented station's going-again percentage"
   },
   "4fJjJ/": {
     "defaultMessage": "Remove",
@@ -1235,6 +1259,10 @@
     "defaultMessage": "<b>No connection to the cloud for {minutes, plural, one {# minute} other {# minutes}}.</b> The race goes on here as normal; everything recorded meanwhile goes up as soon as the connection is back. Check this machine's internet if it lasts.",
     "description": "Banner on the machine running the race while it cannot reach the cloud"
   },
+  "57Dp4E": {
+    "defaultMessage": "A card was read and no round is chosen yet. It is held until you say which round it belongs to.",
+    "description": "Explanation in the dialog asking for a round after a card was read"
+  },
   "59Oxks": {
     "defaultMessage": "Interval, mass and chasing starts: the stage says which one it has.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -1242,6 +1270,10 @@
   "5AXUa8": {
     "defaultMessage": "You are the only owner of <link>{name}</link>. Give somebody else the owner role there, or delete the race.",
     "description": "Account deletion blocker: the only owner of a race"
+  },
+  "5BOsID": {
+    "defaultMessage": "The cloud is not answering — the internet here, most likely. The races on this machine keep working, and are sent on when it answers again.",
+    "description": "Connection popover: online but the cloud cannot be reached"
   },
   "5DLm69": {
     "defaultMessage": "Answer",
@@ -1319,6 +1351,10 @@
     "defaultMessage": "This browser cannot talk to a station. Chrome and Edge can; Firefox and Safari cannot.",
     "description": "Why the browser cannot use a station: no Web Serial support"
   },
+  "5YirTu": {
+    "defaultMessage": "Your report is {id}. It is not public: we read it first. If we take it up, we write it up ourselves on the public board under that number; what you wrote, your screenshots and your address stay with us.",
+    "description": "Report form: what happens to a report that was sent; {id} is the ticket number"
+  },
   "5bjhTR": {
     "defaultMessage": "Nothing invented on this race in this browser yet.",
     "description": "Empty state of the invented station's history"
@@ -1379,10 +1415,6 @@
     "defaultMessage": "Nothing can be changed until this is done. It usually takes a few seconds.",
     "description": "Under the title while a race changes hands"
   },
-  "5wqbs0": {
-    "defaultMessage": "Chrome or Edge on a computer",
-    "description": "Compatibility table column"
-  },
   "5xEJuz": {
     "defaultMessage": "That did not work. Please try again.",
     "description": "Generic error for a failed request"
@@ -1410,6 +1442,10 @@
   "68hM9i": {
     "defaultMessage": "Punched a wrong control",
     "description": "Invented read outcome"
+  },
+  "6BHPdI": {
+    "defaultMessage": "Read another kind of card",
+    "description": "Label of the menu of less common cards on the invented-station controls"
   },
   "6BaA41": {
     "defaultMessage": "Alignment",
@@ -1571,6 +1607,10 @@
     "defaultMessage": "You do not belong to any organisation yet.",
     "description": "Empty state of the organisations list"
   },
+  "73xaTu": {
+    "defaultMessage": "For a printer the system shows as a serial port: one paired over Bluetooth (pair it in the system's settings first), or one on a cable with a COM port. Connect it once; after a reload this page opens it again by itself.",
+    "description": "How to connect a serial-port printer from the browser"
+  },
   "74HVZf": {
     "defaultMessage": "Deleted {deleted}, kept until {until}",
     "description": "When a race in the bin was deleted, and when it goes for good"
@@ -1663,9 +1703,9 @@
     "defaultMessage": "Class",
     "description": "Printed sheet column: the runner's class, on a start list grouped by club"
   },
-  "7c15Lm": {
-    "defaultMessage": "Demo printer, on this screen",
-    "description": "Printer picker option: slips appear on screen instead of on paper"
+  "7bORPj": {
+    "defaultMessage": "View",
+    "description": "Data grid button opening the grouping and the columns"
   },
   "7cFKUQ": {
     "defaultMessage": "My printers",
@@ -1699,13 +1739,17 @@
     "defaultMessage": "Huge",
     "description": "Text size on a printed slip — the only one a receipt printer sets double"
   },
-  "7mGa2E": {
-    "defaultMessage": "Every card is invented as this type and read from its own memory layout, as a station would read it. Where cards are tied to entries and nobody left holds one, the run is on a borrowed card of the type.",
-    "description": "Hint under the invented station's card type choice"
+  "7mVTb6": {
+    "defaultMessage": "Printer on a serial port",
+    "description": "Printer card: the printer a page drives over Web Serial, before one is connected"
   },
   "7mdkjP": {
     "defaultMessage": "Started: {name} ({card})",
     "description": "Notice: a card at the start ticked its runner off"
+  },
+  "7o1kGb": {
+    "defaultMessage": "on a cable",
+    "description": "Printer card, under a way of printing: a USB printer"
   },
   "7oO4s4": {
     "defaultMessage": "can be seen by anybody signed in",
@@ -1734,10 +1778,6 @@
   "7uSo9A": {
     "defaultMessage": "Set all four sides together",
     "description": "Results TV: lock the four edge paddings together"
-  },
-  "7xKEpv": {
-    "defaultMessage": "Details",
-    "description": "Opens the rest of a record on a narrow screen"
   },
   "7xeMaU": {
     "defaultMessage": "SPORTident stations",
@@ -1779,6 +1819,10 @@
     "defaultMessage": "Let in at the new time",
     "description": "Button letting an early runner in at a new start time"
   },
+  "81DNxr": {
+    "defaultMessage": "Settings",
+    "description": "Browser tab title of the app's settings page"
+  },
   "82/WwM": {
     "defaultMessage": "This machine's network",
     "description": "Heading of the app's offline switch"
@@ -1811,6 +1855,10 @@
     "defaultMessage": "Only you can see this page: your public profile is switched off.",
     "description": "Note on one's own public profile while it is off"
   },
+  "8BX9qx": {
+    "defaultMessage": "{count, plural, one {# column does} other {# columns do}} not fit this width. Choose which are shown here.",
+    "description": "Data grid: tooltip of the count of columns left out for lack of room"
+  },
   "8FyaXB": {
     "defaultMessage": "never",
     "description": "API key never expires"
@@ -1835,6 +1883,10 @@
     "defaultMessage": "Only the flagged ones",
     "description": "Filter: what the event's reads lack"
   },
+  "8KMyUl": {
+    "defaultMessage": "Web Bluetooth, behind a browser flag",
+    "description": "Compatibility note: Chrome on Linux has Web Bluetooth only with a flag switched on"
+  },
   "8L5gtn": {
     "defaultMessage": "Card reads in one push",
     "description": "Statistics measure: card reads a machine sent up at once"
@@ -1851,6 +1903,10 @@
     "defaultMessage": "Staff",
     "description": "Admin grid value: club role"
   },
+  "8Q17XN": {
+    "defaultMessage": "No race is held on this machine yet. Create one, or open one from the calendar below.",
+    "description": "Events page, in the app: nothing local and nothing of the reader's"
+  },
   "8QDLa5": {
     "defaultMessage": "A runner arrives before being called",
     "description": "Label of the button bringing a runner to the start too early"
@@ -1862,6 +1918,10 @@
   "8SHwJd": {
     "defaultMessage": "Card read deleted",
     "description": "History entry: an SI card readout was removed"
+  },
+  "8ShIAs": {
+    "defaultMessage": "No device is connected. Connect one first.",
+    "description": "Something was asked of a device that is not connected"
   },
   "8XRNeA": {
     "defaultMessage": "read",
@@ -1899,6 +1959,10 @@
     "defaultMessage": "A runner who is not entered",
     "description": "Heading of the new-entry form at the start"
   },
+  "8hyB8E": {
+    "defaultMessage": "The printer is not connected",
+    "description": "Tooltip of the printer pill when the printer the page drives is not connected"
+  },
   "8jtNuL": {
     "defaultMessage": "Your nickname is your family name and first name run together unless you choose another. The number after it tells you apart from others of the same nickname.",
     "description": "Profile: how the nickname is made"
@@ -1914,6 +1978,10 @@
   "8ohlPN": {
     "defaultMessage": "Details",
     "description": "History: button opening a change's details"
+  },
+  "8pBCBG": {
+    "defaultMessage": "a press a slip",
+    "description": "Printer card, under a way of printing: the browser's print dialog"
   },
   "8qFdzK": {
     "defaultMessage": "Its slip is {slip}.",
@@ -1982,6 +2050,10 @@
   "9IQEbU": {
     "defaultMessage": "record punches and entries",
     "description": "Venue role: timekeeper"
+  },
+  "9IeWq8": {
+    "defaultMessage": "A Reader BT is connected. Disconnect it under Bluetooth to use a station on a cable instead.",
+    "description": "USB panel of the station card while a Reader BT is held"
   },
   "9KFV7O": {
     "defaultMessage": "Delete the template",
@@ -2059,6 +2131,10 @@
     "defaultMessage": "Delete account",
     "description": "Heading of the account deletion section of the profile"
   },
+  "9gXq5g": {
+    "defaultMessage": "In preparation",
+    "description": "Events list, a race's state: still to come and not published yet"
+  },
   "9hVTHF": {
     "defaultMessage": "This machine",
     "description": "Badge marking the machine the reader is sitting at as the one running the event"
@@ -2086,6 +2162,10 @@
   "9mLB8J": {
     "defaultMessage": "Printers",
     "description": "Card: an organisation's registered printers"
+  },
+  "9s2J6U": {
+    "defaultMessage": "Nothing matches the filter.",
+    "description": "Data grid empty state while a filter is on"
   },
   "9tVOiS": {
     "defaultMessage": "Knock-out sprint",
@@ -2135,6 +2215,10 @@
     "defaultMessage": "Final",
     "description": "A stage made from a qualification"
   },
+  "A6A5X0": {
+    "defaultMessage": "Slips open the browser's print dialog, one press each. Choose another way above to print without it.",
+    "description": "Printer card: the browser's dialog, kept for a device that chose it earlier"
+  },
   "A6nvrK": {
     "defaultMessage": "Handing your sign-in back to the app on this machine.",
     "description": "Shown while the code is posted to the machine"
@@ -2154,10 +2238,6 @@
   "ABUCKd": {
     "defaultMessage": "Start time",
     "description": "History field: a runner's start time"
-  },
-  "ACi9yv": {
-    "defaultMessage": "Windows app",
-    "description": "Compatibility table column"
   },
   "AFrL/i": {
     "defaultMessage": "{name} (demo)",
@@ -2295,6 +2375,10 @@
     "defaultMessage": "The official results are on the internet within 4 hours of the last time anybody could finish.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "Ayn6Jh": {
+    "defaultMessage": "Grouping",
+    "description": "Data grid: label of the grouping choice in the view menu"
+  },
   "B0EO+y": {
     "defaultMessage": "Race page",
     "description": "Link from an archived race to its public page"
@@ -2318,10 +2402,6 @@
   "B9d6LP": {
     "defaultMessage": "Place",
     "description": "Printed slip: the runner's position in their class"
-  },
-  "BB8O9N": {
-    "defaultMessage": "Events in the cloud",
-    "description": "Link from the app's front page to the cloud's event list"
   },
   "BBNQOt": {
     "defaultMessage": "No updates have been run on this event.",
@@ -2439,6 +2519,10 @@
     "defaultMessage": "Added",
     "description": "A change that creates a document"
   },
+  "BjILWM": {
+    "defaultMessage": "You sign in with Apple, and Apple asks for its sign-in to be ended with the account — which only a web browser can do. Delete your account at {site}.",
+    "description": "Account deletion, for an account that signs in with Apple, inside an app"
+  },
   "BjbKie": {
     "defaultMessage": "Start",
     "description": "Station memory column: the card's start"
@@ -2483,6 +2567,10 @@
     "defaultMessage": "Race",
     "description": "Name of the one stage of a new competition whose template names none"
   },
+  "C/CRKZ": {
+    "defaultMessage": "Printer",
+    "description": "Printer card, a way of printing: a printer this device has paired or installed"
+  },
   "C0OqWM": {
     "defaultMessage": "No throttling",
     "description": "Network throttle preset: off"
@@ -2519,6 +2607,10 @@
     "defaultMessage": "At the championship, line-ups are in 2 hours before the zero time.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
   },
+  "CKgT9q": {
+    "defaultMessage": "Select several",
+    "description": "Data grid button turning on ticking several records on a narrow screen"
+  },
   "CLAL6a": {
     "defaultMessage": "Unsaved changes",
     "description": "Save bar: the page differs from what is saved"
@@ -2542,10 +2634,6 @@
   "CYVmmy": {
     "defaultMessage": "invited somebody",
     "description": "Organisation activity: an invitation sent"
-  },
-  "CZEXUq": {
-    "defaultMessage": "through Google Play",
-    "description": "Compatibility note: the Android app is updated by Google Play"
   },
   "CZqQF4": {
     "defaultMessage": "Qualification",
@@ -2583,9 +2671,9 @@
     "defaultMessage": "The organiser's job",
     "description": "A rule Salg-O does nothing about"
   },
-  "CsFWfC": {
-    "defaultMessage": "A printer installed in the system",
-    "description": "Compatibility table row"
+  "Cr0IJv": {
+    "defaultMessage": "A form that sends a bug report or a request to the people who make the application.",
+    "description": "Accessible description of the report dialog"
   },
   "Cyjj13": {
     "defaultMessage": "latest {channel}",
@@ -2594,6 +2682,10 @@
   "Czpp2f": {
     "defaultMessage": "Load the end of the month ({from}–{to})",
     "description": "Events list: loads the days of a partly shown month after the period's end"
+  },
+  "CzrQTn": {
+    "defaultMessage": "Web Serial",
+    "description": "Compatibility note: the browser API a station is reached through"
   },
   "D+69V6": {
     "defaultMessage": "Delete the template {name}",
@@ -2615,13 +2707,13 @@
     "defaultMessage": "Leg",
     "description": "Printed slip: heading of the split table's time since the previous control"
   },
+  "D984Mi": {
+    "defaultMessage": "Open it on the phone and allow the browser to install apps when asked. It does not update itself: install the newer one over it.",
+    "description": "Download page: what to do with the Android package"
+  },
   "D9QpZA": {
     "defaultMessage": "{public} public · {demo} demo",
     "description": "Statistics tile detail: public and demo events"
-  },
-  "D9VdPx": {
-    "defaultMessage": "A slip for every card read, without a press",
-    "description": "Compatibility table row"
   },
   "D9ZT0h": {
     "defaultMessage": "Slower",
@@ -2651,6 +2743,10 @@
     "defaultMessage": "See the races that are published",
     "description": "Link from the empty results page to the public directory"
   },
+  "DFVHIh": {
+    "defaultMessage": "USB printer",
+    "description": "Printer card: the printer a page drives over WebUSB, before one is connected"
+  },
   "DGjbb1": {
     "defaultMessage": "Organisations",
     "description": "Public profile: heading over the person's organisations"
@@ -2670,6 +2766,10 @@
   "DL6cI4": {
     "defaultMessage": "Demo",
     "description": "Printer pill: slips appear on screen instead of on paper"
+  },
+  "DLeLb+": {
+    "defaultMessage": "This page ({client}) is older than the server ({server}) allows. Reload it to get the current one.",
+    "description": "Banner: the server refuses this page's version, in a browser"
   },
   "DMXZuv": {
     "defaultMessage": "Make up 5 cards",
@@ -2691,6 +2791,10 @@
     "defaultMessage": "Status",
     "description": "Printed slip: the verdict on the run — OK, MP, DNF"
   },
+  "DR4GrC": {
+    "defaultMessage": "Remove this filter",
+    "description": "Data grid: tooltip of an active filter's chip"
+  },
   "DRt756": {
     "defaultMessage": "Open another window",
     "description": "Button opening a second window on this event"
@@ -2711,13 +2815,13 @@
     "defaultMessage": "The public board",
     "description": "Support page: link to the public issue tracker"
   },
-  "DVidKS": {
-    "defaultMessage": "The browser's print dialog",
-    "description": "Printer picker option: print through the browser"
-  },
   "DYn+UL": {
     "defaultMessage": "Where",
     "description": "History details: where the change was made and how it travelled"
+  },
+  "DYwwAm": {
+    "defaultMessage": "Nothing is sent to or fetched from the cloud. The races on this machine keep working; they are sent on when it is back online.",
+    "description": "Connection popover: what offline means"
   },
   "Dbns3V": {
     "defaultMessage": "In no organisation.",
@@ -2730,6 +2834,10 @@
   "DeVifh": {
     "defaultMessage": "Back to the format's slip",
     "description": "Takes a preset's own slip away, back to the format's template"
+  },
+  "DhxzC4": {
+    "defaultMessage": "Bluetooth, COM",
+    "description": "Printer card, under a way of printing: what a serial port is in practice"
   },
   "DiHYW+": {
     "defaultMessage": "Ask to connect",
@@ -2791,10 +2899,6 @@
     "defaultMessage": "+ text",
     "description": "Adds typed words to a slip line"
   },
-  "Dw/Qll": {
-    "defaultMessage": "Firefox",
-    "description": "Compatibility table column"
-  },
   "DxPCOV": {
     "defaultMessage": "Google sign-in is not available on this machine's network address. Sign in with your email below, or with the event's passphrase.",
     "description": "Why the Google button is missing on a venue machine's LAN address"
@@ -2819,6 +2923,10 @@
     "defaultMessage": "Class",
     "description": "History field: an entry's class"
   },
+  "EAqbeO": {
+    "defaultMessage": "A screenshot may be 2 MB at most.",
+    "description": "Report form: a picture that is too large was chosen"
+  },
   "EB0q26": {
     "defaultMessage": "Nothing changed in that time.",
     "description": "Empty state of the diff view"
@@ -2842,6 +2950,10 @@
   "EETjyb": {
     "defaultMessage": "Add <app>Salg-O</app> to your assistant:",
     "description": "AI setup dialog, step 2, with a key made"
+  },
+  "EEq37o": {
+    "defaultMessage": "A screenshot is a PNG, JPEG or WebP picture.",
+    "description": "Report form: a file that is not a picture was chosen"
   },
   "EHSiD0": {
     "defaultMessage": "At",
@@ -2886,6 +2998,10 @@
   "EPSUiO": {
     "defaultMessage": "Update channel",
     "description": "Label of the choice between the stable and the testing release line of the application"
+  },
+  "EPhVUr": {
+    "defaultMessage": "Not here — change nothing",
+    "description": "Button declining to tick off a runner read at a start lane that is not theirs"
   },
   "EQP3M5": {
     "defaultMessage": "Start check",
@@ -2955,6 +3071,10 @@
     "defaultMessage": "Worked out by the same rules as their own requests. Read-only: nothing here acts as them.",
     "description": "Under the view-as heading"
   },
+  "EhmPgk": {
+    "defaultMessage": "Whether this machine talks to the cloud, and which one. Offline, the races here keep working.",
+    "description": "App settings: what the connection section is for"
+  },
   "EiXGgM": {
     "defaultMessage": "Whether a card read counts",
     "description": "A queued change deciding whether a card read is the one its result comes from"
@@ -2974,6 +3094,10 @@
   "EqBP2V": {
     "defaultMessage": "Members",
     "description": "History field: who has a role in a race"
+  },
+  "ErXO/w": {
+    "defaultMessage": "This version ({client}) is newer than the server ({server}) can answer. Nothing is sent to or read from it.",
+    "description": "Banner: this build is a major version ahead of the server"
   },
   "EryDnq": {
     "defaultMessage": "None.",
@@ -3067,6 +3191,10 @@
     "defaultMessage": "No competitions yet. A competition belongs here once its owner grants the organisation access to it.",
     "description": "An organisation with no competitions"
   },
+  "FS8mk3": {
+    "defaultMessage": "Slip printer, Bluetooth LE",
+    "description": "Compatibility table column"
+  },
   "FT6Zst": {
     "defaultMessage": "Most timing software does one part of a competition and leaves the rest to a spreadsheet. This does the week before, the day itself, and the afternoon afterwards.",
     "description": "Standfirst of the front page workflow section"
@@ -3131,6 +3259,10 @@
     "defaultMessage": "{clients} connections",
     "description": "Monitoring tile hint: Redis clients"
   },
+  "Fo16I9": {
+    "defaultMessage": "The apps draw their pages with the system's own web view — WebView2 on Windows, Android System WebView on a phone — which keeps itself current; the installer fetches WebView2 where it is missing. Nothing in the table needs a newer version than the one at the top of its column.",
+    "description": "Compatibility page: footnote on versions"
+  },
   "FrP3pj": {
     "defaultMessage": "This machine was running the event and was taken off it before these reached anywhere else. Nothing sends them on its own — pick what should go to the machine running the event now.",
     "description": "Explains what the stranded-changes card is"
@@ -3159,13 +3291,13 @@
     "defaultMessage": "Where to go",
     "description": "Accessible description of the main menu in the phone drawer"
   },
+  "G3IQGU": {
+    "defaultMessage": "Press the records to select them.",
+    "description": "Data grid, narrow: the selection mode is on and nothing is ticked yet"
+  },
   "G4qv++": {
     "defaultMessage": "Left",
     "description": "Text alignment on a printed slip"
-  },
-  "G5THVi": {
-    "defaultMessage": "Web Bluetooth, on the secure site",
-    "description": "Compatibility note: the browser API a Bluetooth device is reached through"
   },
   "G7QVv2": {
     "defaultMessage": "Recorded online",
@@ -3183,6 +3315,10 @@
     "defaultMessage": "Search for a Reader BT",
     "description": "Button scanning for Reader BTs from the app"
   },
+  "GBOHr8": {
+    "defaultMessage": "The installer itself",
+    "description": "Download page: heading over the direct downloads"
+  },
   "GBq/YG": {
     "defaultMessage": "Password",
     "description": "Password field label"
@@ -3191,6 +3327,10 @@
     "defaultMessage": "What the competition is, when, and who runs it.",
     "description": "Description of the dialog showing a competition over the events list"
   },
+  "GFFlg3": {
+    "defaultMessage": "Demo",
+    "description": "Data grid button opening a demo race's own actions on the list"
+  },
   "GFFpKn": {
     "defaultMessage": "Remove this block",
     "description": "Removes a block from the slip"
@@ -3198,10 +3338,6 @@
   "GFIP1K": {
     "defaultMessage": "Show the results",
     "description": "Submits the password on a protected results page"
-  },
-  "GFMWQP": {
-    "defaultMessage": "Running a race with no internet",
-    "description": "Compatibility table row"
   },
   "GIWmvJ": {
     "defaultMessage": "European Championships: three heats, the first 15 of each in the final.",
@@ -3275,17 +3411,9 @@
     "defaultMessage": "Readouts",
     "description": "History badge: the change touched SI card readouts"
   },
-  "Gvh/hS": {
-    "defaultMessage": "Android app",
-    "description": "Compatibility table column"
-  },
   "GzLo88": {
     "defaultMessage": "Run the rest",
     "description": "Button retrying the unfinished part of a job"
-  },
-  "GzXpFa": {
-    "defaultMessage": "A thermal printer over Bluetooth (classic)",
-    "description": "Compatibility table row"
   },
   "H+h9ty": {
     "defaultMessage": "Switch",
@@ -3323,9 +3451,17 @@
     "defaultMessage": "Average",
     "description": "Statistics series: mean latency"
   },
+  "HE6/FT": {
+    "defaultMessage": "Web Bluetooth",
+    "description": "Compatibility note: the browser API a Bluetooth device is reached through"
+  },
   "HEIxSH": {
     "defaultMessage": "Only devices on the venue network can change the race. Everyone else sees it read-only.",
     "description": "Explains the closed state of the internet-changes switch"
+  },
+  "HEKWgh": {
+    "defaultMessage": "Local network, client",
+    "description": "Compatibility table column: joining a race another machine at the venue runs"
   },
   "HEwCot": {
     "defaultMessage": "Never come (%)",
@@ -3359,10 +3495,6 @@
     "defaultMessage": "World Masters Championships: one qualification for both, and runners move between the finals from the middle to the long.",
     "description": "What a template for creating a race makes, on its card"
   },
-  "HNYmQ4": {
-    "defaultMessage": "On this machine",
-    "description": "Heading of the desktop app's front page listing local events"
-  },
   "HPkaGQ": {
     "defaultMessage": "Automatic: {encoding}",
     "description": "Encoding picker: follow the default, the printer list not knowing this printer"
@@ -3374,6 +3506,10 @@
   "HS5BiD": {
     "defaultMessage": "Sign out?",
     "description": "Title of the sign-out confirmation"
+  },
+  "HVIWcM": {
+    "defaultMessage": "Online",
+    "description": "Compatibility table column: using the cloud"
   },
   "HWFATF": {
     "defaultMessage": "Start intervals: 1 minute in a sprint, 2 in a middle distance race, 2 or 3 in a long one.",
@@ -3499,6 +3635,14 @@
     "defaultMessage": "Changes asked for online, refused",
     "description": "Statistics measure: queued changes refused"
   },
+  "I7ud/2": {
+    "defaultMessage": "This email already has an account, made another way — sign in the way you did before (Google, Apple or email).",
+    "description": "Auth error: the same email is registered through another sign-in method"
+  },
+  "ICPW2X": {
+    "defaultMessage": "This browser has no Web Bluetooth, the only way a page reaches a Bluetooth device.",
+    "description": "Compatibility tooltip: why a browser cannot use a Bluetooth station or printer"
+  },
   "ICQzSo": {
     "defaultMessage": "Hide who set what",
     "description": "Button collapsing the blame panel"
@@ -3619,6 +3763,10 @@
     "defaultMessage": "Made at {machine} while it ran the race, then sent up",
     "description": "History details: a change made at the machine running the race"
   },
+  "IvNXil": {
+    "defaultMessage": "On this machine",
+    "description": "Events page, in the app: narrows the reader's races to the ones held on this machine"
+  },
   "IwP2jT": {
     "defaultMessage": "Your session expired. Sign in again.",
     "description": "Error when a request is unauthenticated"
@@ -3683,6 +3831,10 @@
     "defaultMessage": "Middle final",
     "description": "Name a stage is given when a race is made from a template"
   },
+  "JBNjge": {
+    "defaultMessage": "My races, and this machine's",
+    "description": "Events page, in the app: heading of the reader's own races and the machine's copies"
+  },
   "JD/B5a": {
     "defaultMessage": "Search by name or organisation",
     "description": "Placeholder of the events search box"
@@ -3731,6 +3883,10 @@
     "defaultMessage": "European Youth Championships: one race, a minute apart.",
     "description": "What a template for creating a race makes, on its card"
   },
+  "JTXtYz": {
+    "defaultMessage": "planned",
+    "description": "Compatibility table: marks an app that does not exist yet"
+  },
   "JUZXPj": {
     "defaultMessage": "Longitude",
     "description": "Race page editor: a venue's longitude"
@@ -3743,10 +3899,6 @@
     "defaultMessage": "This server does not offer signing in from another device. Use your email address instead.",
     "description": "Pairing is not configured on this deployment"
   },
-  "JbSlpG": {
-    "defaultMessage": "Organising a competition: categories, courses, the draw, settings",
-    "description": "Compatibility table row"
-  },
   "JblUD1": {
     "defaultMessage": "Name",
     "description": "History field: a name"
@@ -3754,6 +3906,10 @@
   "JcHjB4": {
     "defaultMessage": "Menu",
     "description": "Label of the button that opens the navigation menu on a phone"
+  },
+  "JcXomE": {
+    "defaultMessage": "Installers and other downloads",
+    "description": "Link from the app download card to the page listing every download, where the card shows shops and files exist too"
   },
   "JdSJ1P": {
     "defaultMessage": "A sprint final starts in reverse order of the heats' places, the winners last.",
@@ -3770,6 +3926,10 @@
   "Ji9zxq": {
     "defaultMessage": "The internet is slowed down for testing: {preset}.",
     "description": "Banner while the network throttle is on"
+  },
+  "JiBmPW": {
+    "defaultMessage": "No start punch on the card",
+    "description": "Invented station: a card with no start punch"
   },
   "JiPikl": {
     "defaultMessage": "On the card's read",
@@ -3798,6 +3958,10 @@
   "JqYsGm": {
     "defaultMessage": "Bringing the race back from the archive…",
     "description": "While an archived race is brought back for its organiser"
+  },
+  "Jr+wsE": {
+    "defaultMessage": "Sort",
+    "description": "Data grid button choosing the order of the list on a narrow screen"
   },
   "JrvK9X": {
     "defaultMessage": "started",
@@ -3831,6 +3995,10 @@
     "defaultMessage": "Differs from the template in {count, plural, one {one thing} other {# things}}: {names}.",
     "description": "Competition settings: how many answers were changed from the template's, and which"
   },
+  "K/phmF": {
+    "defaultMessage": "The device could not be reached over Bluetooth. Switch it on, bring it nearer, and try again.",
+    "description": "A Bluetooth device that did not connect"
+  },
   "K2rDem": {
     "defaultMessage": "Open",
     "description": "Menu item opening a grid row in a dialog"
@@ -3842,6 +4010,10 @@
   "K4TEnb": {
     "defaultMessage": "Date of birth",
     "description": "Register column"
+  },
+  "K4l4B8": {
+    "defaultMessage": "Connected",
+    "description": "Printer card: the page's printer is connected"
   },
   "K4yVbt": {
     "defaultMessage": "The digits after each name were given out here, so two people who typed the same name are two people. Changing somebody's role from this list changes that person's only — for as long as they stay signed in.",
@@ -3899,6 +4071,10 @@
     "defaultMessage": "The template's HTML",
     "description": "Label of the print template text box"
   },
+  "KVKPnQ": {
+    "defaultMessage": "Web Serial, from Firefox 151, with SPORTident's USB driver",
+    "description": "Compatibility note: Firefox on Windows"
+  },
   "KVWxib": {
     "defaultMessage": "Show demo competitions",
     "description": "Events list setting: include practice events"
@@ -3915,6 +4091,10 @@
     "defaultMessage": "Seconds between cards",
     "description": "Label of the invented station's interval range"
   },
+  "KdItaa": {
+    "defaultMessage": "The rest miss a control, swap two, or punch one that is on no course.",
+    "description": "Hint under the invented station's correct percentage"
+  },
   "KebTgb": {
     "defaultMessage": "Not sent yet — trying again",
     "description": "State of a change this browser holds and no server has taken"
@@ -3926,6 +4106,10 @@
   "KjQCI5": {
     "defaultMessage": "Ask for the race back?",
     "description": "Title of the confirmation asking the machine running the race to give it back"
+  },
+  "KlPKBi": {
+    "defaultMessage": "This is taking long — the internet here may not be answering. The races on this machine work without it.",
+    "description": "Shown in the app under a spinner that has turned for a long time"
   },
   "Km+DZ2": {
     "defaultMessage": "Nobody can download it afterwards.",
@@ -4063,6 +4247,10 @@
     "defaultMessage": "Default",
     "description": "Badge on a print template still on the built-in default"
   },
+  "LTDtJE": {
+    "defaultMessage": "Tick as started",
+    "description": "Button ticking off a runner read at a start lane that is not theirs"
+  },
   "LUDtS4": {
     "defaultMessage": "Vacant place",
     "description": "History field: whether an entry is a vacant place"
@@ -4090,10 +4278,6 @@
   "LcYth6": {
     "defaultMessage": "Differs from {books}: {settings}.",
     "description": "Competition settings: the settings that are not as the rulebooks named have them"
-  },
-  "LgLqaZ": {
-    "defaultMessage": "Every day",
-    "description": "Compatibility table group"
   },
   "LjLH6x": {
     "defaultMessage": "Back to the event",
@@ -4191,6 +4375,10 @@
     "defaultMessage": "Chose which read counts",
     "description": "History entry: a read of a run was chosen, ignored or handed back to the round"
   },
+  "Lz6oIg": {
+    "defaultMessage": "What you did, what you expected, and what happened instead",
+    "description": "Report form: label of a bug's description"
+  },
   "M+B6hZ": {
     "defaultMessage": "Leave this event",
     "description": "Label of the button that leaves the current event"
@@ -4202,6 +4390,18 @@
   "M0/LzZ": {
     "defaultMessage": "Create the account",
     "description": "Submit button of the create-user dialog"
+  },
+  "M1nkbc": {
+    "defaultMessage": "From version",
+    "description": "Compatibility table column: the oldest version supported"
+  },
+  "M8cuLL": {
+    "defaultMessage": "The system would not hand the device over: its own driver or another program is holding it. Close whatever else uses it and try again.",
+    "description": "A device (station, printer) the browser could not take because something else holds it"
+  },
+  "MA88kG": {
+    "defaultMessage": "Mac",
+    "description": "Compatibility table: the kind of Apple device a row is about"
   },
   "MB4jic": {
     "defaultMessage": "No organisation",
@@ -4226,10 +4426,6 @@
   "MJDdi6": {
     "defaultMessage": "CPU, % of each copy's limit",
     "description": "Monitoring chart"
-  },
-  "MJUfhY": {
-    "defaultMessage": "No printing",
-    "description": "Printer picker option: slips are not printed"
   },
   "MJf98d": {
     "defaultMessage": "Mark the address as verified",
@@ -4278,6 +4474,10 @@
   "MU8Dv8": {
     "defaultMessage": "Category",
     "description": "Field of the new-entry form at the start"
+  },
+  "MUTkgn": {
+    "defaultMessage": "Open it and drag the app to Applications. For Apple silicon and Intel alike.",
+    "description": "Download page: what to do with the macOS disk image"
   },
   "MUlMR+": {
     "defaultMessage": "Controls",
@@ -4407,6 +4607,10 @@
     "defaultMessage": "Own slip",
     "description": "Badge: this level has its own slip for the event type"
   },
+  "N0ANAm": {
+    "defaultMessage": "Choose a start lane on the Start check screen first, with somebody of another lane still to start",
+    "description": "Notice: the invented start has nobody of another start lane to bring"
+  },
   "N12svA": {
     "defaultMessage": "Name (Terepfotók)",
     "description": "Race page editor: a link's name"
@@ -4431,6 +4635,10 @@
     "defaultMessage": "Testers",
     "description": "Super-admin switch: the organisation is a group of testers"
   },
+  "NDoSDQ": {
+    "defaultMessage": "No cloud is chosen, so this machine keeps to itself. Choose one in the settings.",
+    "description": "Connection popover: no cloud configured"
+  },
   "NI/vzO": {
     "defaultMessage": "Links",
     "description": "Race page: heading over its links"
@@ -4446,6 +4654,10 @@
   "NL3kb8": {
     "defaultMessage": "Name",
     "description": "Register column"
+  },
+  "NLEaGQ": {
+    "defaultMessage": "Local network, server",
+    "description": "Compatibility table column: running the race for the venue's other devices"
   },
   "NPZ91D": {
     "defaultMessage": "Check now",
@@ -4479,6 +4691,10 @@
     "defaultMessage": "Takes effect within about ten seconds. The races already on this machine stay where they are — only where it syncs them changes, so a race pushed to one deployment is not moved to the other.",
     "description": "What changing the deployment does and does not do"
   },
+  "NX/99J": {
+    "defaultMessage": "soon",
+    "description": "App download card: marks a shop or a build the app is not available from yet"
+  },
   "NXfjEj": {
     "defaultMessage": "Entry",
     "description": "History: one record of the entries (a runner entered)"
@@ -4494,6 +4710,10 @@
   "NbwT/v": {
     "defaultMessage": "Clear filter",
     "description": "Removes a column's filter entirely"
+  },
+  "NfqkPj": {
+    "defaultMessage": "Serial port",
+    "description": "Printer card, a way of printing: a printer on a serial port, from the browser"
   },
   "NgTfs8": {
     "defaultMessage": "There is no public profile at this address. Its owner may have switched it off.",
@@ -4518,6 +4738,10 @@
   "No9FhP": {
     "defaultMessage": "Stopped",
     "description": "Monitoring: a replica's state"
+  },
+  "NoCrwK": {
+    "defaultMessage": "Not connected; this browser knows a cable from before",
+    "description": "Station dialog: the browser's station is not open, and a port was granted earlier"
   },
   "Nr2uKZ": {
     "defaultMessage": "At least {min} characters.",
@@ -4607,10 +4831,6 @@
     "defaultMessage": "Class",
     "description": "History: one class"
   },
-  "OIi/5z": {
-    "defaultMessage": "The wait before each card is drawn somewhere in this range, so the cards clump and thin out the way they do at a finish.",
-    "description": "Hint under the invented station's interval range"
-  },
   "OKhipJ": {
     "defaultMessage": "One phrase for this race, said out loud to the people helping. They open this machine's address, give a name and the phrase, and can work — no account, no internet. It never works on another race, and never gives anybody ownership.",
     "description": "Explains venue access"
@@ -4634,6 +4854,10 @@
   "OQsIcp": {
     "defaultMessage": "Looking for newer changes…",
     "description": "History graph: the newest changes are being asked for"
+  },
+  "OSFNeo": {
+    "defaultMessage": "Too many reports from here for now. Try again in an hour, or write to us.",
+    "description": "Report form: the hourly limit was reached"
   },
   "OSzAAI": {
     "defaultMessage": "May at most",
@@ -4702,6 +4926,10 @@
   "OmotKx": {
     "defaultMessage": "Sprint relay: woman, man, man, woman; teams of three in the masters classes.",
     "description": "What a template for creating a race makes, on its card"
+  },
+  "OqiKXh": {
+    "defaultMessage": "Dialog",
+    "description": "Printer card, a way of printing: the browser's print dialog, kept where it was chosen before"
   },
   "OsaCur": {
     "defaultMessage": "That machine could not be reached, so what it already holds is not shown below.",
@@ -4783,10 +5011,6 @@
     "defaultMessage": "Only runners who have started",
     "description": "Label of the invented station's switch reading only runners the start ticked off"
   },
-  "PJazqX": {
-    "defaultMessage": "Bluetooth LE printer…",
-    "description": "Printer picker option opening the BLE printer search"
-  },
   "PKjaCd": {
     "defaultMessage": "Free start",
     "description": "Printed start list, in the start column of a runner whose class starts when ready"
@@ -4811,6 +5035,10 @@
     "defaultMessage": "Demo",
     "description": "Badge marking a practice event"
   },
+  "PVjVvs": {
+    "defaultMessage": "Disconnect",
+    "description": "Button letting go of a Bluetooth LE printer and forgetting it"
+  },
   "PXvjhj": {
     "defaultMessage": "Last worked on",
     "description": "Admin grid column: when a race was last changed"
@@ -4822,6 +5050,10 @@
   "Pa0mex": {
     "defaultMessage": "Handing it back",
     "description": "Badge: the machine running the race is giving it back to the cloud"
+  },
+  "PaYMH1": {
+    "defaultMessage": "Local network",
+    "description": "App settings: heading of the section about the venue's network"
   },
   "Pc9lhz": {
     "defaultMessage": "List “{name}” publicly?",
@@ -4923,10 +5155,6 @@
     "defaultMessage": "Length",
     "description": "History field: a course's length"
   },
-  "Q4+Rsj": {
-    "defaultMessage": "through an app on the same network",
-    "description": "Compatibility note: a browser reaches an offline race only by way of an app at the venue"
-  },
   "Q5UxTx": {
     "defaultMessage": "Import this backup?",
     "description": "Title of the import confirmation when the file names no event"
@@ -4995,6 +5223,10 @@
     "defaultMessage": "Add",
     "description": "Adds the chosen account to the organisation"
   },
+  "QVsy5e": {
+    "defaultMessage": "Installer (.exe)",
+    "description": "Download page: what the Windows file is"
+  },
   "QWirY5": {
     "defaultMessage": "Waiting to be let in",
     "description": "Heading of the list of machines asking to connect"
@@ -5007,9 +5239,13 @@
     "defaultMessage": "Events",
     "description": "Admin nav: the event list"
   },
-  "QdXUPj": {
-    "defaultMessage": "Slips",
+  "Qezdjh": {
+    "defaultMessage": "Apple",
     "description": "Compatibility table group"
+  },
+  "Qf/37Q": {
+    "defaultMessage": "My races",
+    "description": "Events page: heading of the reader's own races, above the calendar"
   },
   "QfzCQe": {
     "defaultMessage": "hidden",
@@ -5043,6 +5279,10 @@
     "defaultMessage": "As in {year}, except:",
     "description": "Rules page: over what a later edition of a rulebook changes for a kind of race"
   },
+  "Qmniqh": {
+    "defaultMessage": "Send the report",
+    "description": "Report form: the send button"
+  },
   "QnIHHh": {
     "defaultMessage": "Save as image",
     "description": "Saves a QR code as a PNG"
@@ -5075,6 +5315,10 @@
     "defaultMessage": "Team",
     "description": "Heading over the templates of team races and relays"
   },
+  "Qtaf4/": {
+    "defaultMessage": "Settings",
+    "description": "Link from the connection popover to the app's settings"
+  },
   "Qw5Clv": {
     "defaultMessage": "Story (tall)",
     "description": "Competition page: downloads the 1080×1920 picture"
@@ -5083,9 +5327,17 @@
     "defaultMessage": "EOC sprint relay",
     "description": "Name of a template for creating a race"
   },
+  "QwwDab": {
+    "defaultMessage": "Announced",
+    "description": "Events list, a race's state: published and still to come"
+  },
   "QxNY9R": {
     "defaultMessage": "Give the event back to cloud",
     "description": "Button releasing this machine's own claim on the event"
+  },
+  "R+MpSq": {
+    "defaultMessage": "Card {card}. {hasLane, select, yes {Their class is in the lane “{theirs}”} other {Their class is in no lane}}; this device serves “{served}”. {hasStart, select, yes {Starts at {start}; it is {now}.} other {}}",
+    "description": "What the dialog knows about a runner read at a start lane that is not theirs"
   },
   "R/cvW+": {
     "defaultMessage": "Store ms",
@@ -5114,6 +5366,10 @@
   "R6IRgV": {
     "defaultMessage": "Start helping",
     "description": "Venue sign-in button"
+  },
+  "R6W+vA": {
+    "defaultMessage": "Safari",
+    "description": "Compatibility table row"
   },
   "RBfXXE": {
     "defaultMessage": "No copies yet. The first is taken a few minutes after the machine starts.",
@@ -5163,6 +5419,10 @@
     "defaultMessage": "Print a test slip",
     "description": "Button printing a sample slip"
   },
+  "RNTJ3E": {
+    "defaultMessage": "No connection",
+    "description": "App bar: this machine is online by choice but the cloud does not answer"
+  },
   "RP2oaO": {
     "defaultMessage": "Read in from a file",
     "description": "History entry: a record was restored from an export file"
@@ -5198,6 +5458,10 @@
   "RfTPm4": {
     "defaultMessage": "Edited",
     "description": "Badge on a print template somebody has saved"
+  },
+  "RhdjIs": {
+    "defaultMessage": "Put a card together",
+    "description": "Label of the compose-a-card button on the invented-station controls"
   },
   "Ri4R9J": {
     "defaultMessage": "Email",
@@ -5375,6 +5639,10 @@
     "defaultMessage": "Not while this machine is running a race. Installing restarts the application, which drops the timing station and the changes it is applying. Update once the race is over.",
     "description": "Why the update button is withheld while this machine masters a race the reader may not see"
   },
+  "SRUBK4": {
+    "defaultMessage": "Connection",
+    "description": "App settings: heading of the section about the cloud"
+  },
   "SW9DTc": {
     "defaultMessage": "Television settings",
     "description": "Button opening the lanes and classes settings of the results TV page"
@@ -5391,6 +5659,10 @@
     "defaultMessage": "That is unavailable, or you no longer have a role on it.",
     "description": "Error when a request returns 404"
   },
+  "SZdvga": {
+    "defaultMessage": "Web Serial, a printer with a COM port only",
+    "description": "Compatibility note: on Windows a page reaches a cabled printer only as a serial port"
+  },
   "Saiw96": {
     "defaultMessage": "Source code on GitHub",
     "description": "Link from the front page to the public repository"
@@ -5398,6 +5670,10 @@
   "Se0mNu": {
     "defaultMessage": "Stop letting helpers in?",
     "description": "Title of the disable-venue-access confirmation"
+  },
+  "SeY6Vg": {
+    "defaultMessage": "Calendar",
+    "description": "Events page: heading of the calendar of every published race, under the reader's own"
   },
   "SgvWxT": {
     "defaultMessage": "Save as a template…",
@@ -5426,6 +5702,10 @@
   "Spo7Z1": {
     "defaultMessage": "Empty card",
     "description": "Invented read outcome"
+  },
+  "Sr3Hww": {
+    "defaultMessage": "No reader connected yet",
+    "description": "Station dialog: no Reader BT is connected"
   },
   "SrYAh0": {
     "defaultMessage": "Later",
@@ -5595,6 +5875,10 @@
     "defaultMessage": "was {place}.",
     "description": "Short: the preset's place for a grid column that has moved"
   },
+  "TfYEK9": {
+    "defaultMessage": "for a short race only",
+    "description": "Compatibility note: an iPhone as the machine running a race"
+  },
   "TjrVro": {
     "defaultMessage": "Value",
     "description": "Which part of a punch a splits column shows"
@@ -5643,10 +5927,6 @@
     "defaultMessage": "Copied from the machine running the race",
     "description": "History entry: a change copied onto this machine from the one running the race"
   },
-  "U1O9sT": {
-    "defaultMessage": "The <app>Salg-O</app> app on this computer asked to sign in. Continue with Google, and the app gets the sign-in.",
-    "description": "Under the title of the desktop app's sign-in page"
-  },
   "U3MhZR": {
     "defaultMessage": "A demo is deleted {days} days after its last change. This one goes on {when}, unless it is changed or extended before then.",
     "description": "When a demo deletes itself"
@@ -5658,10 +5938,6 @@
   "U4pqHV": {
     "defaultMessage": "Promotional race",
     "description": "Name of a template for creating a race"
-  },
-  "U4zLsf": {
-    "defaultMessage": "Serving the race to the phones and laptops on the venue's network",
-    "description": "Compatibility table row"
   },
   "U5OM6N": {
     "defaultMessage": "live",
@@ -5723,13 +5999,17 @@
     "defaultMessage": "Currently {url}, from this machine's environment.",
     "description": "Shown when the cloud comes from STEEL_CLOUD_URL rather than a choice"
   },
-  "ULkZEE": {
-    "defaultMessage": "Their run, a card no entry holds. The event cannot match it — the notice over the controls tells you whose it was, because you are the one checking whether the software noticed.",
-    "description": "Hint under the invented station's borrowed-card percentage"
+  "UMZx7u": {
+    "defaultMessage": "Offline",
+    "description": "Compatibility table column: running a race with no internet"
   },
   "UNxH40": {
     "defaultMessage": "Empty",
     "description": "Button emptying a register source"
+  },
+  "URv8AA": {
+    "defaultMessage": "Choose a printer",
+    "description": "Placeholder of the list of printers this device can reach"
   },
   "UShNow": {
     "defaultMessage": "{n} public",
@@ -5750,6 +6030,10 @@
   "UYpxcC": {
     "defaultMessage": "Add to the read",
     "description": "Button giving a read the punch a station's memory has"
+  },
+  "UYr16o": {
+    "defaultMessage": "All downloads",
+    "description": "Link from the app download card to the page listing every download"
   },
   "UZE2Bd": {
     "defaultMessage": "Work offline",
@@ -5927,6 +6211,10 @@
     "defaultMessage": "Move down",
     "description": "Moves a grid column one place later"
   },
+  "VY6zBC": {
+    "defaultMessage": "no slips",
+    "description": "Printer card, under a way of printing: nothing is printed"
+  },
   "Va5eZ1": {
     "defaultMessage": "This machine cannot write to its database.",
     "description": "Warning that the venue machine's storage is not accepting writes"
@@ -5995,6 +6283,10 @@
     "defaultMessage": "Nothing printed since this page was opened.",
     "description": "Empty state of the demo printer's list of printed slips"
   },
+  "VrB+/F": {
+    "defaultMessage": "today",
+    "description": "Marks the round whose date is today in the round choice after a card read"
+  },
   "VtzjZw": {
     "defaultMessage": "can be seen with a password",
     "description": "After 'The race': its visibility"
@@ -6034,6 +6326,10 @@
   "W0vBZa": {
     "defaultMessage": "World Championships (WOC)",
     "description": "Choice of championships, over their templates"
+  },
+  "W3Dhnk": {
+    "defaultMessage": "Open as a page",
+    "description": "Report dialog: button that opens the form on a page of its own"
   },
   "W5zSsM": {
     "defaultMessage": "The next runner due arrives at the start",
@@ -6079,13 +6375,13 @@
     "defaultMessage": "Save as SVG",
     "description": "Saves a QR code as an SVG, for printing"
   },
-  "WJogO2": {
-    "defaultMessage": "Connected to {name}.",
-    "description": "The Bluetooth printer this page drives is connected"
-  },
   "WK/58i": {
     "defaultMessage": "today",
     "description": "History graph: the day column for an act made today"
+  },
+  "WKHZkK": {
+    "defaultMessage": "What has been reported and what is being worked on is on a public board. A report sent through the form is read by us first; if we take it up, we write it up there ourselves, and what you wrote is not published.",
+    "description": "Support page: where bugs are tracked and how a report gets there"
   },
   "WKhfMh": {
     "defaultMessage": "Classes",
@@ -6115,10 +6411,6 @@
     "defaultMessage": "Dismiss",
     "description": "Button removing a finished job from the queue"
   },
-  "WT9me/": {
-    "defaultMessage": "Local network",
-    "description": "Browser tab title of the machine's local network page"
-  },
   "WWQNF6": {
     "defaultMessage": "No machine has been let in yet.",
     "description": "Shown when no machine connections have been accepted"
@@ -6143,6 +6435,10 @@
     "defaultMessage": "The cards everybody drawn into a round would hand in — clean runs, mispunches and retirements in the proportions the format uses. They go through the same route a station's reads do, so the results that come out are the real computation.",
     "description": "Explains the invented card reads button"
   },
+  "WfEk5A": {
+    "defaultMessage": "AppImage",
+    "description": "Download page: what the Linux file is"
+  },
   "WfXpP/": {
     "defaultMessage": "unknown device",
     "description": "History filter: a change recorded without the device it came from"
@@ -6150,10 +6446,6 @@
   "WjJfRp": {
     "defaultMessage": "Race information changed",
     "description": "History entry: venues, entry periods or other public information were changed"
-  },
-  "WkzAfI": {
-    "defaultMessage": "At the race",
-    "description": "Compatibility table group"
   },
   "WnO+AM": {
     "defaultMessage": "A round ({name}) has no id and cannot be rewritten.",
@@ -6243,6 +6535,10 @@
     "defaultMessage": "Public",
     "description": "Admin grid value: visible to everybody"
   },
+  "XGM5L5": {
+    "defaultMessage": "I would like something",
+    "description": "Report form: the report is a feature request"
+  },
   "XGjio1": {
     "defaultMessage": "Take back",
     "description": "Withdraw a change that has not been collected"
@@ -6267,13 +6563,17 @@
     "defaultMessage": "Running here",
     "description": "Badge on an event this machine is the master of"
   },
+  "XWifvl": {
+    "defaultMessage": "The port would not open: another tab or another program has it open. Close that and try again.",
+    "description": "A serial port that is already open elsewhere"
+  },
+  "XX9GgY": {
+    "defaultMessage": "Retired: no finish punch",
+    "description": "Invented station: a card with no finish punch"
+  },
   "XYPyP6": {
     "defaultMessage": "Course",
     "description": "Import preview column: course name"
-  },
-  "XYoCh1": {
-    "defaultMessage": "the system's print dialog",
-    "description": "Compatibility note: a browser prints a slip through the print dialog"
   },
   "XakqFI": {
     "defaultMessage": "Print templates",
@@ -6291,6 +6591,10 @@
     "defaultMessage": "Add a cell",
     "description": "Adds a cell to a row"
   },
+  "XfHSnL": {
+    "defaultMessage": "Low Energy",
+    "description": "Printer card, under a way of printing: a Bluetooth LE printer"
+  },
   "Xgn9sR": {
     "defaultMessage": "On a demo event anybody with a role sees this; elsewhere only a global administrator does. Invented entries and card reads go through the same checks as real ones, so what they prove is real — but they are not real people, which is why a demo event can never be published.",
     "description": "Explains who sees the invented-data panel and what it is for"
@@ -6298,6 +6602,10 @@
   "XlVWzL": {
     "defaultMessage": "They lose access to the event immediately.",
     "description": "Body of the remove-member confirmation"
+  },
+  "XmmZ7C": {
+    "defaultMessage": "Another lane: {name}",
+    "description": "Title of the dialog about a runner whose card was read at a start lane their class is not in"
   },
   "XnCuVS": {
     "defaultMessage": "Timing station",
@@ -6347,6 +6655,10 @@
     "defaultMessage": "Card",
     "description": "History field: the card a start check was made by"
   },
+  "XuJPuy": {
+    "defaultMessage": "Which race and which screen helps. The version and the kind of device are added for you.",
+    "description": "Report form: hint under the description"
+  },
   "XuZYua": {
     "defaultMessage": "On the card, the device this page is open on is boxed, and the machine running the race has a red edge. Every part says what it is when you point at it.",
     "description": "Data-flow explanation: how to read the card's drawing"
@@ -6382,10 +6694,6 @@
   "Y4EExT": {
     "defaultMessage": "Drop the connection now",
     "description": "Network throttle: button starting an outage now"
-  },
-  "Y5MWfM": {
-    "defaultMessage": "Update it from the application on that machine, under Local network.",
-    "description": "Where to actually perform the update a venue browser is reporting"
   },
   "Y7BPfV": {
     "defaultMessage": "Download",
@@ -6443,10 +6751,6 @@
     "defaultMessage": "Save the competition as it is now to a file first (recommended)",
     "description": "Checkbox saving the current event before a restore"
   },
-  "YWJa1t": {
-    "defaultMessage": "Oldest version",
-    "description": "Compatibility table: the row of minimum versions"
-  },
   "YWO1XZ": {
     "defaultMessage": "Asked for online, until it came back done",
     "description": "Sync timing: from a change queued online to the cloud learning it was carried out"
@@ -6503,6 +6807,10 @@
     "defaultMessage": "Automatic split-time slip printing",
     "description": "Front page feature card: automatic slip printing"
   },
+  "Yumqvy": {
+    "defaultMessage": "Settings",
+    "description": "Nav link to the app's settings page"
+  },
   "YvInBz": {
     "defaultMessage": "Card changed at the start",
     "description": "History label: an unknown card at the start given to an entered runner"
@@ -6518,6 +6826,10 @@
   "YxXvz1": {
     "defaultMessage": "Nothing to choose from yet.",
     "description": "A multi-reference cell whose target collection is empty"
+  },
+  "YxgoN3": {
+    "defaultMessage": "Opened lately",
+    "description": "Events page: races opened on this device, newest first"
   },
   "YyBAIz": {
     "defaultMessage": "Stable — what production runs",
@@ -6566,6 +6878,10 @@
   "ZFWrZ6": {
     "defaultMessage": "Picture",
     "description": "Profile: heading of the picture card"
+  },
+  "ZFrHTk": {
+    "defaultMessage": "Run it; no administrator is needed. It then keeps itself up to date.",
+    "description": "Download page: what to do with the Windows installer"
   },
   "ZG5er8": {
     "defaultMessage": "Create a user",
@@ -6619,6 +6935,10 @@
     "defaultMessage": "The code is public under the MIT licence: anybody may read it, run it and build on it. Inside, the code calls itself steel, its first name.",
     "description": "About page: the licence, and the code's own name"
   },
+  "ZcSqrq": {
+    "defaultMessage": "Every card is made as this type and read from its own memory layout.",
+    "description": "Hint under the invented station's card type choice"
+  },
   "Zcu39P": {
     "defaultMessage": "Signed in now",
     "description": "Heading of the signed-in helpers list"
@@ -6659,6 +6979,14 @@
     "defaultMessage": "(not set)",
     "description": "Filter entry for rows with nothing in the column"
   },
+  "ZneLen": {
+    "defaultMessage": "Screen",
+    "description": "Printer card, a way of printing: the demo printer on this screen"
+  },
+  "ZrxLUN": {
+    "defaultMessage": "A card nobody entered",
+    "description": "Invented read outcome"
+  },
   "ZwpqeA": {
     "defaultMessage": "Only what differs",
     "description": "Settings table: show only the settings changed from the template or answered by a stage for itself"
@@ -6682,6 +7010,10 @@
   "a1rNom": {
     "defaultMessage": "This server does not delete accounts. Write to {contact} from your account's address, and we will.",
     "description": "Shown on the profile when the server has no account deletion (a deployment without the key)"
+  },
+  "a1vK1i": {
+    "defaultMessage": "You sign in with Apple: Apple asks you to confirm once more, and your Apple sign-in for Salg-O is ended with the account.",
+    "description": "Account deletion, for an account that signs in with Apple, on the website"
   },
   "a2hWay": {
     "defaultMessage": "Race presets",
@@ -6959,13 +7291,13 @@
     "defaultMessage": "Allow notifications",
     "description": "Asks Android for the notification permission, or opens its settings"
   },
+  "bbdwzy": {
+    "defaultMessage": "Salg-O app",
+    "description": "Compatibility table row: the installed app"
+  },
   "bc8pz7": {
     "defaultMessage": "read, with other punches",
     "description": "Station memory: the event's read of this card differs"
-  },
-  "bcYC5b": {
-    "defaultMessage": "as a serial port; not yet tried",
-    "description": "Compatibility note: a classic Bluetooth printer on Windows"
   },
   "bcg9Af": {
     "defaultMessage": "min",
@@ -7231,6 +7563,10 @@
     "defaultMessage": "A map on a race's page, showing where it is: Google Maps, or OpenStreetMap where a race has several venues. They load from Google, which may set cookies, and from the OpenStreetMap Foundation, which sets none. Without it, a link to the map is shown instead.",
     "description": "Cookie category: what the maps category is"
   },
+  "cpibO6": {
+    "defaultMessage": "No station connected yet",
+    "description": "Station dialog: the browser's station was never connected"
+  },
   "cq/tPV": {
     "defaultMessage": "Step in when called: {percent}%",
     "description": "The share of invented runners arriving on time, what the other three leave"
@@ -7238,6 +7574,10 @@
   "ctw9xY": {
     "defaultMessage": "Who set what",
     "description": "Button showing who last set each field of the changed document"
+  },
+  "cx7p0U": {
+    "defaultMessage": "For a machine with no shop on it, or a copy to carry to the venue.",
+    "description": "Download page: when to take a direct download"
   },
   "cxnDmp": {
     "defaultMessage": "Requests",
@@ -7303,6 +7643,10 @@
     "defaultMessage": "The organisers keep this race's results for its own people. Ask them for the password, or for the link that holds it.",
     "description": "Body of the password form on a protected results page"
   },
+  "dDlhHT": {
+    "defaultMessage": "Remove",
+    "description": "Report form: takes a chosen screenshot off the report"
+  },
   "dEQXpW": {
     "defaultMessage": "Not set yet",
     "description": "Competition page: no date given"
@@ -7318,6 +7662,10 @@
   "dI0Gn4": {
     "defaultMessage": "No matching competitions this month.",
     "description": "Events list: a month of the period with no race matching the filters"
+  },
+  "dJU7M8": {
+    "defaultMessage": "Report a problem, or ask for something",
+    "description": "Report form: page heading"
   },
   "dKSYJ9": {
     "defaultMessage": "changed who can see the organisation",
@@ -7335,6 +7683,10 @@
     "defaultMessage": "Jitter (ms)",
     "description": "Network throttle: random extra round trip field"
   },
+  "dNFWa5": {
+    "defaultMessage": "This browser has neither Web Serial nor WebUSB, the only ways a page reaches a station on a cable.",
+    "description": "Compatibility tooltip: why a browser cannot use a USB station"
+  },
   "dQc9s8": {
     "defaultMessage": "Functionality turned on or off",
     "description": "History entry: a plugin was enabled or disabled for an event"
@@ -7342,6 +7694,10 @@
   "dUFmiV": {
     "defaultMessage": "Round trip (ms)",
     "description": "Network throttle: latency field"
+  },
+  "dUxYsa": {
+    "defaultMessage": "Make it executable (chmod +x) and run it. Nothing is installed; delete the file to remove it.",
+    "description": "Download page: what to do with the Linux AppImage"
   },
   "dVNIzb": {
     "defaultMessage": "Sign in another device",
@@ -7379,9 +7735,21 @@
     "defaultMessage": "Save file",
     "description": "Button confirming an event export"
   },
+  "dm7h/C": {
+    "defaultMessage": "Package (.apk)",
+    "description": "Download page: what the Android file is"
+  },
+  "dnxgpj": {
+    "defaultMessage": "Accented letters",
+    "description": "Heading of the folded section on the printer's character encoding"
+  },
   "dodRRt": {
     "defaultMessage": "Private",
     "description": "Badge for a private organisation"
+  },
+  "dqSoWt": {
+    "defaultMessage": "Speed of the port",
+    "description": "Label of the baud rate of a serial-port printer"
   },
   "dramsp": {
     "defaultMessage": "Run from a machine at the venue",
@@ -7406,6 +7774,10 @@
   "dvINOn": {
     "defaultMessage": "Cards only from runners ticked off as started on the Start check screen, once their start time has passed — and each finishes before now.",
     "description": "Hint under the invented station's started-only switch"
+  },
+  "dw0YI3": {
+    "defaultMessage": "No date",
+    "description": "Events list, a race's state: no day set yet"
   },
   "dyKiq0": {
     "defaultMessage": "Draw it instead",
@@ -7459,10 +7831,6 @@
     "defaultMessage": "Before the race",
     "description": "Workflow phase: the weeks before the race day"
   },
-  "eDrw66": {
-    "defaultMessage": "Safari, iPhone and iPad",
-    "description": "Compatibility table column"
-  },
   "eGUS+i": {
     "defaultMessage": "Needs the steel app on the computer the station is plugged into, or Chrome or Edge with the station on this computer's cable.",
     "description": "Station memory needs the app or a browser that can drive a cable"
@@ -7491,6 +7859,10 @@
     "defaultMessage": "Expires",
     "description": "Label of the API key lifetime picker"
   },
+  "eT/Tlt": {
+    "defaultMessage": "A security problem does not belong here: write to {mail}.",
+    "description": "Report form: where to send a vulnerability instead"
+  },
   "eT1Mgx": {
     "defaultMessage": "Only managers and owners can change an event's settings.",
     "description": "Shown to a viewer or timekeeper on the event settings page"
@@ -7518,6 +7890,10 @@
   "edskmh": {
     "defaultMessage": "Upload (kbit/s)",
     "description": "Network throttle: upload field"
+  },
+  "efK2eU": {
+    "defaultMessage": "Sending…",
+    "description": "Report form: the send button while the report is being sent"
   },
   "eiYPIs": {
     "defaultMessage": "Nothing was undone.",
@@ -7595,6 +7971,10 @@
     "defaultMessage": "added",
     "description": "History details: a change made a record"
   },
+  "f7ZHDU": {
+    "defaultMessage": "Continue with Apple",
+    "description": "Apple sign-in button label"
+  },
   "f9+b2+": {
     "defaultMessage": "Open source",
     "description": "About page: heading over the source code and licences"
@@ -7610,6 +7990,10 @@
   "fBgQci": {
     "defaultMessage": "No class",
     "description": "Heading on a printed sheet for rows whose class is unknown"
+  },
+  "fHHfRg": {
+    "defaultMessage": "No start punch",
+    "description": "Invented read outcome"
   },
   "fJnUM/": {
     "defaultMessage": "Records in one push",
@@ -7627,9 +8011,17 @@
     "defaultMessage": "Competition",
     "description": "Title of the dialog showing a competition over the events list"
   },
+  "fOFHXz": {
+    "defaultMessage": "It connected, and nothing came back. Is this the right device, and is it switched on?",
+    "description": "A device that was opened and did not answer"
+  },
   "fOYnYb": {
     "defaultMessage": "Profile not found",
     "description": "Heading when a public profile does not resolve"
+  },
+  "fQ6hMM": {
+    "defaultMessage": "Printer",
+    "description": "Label of the list of printers this device can reach"
   },
   "fQM7PZ": {
     "defaultMessage": "Use “{name}”",
@@ -7650,6 +8042,10 @@
   "fWC9HX": {
     "defaultMessage": "entries added or changed since, start lists drawn since",
     "description": "What a restore throws away: entries"
+  },
+  "fWrgOC": {
+    "defaultMessage": "with SPORTident's USB driver",
+    "description": "Compatibility note: on Windows a station on a cable needs SPORTident's driver installed"
   },
   "fY4AVO": {
     "defaultMessage": "Overview",
@@ -7703,6 +8099,10 @@
     "defaultMessage": "Nothing here yet.",
     "description": "Data grid empty state"
   },
+  "fsWzlV": {
+    "defaultMessage": "Bluetooth is switched off on this device. Switch it on and try again.",
+    "description": "Bluetooth is not available on the computer or phone"
+  },
   "fuIo5x": {
     "defaultMessage": "Monitoring",
     "description": "Admin nav: Redis and the container app, from Azure"
@@ -7726,6 +8126,10 @@
   "g2pKGz": {
     "defaultMessage": "Nobody listed — everybody gets what you chose above.",
     "description": "Empty venue roster"
+  },
+  "g4M0of": {
+    "defaultMessage": "Bluetooth",
+    "description": "Printer card, a way of printing: a Bluetooth LE printer, from the browser"
   },
   "g61pRG": {
     "defaultMessage": "1 day",
@@ -7751,6 +8155,14 @@
     "defaultMessage": "Asked for by {name}.",
     "description": "Which device asked to be paired"
   },
+  "gCudFZ": {
+    "defaultMessage": "planned, in an app being prepared",
+    "description": "Compatibility legend: a grey tick in a striped column"
+  },
+  "gE93LD": {
+    "defaultMessage": "A browser cannot do this by itself: it needs the app.",
+    "description": "Compatibility tooltip: why a browser cannot run a race offline or serve others"
+  },
   "gEFTB/": {
     "defaultMessage": "Settings",
     "description": "Rail heading above a race's settings"
@@ -7758,6 +8170,14 @@
   "gFdyci": {
     "defaultMessage": "Errors",
     "description": "Statistics chart: failed requests"
+  },
+  "gHCdY6": {
+    "defaultMessage": "A card nobody entered",
+    "description": "Invented station: a card no entry holds, with a run nobody made"
+  },
+  "gHRnF0": {
+    "defaultMessage": "Offline",
+    "description": "App bar: this machine is switched off the cloud"
   },
   "gHUqrj": {
     "defaultMessage": "You are not signed in, so these last until you leave or reload the page.",
@@ -7819,6 +8239,10 @@
     "defaultMessage": "Only managers and owners can see an event's history.",
     "description": "Shown to a viewer or timekeeper on the event history page"
   },
+  "giMHfE": {
+    "defaultMessage": "Thank you, we have it",
+    "description": "Report form: heading after a report was sent"
+  },
   "gjBRNc": {
     "defaultMessage": "{thing} removed: {name}",
     "description": "History title: one record removed, with its name"
@@ -7862,6 +8286,10 @@
   "h20cZp": {
     "defaultMessage": "Users",
     "description": "Admin nav: the user list"
+  },
+  "h4fLvD": {
+    "defaultMessage": "Update it from the application on that machine, under Settings.",
+    "description": "Where to actually perform the update a venue browser is reporting"
   },
   "h65SqP": {
     "defaultMessage": "World Championships: teams of four, a woman first and last.",
@@ -7911,6 +8339,10 @@
     "defaultMessage": "{count, plural, one {# change} other {# changes}} · the beginning of this race's history",
     "description": "History graph: the end of the list, with how many changes there are"
   },
+  "hEytoS": {
+    "defaultMessage": "Disk image (.dmg)",
+    "description": "Download page: what the macOS file is"
+  },
   "hFg0jN": {
     "defaultMessage": "Remove card {card}",
     "description": "Removes one circulating SI card from the invented station's list"
@@ -7959,6 +8391,10 @@
     "defaultMessage": "Manager",
     "description": "Admin grid value: race role"
   },
+  "hOHyM1": {
+    "defaultMessage": "For a printer on a USB cable, on Android, Linux, macOS or ChromeOS. Connect it once; after a reload this page opens it again by itself. On Windows the system keeps the printer to itself: use a serial port there.",
+    "description": "How to connect a USB printer from the browser"
+  },
   "hPjfn1": {
     "defaultMessage": "{machine} at the venue, with Windows, browsers, Android and local AI assistants writing to it, sending everything up to the cloud",
     "description": "Accessible description of the data-flow drawing while a machine runs the race"
@@ -7982,6 +8418,10 @@
   "hRst01": {
     "defaultMessage": "{count, plural, one {# entry} other {# entries}} of the change log put back from the file.",
     "description": "After a restore: how many change-log entries the file brought back"
+  },
+  "hShBp9": {
+    "defaultMessage": "{name} is disconnected and forgotten on this device. To print on it again it has to be chosen and connected again.",
+    "description": "Confirmation before leaving a printer that is set up"
   },
   "hUp1": {
     "defaultMessage": "{span} · {machine} sent up {count, plural, one {# change} other {# changes}}",
@@ -8023,6 +8463,10 @@
     "defaultMessage": "Download (kbit/s)",
     "description": "Network throttle: download field"
   },
+  "hdtzWQ": {
+    "defaultMessage": "From a shop",
+    "description": "Download page: heading over the app stores"
+  },
   "hfB7kV": {
     "defaultMessage": "The shortest start intervals by distance, age group and field.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -8030,10 +8474,6 @@
   "hfUlfE": {
     "defaultMessage": "It is shown only now: copy what you need before closing this. It can be revoked on your profile.",
     "description": "AI setup dialog: the key is shown once"
-  },
-  "hg25qU": {
-    "defaultMessage": "updates itself",
-    "description": "Compatibility note: the Windows app replaces itself with a newer version"
   },
   "hgZrhp": {
     "defaultMessage": "Let in",
@@ -8111,6 +8551,10 @@
     "defaultMessage": "Edit",
     "description": "Button opening a print template editor"
   },
+  "i10d44": {
+    "defaultMessage": "WebUSB",
+    "description": "Compatibility note: the browser API a printer on a cable is reached through"
+  },
   "i4hji7": {
     "defaultMessage": "Files",
     "description": "Organisation nav: the files it hosts"
@@ -8122,6 +8566,10 @@
   "i7QkS/": {
     "defaultMessage": "Changes synced with Zali's laptop: {id}",
     "description": "History diagram: an online change carried to the venue machine and applied there"
+  },
+  "i7bIjs": {
+    "defaultMessage": "Connection: {state}",
+    "description": "App bar: accessible name of the online/offline control"
   },
   "i8pa67": {
     "defaultMessage": "through the venue machine",
@@ -8162,10 +8610,6 @@
   "iL81Kw": {
     "defaultMessage": "Anyone signed in will see it in the directory and be able to ask to join.",
     "description": "Body of make-org-public"
-  },
-  "iM72mx": {
-    "defaultMessage": "Local network",
-    "description": "Nav link to the local network page"
   },
   "iMy6jL": {
     "defaultMessage": "Light or dark, on this television only",
@@ -8210,6 +8654,10 @@
   "ia+sSV": {
     "defaultMessage": "Single race",
     "description": "Name of a template for creating a race"
+  },
+  "ia2r/z": {
+    "defaultMessage": "This browser cannot reach such a device. Use Chrome or Edge, or the Salg-O app.",
+    "description": "The browser lacks the feature a device needs"
   },
   "iawgQ7": {
     "defaultMessage": "When entries open and close at each price. The one under way is marked on the page.",
@@ -8367,21 +8815,29 @@
     "defaultMessage": "List settings",
     "description": "Events list: button opening its settings"
   },
+  "jBcV9o": {
+    "defaultMessage": "Something went wrong with the device.",
+    "description": "A device failure of no known kind; the browser's own words follow it"
+  },
   "jDM8Tl": {
     "defaultMessage": "These apply wherever a member prints who has chosen this organisation under {profile}: after a competition's own slip, before the member's own and the server's.",
     "description": "Where an organisation's printing settings apply"
+  },
+  "jGiadv": {
+    "defaultMessage": "Change",
+    "description": "Button confirming a change of printer"
   },
   "jGwCLx": {
     "defaultMessage": "Password {n}",
     "description": "Label of one event password in the list"
   },
-  "jI7MQg": {
-    "defaultMessage": "No events on this machine yet. Join one from the cloud, or create one here.",
-    "description": "Empty state of the desktop app's list of local events"
-  },
   "jIxr8r": {
     "defaultMessage": "Anything in the file that is missing here is put back — entries deleted by mistake, cards that were lost. Anything already here is left exactly as it is, including work done since the file was taken, and the whole merge is one entry in the history that can be undone in one press.",
     "description": "Body of the merge-backup confirmation"
+  },
+  "jJ6yJy": {
+    "defaultMessage": "This app ({client}) is too old for the server ({server}). Update it to {oldest} or newer; until then nothing is sent to or read from the cloud.",
+    "description": "Banner: the server refuses this app's version"
   },
   "jJUKky": {
     "defaultMessage": "Class (long)",
@@ -8395,9 +8851,17 @@
     "defaultMessage": "Tear off this slip",
     "description": "Removes one slip from the demo printer's tray"
   },
+  "jOCrOn": {
+    "defaultMessage": "An empty card",
+    "description": "Invented station: a card with nothing on it"
+  },
   "jRB5V/": {
     "defaultMessage": "Restore from a file",
     "description": "Heading of the restore-event card"
+  },
+  "jUA+XP": {
+    "defaultMessage": "paired or installed",
+    "description": "Printer card, under a way of printing: printers the system knows"
   },
   "jUMhy9": {
     "defaultMessage": "The link stops working. You can invite them again later.",
@@ -8418,6 +8882,10 @@
   "jcGqmf": {
     "defaultMessage": "Handshake is off. Switch it on with SPORTident Config+ so cards are read when they are held on the station.",
     "description": "Station problem: handshake switched off"
+  },
+  "jfTEaS": {
+    "defaultMessage": "Web Serial, from Firefox 151",
+    "description": "Compatibility note: Firefox on a computer has Web Serial since version 151"
   },
   "jfVW/k": {
     "defaultMessage": "Only part of this act could be loaded; what the list had is shown.",
@@ -8511,6 +8979,10 @@
     "defaultMessage": "Start",
     "description": "Printed slip: the time of day the run began"
   },
+  "k6d5Sd": {
+    "defaultMessage": "Their run on a card no entry holds: the finish has to ask whose it was.",
+    "description": "Hint under the invented station's borrowed-card percentage"
+  },
   "k95juM": {
     "defaultMessage": "Card {number} lifted off",
     "description": "A card was removed from the station"
@@ -8530,10 +9002,6 @@
   "kE9Q5o": {
     "defaultMessage": "All published races",
     "description": "Link from the front page board to the full public directory"
-  },
-  "kEpY3+": {
-    "defaultMessage": "Keeping current",
-    "description": "Compatibility table group"
   },
   "kFlyBv": {
     "defaultMessage": "No entry holds this card, so it landed with no runner against it.",
@@ -8579,17 +9047,13 @@
     "defaultMessage": "Class of this event for {name}",
     "description": "Label of the class picker on one row of the import preview"
   },
-  "kRyXpX": {
-    "defaultMessage": "The rest miss a control, take two out of order, or punch a post that is on no course here.",
-    "description": "Hint under the invented station's correct percentage"
-  },
   "kSPuLp": {
     "defaultMessage": "Profile",
     "description": "Account menu link to the profile page"
   },
-  "kT3L2F": {
-    "defaultMessage": "Local network",
-    "description": "Heading of the local network page"
+  "kSXT0j": {
+    "defaultMessage": "Switch the printer on, then search for it.",
+    "description": "Printer card: before a Bluetooth LE printer is chosen"
   },
   "kTEllQ": {
     "defaultMessage": "Nothing is sent to or fetched from the cloud. The races on this machine keep working — they are held here — but nothing new arrives, nothing is published, and a race this machine is running will stop being reserved for it.",
@@ -8643,9 +9107,17 @@
     "defaultMessage": "Remove this piece",
     "description": "Removes one piece of a slip line"
   },
+  "knftZ0": {
+    "defaultMessage": "WebUSB, on a USB-OTG cable",
+    "description": "Compatibility note: Chrome on Android reaches a station through WebUSB"
+  },
   "ktgp5A": {
     "defaultMessage": "Your keys, on your profile",
     "description": "AI setup dialog: link to the profile's API keys"
+  },
+  "kuXvNO": {
+    "defaultMessage": "The simplest way: the shop installs it and keeps it up to date.",
+    "description": "Download page: why to prefer an app store"
   },
   "ky/kgq": {
     "defaultMessage": "no limit",
@@ -8683,6 +9155,10 @@
     "defaultMessage": "Edge padding",
     "description": "Results TV setting: space kept clear at the screen's edges, for a television that crops them"
   },
+  "lAmcqp": {
+    "defaultMessage": "<app>Salg-O</app> offers no downloads from here at the moment. Write to {mail} and we will send you one.",
+    "description": "Download page: shown where the deployment lists no builds"
+  },
   "lFWbMa": {
     "defaultMessage": "Support",
     "description": "Footer link to the support page"
@@ -8699,9 +9175,17 @@
     "defaultMessage": "Day {n}",
     "description": "Name a stage is given when a race of several days is made from a template"
   },
+  "lI255Y": {
+    "defaultMessage": "None",
+    "description": "Printer card, a way of printing: no printing"
+  },
   "lIcs9l": {
     "defaultMessage": "Delete “{name}”?",
     "description": "Title of the delete-organisation confirmation"
+  },
+  "lJhrgm": {
+    "defaultMessage": "A page reaches a printer on a cable only through the system's print dialog, one press a slip: not usable at a finish.",
+    "description": "Compatibility tooltip: why a browser has no USB slip printer"
   },
   "lJoV0w": {
     "defaultMessage": "Controls are combined differently for the teams, and every team runs the same course in total.",
@@ -8722,6 +9206,10 @@
   "lQRRF9": {
     "defaultMessage": "The block's HTML",
     "description": "Label of the raw HTML block's text box"
+  },
+  "lR7u8/": {
+    "defaultMessage": "Start lane",
+    "description": "History: one lane of the start, the classes one person ticks off"
   },
   "lREo8r": {
     "defaultMessage": "The SI cards you run with.",
@@ -8778,6 +9266,10 @@
   "logUpload.title": {
     "defaultMessage": "Send this machine's log",
     "description": "Title of the log upload card"
+  },
+  "lpltca": {
+    "defaultMessage": "Something does not work",
+    "description": "Report form: the report is a bug"
   },
   "lqRa/y": {
     "defaultMessage": "Sign in to the Salg-O app",
@@ -8863,10 +9355,6 @@
     "defaultMessage": "The distance is missing: without it, start intervals are not checked.",
     "description": "Competition settings: the rules' shortest start intervals depend on the race's distance, which is not chosen"
   },
-  "mDeEAv": {
-    "defaultMessage": "always the newest",
-    "description": "Compatibility note: a website needs no update"
-  },
   "mDriXo": {
     "defaultMessage": "More actions",
     "description": "Data grid button folding the list's actions into a menu on a narrow screen"
@@ -8931,6 +9419,10 @@
     "defaultMessage": "Android app: a printer paired over Bluetooth",
     "description": "Home page's printer card: tooltip of the Android mark"
   },
+  "mUBKnY": {
+    "defaultMessage": "Reports cannot be sent from here just now. Write to {mail} instead.",
+    "description": "Report form: shown where the deployment takes no reports or cannot be reached"
+  },
   "mWTAjL": {
     "defaultMessage": "Data management",
     "description": "Event section: versions, copies, restoring and deleting"
@@ -8986,10 +9478,6 @@
   "mnpS1c": {
     "defaultMessage": "Preview my profile",
     "description": "Link to one's own profile while it is off"
-  },
-  "mo3Wt2": {
-    "defaultMessage": "Web Serial, on the secure site",
-    "description": "Compatibility note: the browser API a station is reached through"
   },
   "mo8eOk": {
     "defaultMessage": "Everyone writes to the cloud again, and this machine keeps its copy.",
@@ -9083,9 +9571,17 @@
     "defaultMessage": "Still saving — this is taking longer than usual. The connection may be slow.",
     "description": "Shown when a change takes much longer than usual"
   },
+  "nFkImQ": {
+    "defaultMessage": "The report could not be sent. Check the connection and try again, or write to us.",
+    "description": "Report form: sending failed"
+  },
   "nGbDM2": {
     "defaultMessage": "Class",
     "description": "Import preview column: class name"
+  },
+  "nHVNa4": {
+    "defaultMessage": "The cloud is not being asked or is not answering, so only the races held on this machine are listed. They open and work as they are.",
+    "description": "Events page, in the app: the cloud's races are missing from the list"
   },
   "nHyDrF": {
     "defaultMessage": "Make {who} an administrator?",
@@ -9118,6 +9614,10 @@
   "nYS1AR": {
     "defaultMessage": "My changes",
     "description": "Title of the list of this person's changes"
+  },
+  "nZP2au": {
+    "defaultMessage": "We read every report before anything is published. If we take it up, we write the public ticket ourselves: what you write here, your screenshots and your address are never made public.",
+    "description": "Report form: what happens to what is written, said before the form"
   },
   "neiUBj": {
     "defaultMessage": "Language",
@@ -9190,10 +9690,6 @@
   "o5US9V": {
     "defaultMessage": "Nothing is deleted, and changing it back restores it. Saving will:",
     "description": "Confirmation before saving event settings, above the list of consequences"
-  },
-  "o6vGqq": {
-    "defaultMessage": "Events in the cloud",
-    "description": "Link from the app's empty local list to the cloud's events"
   },
   "o7rQQc": {
     "defaultMessage": "Only managers and owners can see an event's statistics, and only online.",
@@ -9311,10 +9807,6 @@
     "defaultMessage": "Club grants",
     "description": "Admin grid column: how many clubs were given a role on a race"
   },
-  "ohaHeN": {
-    "defaultMessage": "Somebody already read runs again — for a better time, or to put a mispunch right. Which run counts is the round's own rule.",
-    "description": "Hint under the invented station's going-again percentage"
-  },
   "ojG9X0": {
     "defaultMessage": "This competition has no such round.",
     "description": "Round settings page for a round id that is not there"
@@ -9346,6 +9838,10 @@
   "orgInfo.memberCount": {
     "defaultMessage": "{count, plural, one {# member} other {# members}}",
     "description": "Organisation's public page: how many members it has"
+  },
+  "otLQj8": {
+    "defaultMessage": "Press a cross to see why.",
+    "description": "Compatibility legend: a cross has a tooltip with the reason"
   },
   "ouUrkj": {
     "defaultMessage": "Connect an AI assistant",
@@ -9439,6 +9935,10 @@
     "defaultMessage": "Saved. The record is no longer in this view — the sorting or grouping moved it.",
     "description": "Notice when an edit moved a record out of the arranged view"
   },
+  "pDZbqG": {
+    "defaultMessage": "Reload",
+    "description": "Button reloading the page to get the current version"
+  },
   "pEQOBr": {
     "defaultMessage": "The changes on this page have not been saved. Leaving drops them.",
     "description": "Confirmation when leaving a page with unsaved changes"
@@ -9451,6 +9951,10 @@
     "defaultMessage": "Requests to join",
     "description": "Heading of the join request list"
   },
+  "pHH3oQ": {
+    "defaultMessage": "The <app>Salg-O</app> app on this device asked to sign in. Continue, and the app gets the sign-in.",
+    "description": "Under the title of the desktop app's sign-in page"
+  },
   "pIdtgz": {
     "defaultMessage": "Somebody moved a start time, corrected a class, or read a card into the wrong round — and the protest arrives an hour later. Every change is recorded with who made it and when, a run of changes made for one reason reads as one line, and any of it can be undone.",
     "description": "Explanation of the audit trail"
@@ -9458,6 +9962,10 @@
   "pK0XK2": {
     "defaultMessage": "What {handle} may do",
     "description": "Label of the per-helper role picker"
+  },
+  "pKj31/": {
+    "defaultMessage": "A browser reaches a station or a Bluetooth device only on the secure site (salg-o.hu), not at a venue machine's address.",
+    "description": "Compatibility page: footnote"
   },
   "pN50PY": {
     "defaultMessage": "Empty",
@@ -9503,9 +10011,17 @@
     "defaultMessage": "Label (SIAC, old one…)",
     "description": "Profile: placeholder of an SI card's label"
   },
+  "pbzEEZ": {
+    "defaultMessage": "In brackets under a browser: the ones built on its engine, which do what it does. Brave may have Web Bluetooth and Web Serial switched off in its settings.",
+    "description": "Compatibility page: footnote on the browsers listed in brackets"
+  },
   "pcnu1E": {
     "defaultMessage": "Next",
     "description": "Carousel: next state"
+  },
+  "pcvR1E": {
+    "defaultMessage": "Report a problem",
+    "description": "Bar button and menu item that opens the bug report form"
   },
   "pdbBP6": {
     "defaultMessage": "Comment",
@@ -9543,9 +10059,9 @@
     "defaultMessage": "Load older changes",
     "description": "History graph: button loading the next older changes"
   },
-  "puFHzx": {
-    "defaultMessage": "SPORTident",
-    "description": "Compatibility table group"
+  "psra3A": {
+    "defaultMessage": "Coming up",
+    "description": "Events page: the rest of the reader's races still to come"
   },
   "pyQF5N": {
     "defaultMessage": "always shown",
@@ -9591,9 +10107,9 @@
     "defaultMessage": "Round",
     "description": "History: one round of a series"
   },
-  "qF5XG+": {
-    "defaultMessage": "Writing to the card on the station",
-    "description": "Compatibility table row"
+  "qDYubf": {
+    "defaultMessage": "Slip printer, USB",
+    "description": "Compatibility table column"
   },
   "qFu/q0": {
     "defaultMessage": "No",
@@ -9627,9 +10143,21 @@
     "defaultMessage": "No station on this page",
     "description": "Heading shown when neither station option is available"
   },
+  "qMHwGE": {
+    "defaultMessage": "iPhone, iPad",
+    "description": "Compatibility table: the kind of Apple device a row is about"
+  },
+  "qNrKV7": {
+    "defaultMessage": "Card type, borrowed cards, second runs",
+    "description": "Invented station settings: the fold holding the less common settings"
+  },
   "qO17va": {
     "defaultMessage": "You are signed in as {handle}",
     "description": "Heading when a venue session is already held"
+  },
+  "qOpyUm": {
+    "defaultMessage": "The website shows a race; the app runs one — on a laptop or a phone at the finish, with the station plugged in, with or without the internet. Signing in is the same account everywhere.",
+    "description": "Download page: what the app is for"
   },
   "qQaG9B": {
     "defaultMessage": "Passphrase",
@@ -9651,6 +10179,10 @@
     "defaultMessage": "Upload",
     "description": "Button uploading a file"
   },
+  "qXmUc8": {
+    "defaultMessage": "The report could not be accepted as it is. Check the title, the description and the address.",
+    "description": "Report form: the server refused the report's content"
+  },
   "qZqtZO": {
     "defaultMessage": "One member without a result leaves the team without one.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -9666,6 +10198,10 @@
   "qaUDN1": {
     "defaultMessage": "This deployment cannot create accounts: it has no Firebase service-account key configured.",
     "description": "Shown when the deployment has no service-account key"
+  },
+  "qb0PCt": {
+    "defaultMessage": "Screenshots (up to three)",
+    "description": "Report form: label of the screenshot picker"
   },
   "qbLKWp": {
     "defaultMessage": "Make public",
@@ -9690,6 +10226,10 @@
   "qlhZM3": {
     "defaultMessage": "Save to a file with the change log",
     "description": "Button exporting an event to a file together with its change history"
+  },
+  "qmHNq9": {
+    "defaultMessage": "No printer connected yet",
+    "description": "Printer card: no printer was connected on this page"
   },
   "qmNLzB": {
     "defaultMessage": "The card's battery is low ({volts} V). Have it replaced.",
@@ -9811,6 +10351,10 @@
     "defaultMessage": "These machines may talk to this one. What each person may then read or change is still decided by their own account and their role on the race.",
     "description": "Explains what a machine connection does and does not grant"
   },
+  "rTteJd": {
+    "defaultMessage": "Chrome, Edge, Samsung Internet",
+    "description": "Compatibility table row: the browsers on an Android phone that do the same"
+  },
   "rUCYM7": {
     "defaultMessage": "My changes",
     "description": "Button opening the list of this person's changes"
@@ -9818,6 +10362,10 @@
   "rUh0U2": {
     "defaultMessage": "Give them a role",
     "description": "Add somebody to the venue roster"
+  },
+  "rWvxmf": {
+    "defaultMessage": "Retired: no finish punch",
+    "description": "Invented read outcome"
   },
   "rYAeeT": {
     "defaultMessage": "Search values",
@@ -9878,10 +10426,6 @@
   "rhIDiy": {
     "defaultMessage": "Results are public and need no account. Everything else — entries, the people organising, the cards that were read — is visible only to the organisers of that race.",
     "description": "Who can see what"
-  },
-  "rhycSA": {
-    "defaultMessage": "A station or a Bluetooth device is reached from a browser only on the secure site, not on a venue machine's address. Apps for Mac, iPhone and iPad are being prepared.",
-    "description": "Compatibility page: footnotes"
   },
   "ri2lok": {
     "defaultMessage": "Failed",
@@ -9955,6 +10499,10 @@
     "defaultMessage": "OOC",
     "description": "Printed results, in the place column of a run out of competition (Hungarian: VK, versenyen kívül)"
   },
+  "s21OLk": {
+    "defaultMessage": "Drawn from this range each time, so cards clump and thin out as at a finish.",
+    "description": "Hint under the invented station's interval range"
+  },
   "s3K4mx": {
     "defaultMessage": "Splits",
     "description": "A kind of block on a printed slip: the punches, as a grid"
@@ -9967,9 +10515,17 @@
     "defaultMessage": "Members",
     "description": "Heading of an organisation's member page"
   },
+  "sBKJs8": {
+    "defaultMessage": "What you would like, and what you would use it for",
+    "description": "Report form: label of a feature request's description"
+  },
   "sBKcgU": {
     "defaultMessage": "run automatically on opening",
     "description": "An event update steel ran when the event was opened"
+  },
+  "sBV+ZO": {
+    "defaultMessage": "SI station, Bluetooth LE",
+    "description": "Compatibility table column: the SPORTident Reader BT"
   },
   "sC8sc8": {
     "defaultMessage": "A stage that is removed does not come back by changing the settings. Saving will:",
@@ -9982,10 +10538,6 @@
   "sDeqlQ": {
     "defaultMessage": "Quarter-finals",
     "description": "Name a stage is given when a race is made from a template"
-  },
-  "sENsu3": {
-    "defaultMessage": "Races this app is holding a copy of. These open and keep working with no signal.",
-    "description": "Subheading of the desktop app's local event list"
   },
   "sGybWg": {
     "defaultMessage": "Took the race on his laptop",
@@ -10051,10 +10603,6 @@
     "defaultMessage": "Shown as {handle}",
     "description": "Profile: how the nickname and its tag are shown"
   },
-  "sfpH/H": {
-    "defaultMessage": "Download for {platform}",
-    "description": "Accessible name of an app download tile"
-  },
   "sgNLQe": {
     "defaultMessage": "Starts are drawn as in an individual race.",
     "description": "A rule of a rulebook, in our own words, on the rules page"
@@ -10063,17 +10611,21 @@
     "defaultMessage": "Notifications are off for <app>Salg-O</app>, so Android hides the notice that this phone is running the race. The race keeps running in the background, but nothing on the phone says it must stay on.",
     "description": "On a phone running a race whose notification permission is off"
   },
+  "sk28qN": {
+    "defaultMessage": "USB",
+    "description": "Printer card, a way of printing: a printer on a cable, from the browser"
+  },
   "smWNTS": {
     "defaultMessage": "Your session has ended, and an account cannot be renewed here without internet. Sign in with the race's phrase instead.",
     "description": "Error when a request is unauthenticated, in a browser on a venue machine"
   },
+  "so/gDe": {
+    "defaultMessage": "Open one of the race's pages first — the readout list, for instance.",
+    "description": "Notice when the card composer is asked for on a page that cannot show it"
+  },
   "spc/bx": {
     "defaultMessage": "Switch between light and dark mode",
     "description": "Tooltip on the theme toggle"
-  },
-  "sqEosI": {
-    "defaultMessage": "Updates",
-    "description": "Compatibility table row"
   },
   "srzAvN": {
     "defaultMessage": "Delete “{name}” for good?",
@@ -10183,6 +10735,10 @@
     "defaultMessage": "Connect",
     "description": "Button opening the station this browser already knows"
   },
+  "tKgeqz": {
+    "defaultMessage": "Chrome, Edge",
+    "description": "Compatibility table row: the two browsers most people have, which do the same"
+  },
   "tL9NCY": {
     "defaultMessage": "Card readout",
     "description": "Workflow job: reading SPORTident cards at the finish"
@@ -10259,10 +10815,6 @@
     "defaultMessage": "File",
     "description": "Label of the file chooser"
   },
-  "u/DwTh": {
-    "defaultMessage": "not yet tried on the real device",
-    "description": "Compatibility note: written from the documentation, not tested on hardware"
-  },
   "u1VW/O": {
     "defaultMessage": "Largest paint",
     "description": "Browser timing: largest contentful paint"
@@ -10319,6 +10871,10 @@
     "defaultMessage": "Members",
     "description": "Admin grid column: how many members"
   },
+  "uN2fOl": {
+    "defaultMessage": "Filter",
+    "description": "Data grid button opening the filters of every column"
+  },
   "uNdM6u": {
     "defaultMessage": "Venue sign-in switched off",
     "description": "History entry: signing in with the venue phrase was switched off"
@@ -10334,10 +10890,6 @@
   "uQGaDv": {
     "defaultMessage": "Salg-O is open source under the MIT licence, and is built from the open-source packages below. Each is the work of its authors, used under the licence named beside it. Names and logos of other organisations belong to them.",
     "description": "Introduction of the page listing the third-party software and its licences"
-  },
-  "uQO2Me": {
-    "defaultMessage": "What has been reported and what is being worked on is on a public board. For now, send a report to {mail} and we put it there.",
-    "description": "Support page: where bugs are tracked and how to report one"
   },
   "uQaQoM": {
     "defaultMessage": "Hungarian Collecting Team Championships (PCSB)",
@@ -10559,6 +11111,10 @@
     "defaultMessage": "It disappears from the competition's page, and its file is deleted.",
     "description": "Race page editor: what removing a document does"
   },
+  "vSXPJ+": {
+    "defaultMessage": "Settings",
+    "description": "Heading of the app's settings page"
+  },
   "vTAJUk": {
     "defaultMessage": "Only with the password",
     "description": "View-as: a password-protected race they are not on"
@@ -10610,6 +11166,10 @@
   "venue.signedIn": {
     "defaultMessage": "{count, plural, =0 {nobody signed in} one {# signed in} other {# signed in}}",
     "description": "How many helpers are signed in"
+  },
+  "vfYc1j": {
+    "defaultMessage": "A runner of another lane arrives",
+    "description": "Label of the button bringing a runner to a start lane their class is not in"
   },
   "vfutm/": {
     "defaultMessage": "Take one now",
@@ -10699,6 +11259,10 @@
     "defaultMessage": "Made by Salgótarjáni Dornyay SE. An independent project: not affiliated with the Hungarian Orienteering Federation (MTFSZ) or with SPORTident GmbH. SPORTident is a trademark of SPORTident GmbH.",
     "description": "Footer: who makes the software, and who it is not affiliated with"
   },
+  "w03u6l": {
+    "defaultMessage": "This machine: its connection to the cloud, the network around it, and the app itself.",
+    "description": "Subheading of the app's settings page"
+  },
   "w0ZXYQ": {
     "defaultMessage": "Access control",
     "description": "Event section: who may act on this event — members and organisations"
@@ -10763,10 +11327,6 @@
     "defaultMessage": "No entry holds this card. Find the runner holding it — their card becomes this one — or enter them. Either way they are ticked off as started.",
     "description": "Explanation in the dialog about an unknown card at the start"
   },
-  "wMa1rq": {
-    "defaultMessage": "A Reader BT over Bluetooth",
-    "description": "Compatibility table row"
-  },
   "wQ/NCz": {
     "defaultMessage": "You administer this deployment through its configuration. Ask whoever runs the server to remove you from it.",
     "description": "Account deletion blocker: an administrator set in the server's configuration"
@@ -10815,6 +11375,10 @@
     "defaultMessage": "{stage} — start list",
     "description": "Printed sheet heading for a start-list sheet"
   },
+  "whussB": {
+    "defaultMessage": "Bluetooth printer",
+    "description": "Printer card: the printer a page drives over Web Bluetooth, before one is connected"
+  },
   "wkE5Nu": {
     "defaultMessage": "People with a role of their own",
     "description": "Heading of the venue roster"
@@ -10830,10 +11394,6 @@
   "wqG3CB": {
     "defaultMessage": "Disconnect",
     "description": "Button releasing the station"
-  },
-  "wqHldm": {
-    "defaultMessage": "while the page stays open",
-    "description": "Compatibility note: a browser prints every read only while its tab is open"
   },
   "wr7O0z": {
     "defaultMessage": "The race is running on {machine}, which this machine reaches over the venue's network. Open it there — it asks for the race's phrase.",
@@ -10939,6 +11499,10 @@
     "defaultMessage": "Strictly necessary",
     "description": "Cookie category: needed to work"
   },
+  "xPxVXd": {
+    "defaultMessage": "Online",
+    "description": "App bar: this machine talks to the cloud"
+  },
   "xRlsqJ": {
     "defaultMessage": "Profile",
     "description": "Card: an organisation's description and website"
@@ -10990,6 +11554,10 @@
   "xgpIW7": {
     "defaultMessage": "Its link comes once it is saved.",
     "description": "Under an event password that is not saved yet"
+  },
+  "xhFHRC": {
+    "defaultMessage": "The device stopped answering. Is the cable in, and is it switched on?",
+    "description": "A device that was unplugged or switched off"
   },
   "xioMC8": {
     "defaultMessage": "Team",
@@ -11067,6 +11635,10 @@
     "defaultMessage": "One stage in the dark. Set the start by the sunset.",
     "description": "What a template for creating a race makes, on its card"
   },
+  "y+8cFz": {
+    "defaultMessage": "Now and next",
+    "description": "Events page: the reader's race on today and the nearest to come"
+  },
   "y+e0E/": {
     "defaultMessage": "Card reads are going here",
     "description": "Tooltip on the dot marking the stage readouts land in"
@@ -11079,9 +11651,17 @@
     "defaultMessage": "95th percentile",
     "description": "Statistics series: p95 latency"
   },
+  "y2gAKM": {
+    "defaultMessage": "Not connected; it reconnects at the next slip if it can be reached",
+    "description": "Printer card: the page's printer dropped its connection"
+  },
   "y3z4+U": {
     "defaultMessage": "Competition",
     "description": "Column: a competition's name"
+  },
+  "y4ZvPb": {
+    "defaultMessage": "The other machines this one can see here, and which of them may talk to it.",
+    "description": "App settings: what the local network section is for"
   },
   "y63zWm": {
     "defaultMessage": "Statistics",
@@ -11171,10 +11751,6 @@
     "defaultMessage": "None found. Put the Service/OFF card on the reader and search again within twenty seconds.",
     "description": "A Reader BT search found nothing"
   },
-  "yXeY+/": {
-    "defaultMessage": "The Bluetooth printer is not connected",
-    "description": "Tooltip of the printer pill when the chosen Bluetooth printer is not connected"
-  },
   "yY12yA": {
     "defaultMessage": "European Championships: teams of four, a woman first and last.",
     "description": "What a template for creating a race makes, on its card"
@@ -11239,10 +11815,6 @@
     "defaultMessage": "Times",
     "description": "Browser timings column: samples"
   },
-  "ysVxtF": {
-    "defaultMessage": "A card was just read, and no round has been chosen yet. A competitor runs every round on one card, so a read filed under no round belongs to nobody's results — this one is being held until you say where it goes.",
-    "description": "Explanation in the dialog asking for a round after a card was read"
-  },
   "yvYig5": {
     "defaultMessage": "Saved as {filename}.",
     "description": "Confirmation that an event backup was downloaded"
@@ -11283,6 +11855,14 @@
     "defaultMessage": "{count} people, imported {when}",
     "description": "What one source of the register holds"
   },
+  "z21XMO": {
+    "defaultMessage": "at the venue machine's address",
+    "description": "Compatibility note: a browser joins a race on the local network by opening the machine's address"
+  },
+  "z3Y69y": {
+    "defaultMessage": "Earlier ({count})",
+    "description": "Events page: the reader's past races, folded"
+  },
   "z58mds": {
     "defaultMessage": "Cancel",
     "description": "Leaves the save-as-template dialog"
@@ -11290,10 +11870,6 @@
   "z70H2R": {
     "defaultMessage": "Activity",
     "description": "Organisation nav: what was done in its name"
-  },
-  "z79U3/": {
-    "defaultMessage": "{name} is not connected; it reconnects at the next slip if it is in range.",
-    "description": "The Bluetooth printer chosen on this page dropped its connection"
   },
   "z8TZB3": {
     "defaultMessage": "People",
@@ -11307,6 +11883,10 @@
     "defaultMessage": "Showing the first {shown} of {total}. Narrow the period to see the rest.",
     "description": "Events list: an open-ended period matched more races than are sent at once"
   },
+  "zAiveS": {
+    "defaultMessage": "Search for a printer",
+    "description": "Button opening the Bluetooth LE printer search"
+  },
   "zC1W7I": {
     "defaultMessage": "All organisations",
     "description": "Heading of the admin organisation list"
@@ -11315,6 +11895,10 @@
     "defaultMessage": "Other",
     "description": "A race in no federation's ranking: a training, a club or a school race"
   },
+  "zGIJwT": {
+    "defaultMessage": "Your email address (if you want an answer)",
+    "description": "Report form: label of the optional email address"
+  },
   "zIAK0e": {
     "defaultMessage": "Generate key",
     "description": "Issues a new API key"
@@ -11322,6 +11906,10 @@
   "zIGy/9": {
     "defaultMessage": "{machine} is running this event on the venue's own network and is not taking changes over the internet. This is a read-only view.",
     "description": "Banner shown when the master refuses cloud changes and this client has no LAN route"
+  },
+  "zMA0B5": {
+    "defaultMessage": "Change the printer?",
+    "description": "Title of the confirmation before leaving a printer that is set up"
   },
   "zNGBdr": {
     "defaultMessage": "Delete “{name}”?",
@@ -11363,6 +11951,10 @@
     "defaultMessage": "Its own slip: competitions made from this preset start with it.",
     "description": "A preset with a slip of its own"
   },
+  "zd4WN3": {
+    "defaultMessage": "Clear all",
+    "description": "Data grid button removing every filter"
+  },
   "zeOczO": {
     "defaultMessage": "Restarts",
     "description": "Monitoring table column"
@@ -11370,6 +11962,10 @@
   "zetZ22": {
     "defaultMessage": "In the cloud",
     "description": "Data-flow explanation: state with no machine holding the race"
+  },
+  "zftuaM": {
+    "defaultMessage": "In one line",
+    "description": "Report form: label of the title"
   },
   "ziN/7U": {
     "defaultMessage": "In the junior and open categories a mass start, with variations that even out inside the team.",

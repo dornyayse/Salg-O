@@ -20,10 +20,13 @@
 //! is not approximately right. Where the manifest cannot be read, `STEEL_APP_DOWNLOAD_CHANNEL`
 //! names the channel and the interface says "latest alpha", a promise that stays true.
 //!
-//! Windows and Android today; macOS and Linux are a line in [`PLATFORMS`] and a file to point it
-//! at. The route returns a *list* and the interface asks what is on offer, so a new platform
-//! needs no frontend change. Android is offered as a file to sideload, which is what an unlisted
-//! club application realistically is.
+//! Four files — a Windows installer, an Android APK, a macOS disk image, a Linux AppImage
+//! ([`PLATFORMS`]) — and four shops ([`STORES`]: Google Play, the Microsoft Store, the App Store
+//! for iPhone and iPad, the Mac App Store), each on offer only where its variable is set. The
+//! route returns a *list* and the interface asks what is on offer, so a deployment that has no
+//! Linux build, or is in no shop yet, shows neither. A shop's entry says which
+//! ([`AppDownload::store`]) and is always a link somewhere else; the front page leads with the
+//! shops and `/download` lists the files.
 
 use std::path::PathBuf;
 
@@ -76,7 +79,25 @@ pub struct AppDownload {
     /// computes it, because hashing an installer on every page load is not free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
+    /// `google_play`, `microsoft_store`, `app_store`, `mac_app_store` where this is the app's
+    /// page in a shop rather than a file; absent for a file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub store: Option<String>,
 }
+
+/// The shops the app may be in: `(store, platform, label, environment variable)`. The value is
+/// the app's page there, and anything that is not an `https://` address is not offered.
+///
+/// `app_store` is the iPhone and iPad app. A Mac build sold through the Mac App Store would be
+/// the same listing only if it were published under the same app record; the Mac build there is
+/// today is a signed disk image handed out directly, so it has a variable of its own for the
+/// day that changes.
+const STORES: &[(&str, &str, &str, &str)] = &[
+    ("google_play", "android", "Google Play", "STEEL_APP_STORE_GOOGLE_PLAY"),
+    ("microsoft_store", "windows", "Microsoft Store", "STEEL_APP_STORE_MICROSOFT"),
+    ("app_store", "ios", "App Store", "STEEL_APP_STORE_APPLE"),
+    ("mac_app_store", "macos", "Mac App Store", "STEEL_APP_STORE_MAC"),
+];
 
 /// The platforms this build of steel offers, and how each is configured.
 ///
@@ -85,6 +106,8 @@ pub struct AppDownload {
 const PLATFORMS: &[(&str, &str, &str)] = &[
     ("windows", "Windows installer", "STEEL_APP_DOWNLOAD_WINDOWS"),
     ("android", "Android APK", "STEEL_APP_DOWNLOAD_ANDROID"),
+    ("macos", "macOS disk image", "STEEL_APP_DOWNLOAD_MACOS"),
+    ("linux", "Linux AppImage", "STEEL_APP_DOWNLOAD_LINUX"),
 ];
 
 /// What a browser should be told a build is.
@@ -166,8 +189,22 @@ pub fn available() -> Vec<AppDownload> {
                 version,
                 size_bytes,
                 sha256: non_empty(&format!("{variable}_SHA256")),
+                store: None,
             })
         })
+        .chain(STORES.iter().filter_map(|(store, platform, label, variable)| {
+            let url = non_empty(variable).filter(|url| url.starts_with("https://"))?;
+            Some(AppDownload {
+                platform: (*platform).to_owned(),
+                label: (*label).to_owned(),
+                url,
+                version: None,
+                channel: None,
+                size_bytes: None,
+                sha256: None,
+                store: Some((*store).to_owned()),
+            })
+        }))
         .collect()
 }
 
@@ -329,6 +366,34 @@ mod tests {
                 // and this server has not looked at what is behind it.
                 assert_eq!(offered[0].version, None);
                 assert!(file_for("windows").is_none());
+            },
+        );
+    }
+
+    #[test]
+    fn a_shop_is_listed_beside_the_files_and_only_as_a_link() {
+        with_env(
+            &[
+                ("STEEL_APP_DOWNLOAD_WINDOWS", Some("https://s.test/steel-setup.exe")),
+                ("STEEL_APP_DOWNLOAD_ANDROID", None),
+                ("STEEL_APP_DOWNLOAD_MACOS", Some("https://s.test/Salg-O.dmg")),
+                ("STEEL_APP_DOWNLOAD_LINUX", Some("https://s.test/Salg-O.AppImage")),
+                ("STEEL_APP_STORE_GOOGLE_PLAY", Some("https://play.google.com/store/apps/details?id=hu.dornyayse.steel")),
+                ("STEEL_APP_STORE_APPLE", Some("https://apps.apple.com/app/id1")),
+                // Not an address anybody can be sent to: not offered.
+                ("STEEL_APP_STORE_MICROSOFT", Some("ms-windows-store://pdp/?productid=X")),
+                ("STEEL_APP_STORE_MAC", None),
+                ("STEEL_APP_DOWNLOAD_VERSION", None),
+                ("STEEL_APP_DOWNLOAD_CHANNEL", None),
+            ],
+            || {
+                let offered = available();
+                let files: Vec<&str> = offered.iter().filter(|d| d.store.is_none()).map(|d| d.platform.as_str()).collect();
+                assert_eq!(files, ["windows", "macos", "linux"]);
+                let shops: Vec<(&str, &str)> =
+                    offered.iter().filter_map(|d| Some((d.store.as_deref()?, d.platform.as_str()))).collect();
+                assert_eq!(shops, [("google_play", "android"), ("app_store", "ios")]);
+                assert!(offered.iter().filter(|d| d.store.is_some()).all(|d| d.version.is_none() && d.size_bytes.is_none()));
             },
         );
     }

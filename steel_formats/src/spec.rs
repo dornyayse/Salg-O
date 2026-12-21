@@ -1051,6 +1051,10 @@ pub struct FunctionSpec {
     /// it reads a real one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub card_memory: bool,
+    /// Its answer is a board — classes, and rows that each name theirs — which a large one of
+    /// may be handed out a class at a time (`crate::board`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_class: bool,
 }
 
 /// A format of event, as an organiser picks it when creating one.
@@ -1794,6 +1798,7 @@ impl FunctionSpec {
             volatile: false,
             register_clubs: false,
             card_memory: false,
+            by_class: false,
         }
     }
 
@@ -1806,6 +1811,12 @@ impl FunctionSpec {
     /// See [`FunctionSpec::register_clubs`].
     pub fn register_clubs(mut self) -> Self {
         self.register_clubs = true;
+        self
+    }
+
+    /// See [`FunctionSpec::by_class`].
+    pub fn by_class(mut self) -> Self {
+        self.by_class = true;
         self
     }
 

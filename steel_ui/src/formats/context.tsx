@@ -44,6 +44,12 @@ export interface FormatHost {
   stagesInRail: boolean;
   /** Whether this is the event's public page rather than the screens it is run from. */
   isPublic: boolean;
+  /**
+   * Whether the person looking organises this race — also on its public page, where `can` is
+   * all no because nothing there is written. What an organiser is offered on a page anybody
+   * reads (live results, for a screen left showing).
+   */
+  organises: boolean;
   /** Facilities the host provides that this format declared it wants. */
   features: PluginHostFeatures;
 }

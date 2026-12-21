@@ -16,6 +16,7 @@
  * two of them, and it is also stable across re-pairing, which the name is not.
  */
 
+import { disconnectPagePrinter, PAGE_PRINTERS, pagePrinterKind, printOnPagePrinter } from "./pagePrinter";
 import { notePaper } from "./lastPrint";
 import * as React from "react";
 
@@ -77,7 +78,11 @@ export const BROWSER_PRINTER = "browser:dialog";
  * A BLE thermal printer connected by this page over Web Bluetooth (`print/webBlePrinter.ts`).
  * The choice is remembered; the connection is not — the browser forgets the device on reload.
  */
-export const BLUETOOTH_PRINTER = "webble:printer";
+export const BLUETOOTH_PRINTER = PAGE_PRINTERS.bluetooth;
+/** A printer on a serial port — a paired Bluetooth Classic one, a COM port — over Web Serial. */
+export const SERIAL_PRINTER = PAGE_PRINTERS.serial;
+/** A printer on a cable, over WebUSB. */
+export const USB_PRINTER = PAGE_PRINTERS.usb;
 
 /** The printer this browser was told to use for this race, or nothing. */
 export function rememberedPrinter(): string | null {
@@ -118,6 +123,10 @@ export function rememberPrinter(address: string | null, name?: string | null) {
   const key = raceKey(REMEMBERED);
   const nameKey = raceKey(REMEMBERED_NAME);
   if (!key || !nameKey) return;
+  // A printer the page was driving another way is let go: the three share one state, and a
+  // port left open would be shown as the new choice's connection.
+  const was = pagePrinterKind(rememberedPrinter());
+  if (was && was !== pagePrinterKind(address)) void disconnectPagePrinter(was);
   cached = { key, value: address };
   try {
     if (address && name) localStorage.setItem(nameKey, name);
@@ -187,11 +196,11 @@ export async function printSlipThermally(
   // then fails — and whichever way the real one goes, its own bytes or the browser's dialog
   // when this returns false.
   if (isDemoMirrored()) printOnScreen(data, labels, slip);
-  // A Bluetooth printer this page drives itself: the same bytes, through the browser's radio.
-  if (address === BLUETOOTH_PRINTER) {
+  // A printer this page drives itself: the same bytes, through the browser's radio or a port.
+  const own = pagePrinterKind(address);
+  if (own) {
     const bytes = slip?.kind === "doc" ? docToEscPos(slip.doc, data) : slipToEscPos(data, labels);
-    const { printOverBluetooth } = await import("./webBlePrinter");
-    await printOverBluetooth(bytes, rememberedPrinterName());
+    await printOnPagePrinter(own, bytes, rememberedPrinterName());
     return true;
   }
   if (!canPrintThermally()) return false;
@@ -217,9 +226,9 @@ export async function printSlipThermally(
 export async function printBytesOnChosenPrinter(bytes: Uint8Array): Promise<boolean> {
   const address = rememberedPrinter();
   if (!address || address === BROWSER_PRINTER || address === DEMO_PRINTER) return false;
-  if (address === BLUETOOTH_PRINTER) {
-    const { printOverBluetooth } = await import("./webBlePrinter");
-    await printOverBluetooth(bytes, rememberedPrinterName());
+  const own = pagePrinterKind(address);
+  if (own) {
+    await printOnPagePrinter(own, bytes, rememberedPrinterName());
     return true;
   }
   if (!canPrintThermally()) return false;

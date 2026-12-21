@@ -534,6 +534,7 @@ export function AssignReads({ children }: { children: React.ReactNode }) {
 
   const roundButton = (value: Round, label: string) => (
     <Button
+      key={value}
       type="button"
       size="sm"
       variant={round === value ? "default" : "outline"}
@@ -764,7 +765,13 @@ export function AssignReads({ children }: { children: React.ReactNode }) {
                 {request ? (
                   <div className="mt-2">
                     <HalfDayButtons readoutId={request.id} card={request.card} onMoved={(moved) => setPunches(moved)} />
-                    <HandPunches readoutId={request.id} />
+                    {/* Seldom needed, and two rows of fields each time: folded. */}
+                    <details className="mt-2 text-sm">
+                      <summary className="cursor-pointer text-muted-foreground">{t("A start or finish time given by hand")}</summary>
+                      <div className="mt-2">
+                        <HandPunches readoutId={request.id} />
+                      </div>
+                    </details>
                   </div>
                 ) : null}
               </aside>

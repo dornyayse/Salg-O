@@ -544,7 +544,7 @@ pub fn rounds_of_reads(request: &Request<'_>) -> HashMap<String, String> {
                 None => continue,
             },
         };
-        let Some(finish) = read.get("punches").and_then(Value::as_array).and_then(|p| crate::helpers::punch_time(p, "FINISH")) else { continue };
+        let Some(finish) = crate::helpers::punch_time_of(read, "FINISH") else { continue };
         let stamped = field(read, "stage_id");
         let Some(mine) = starts.get(&who) else { continue };
         let day = days.get(&stamped).map(|(day, _)| day.clone()).unwrap_or_default();

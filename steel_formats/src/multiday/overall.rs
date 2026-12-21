@@ -360,14 +360,14 @@ fn overall_of(
             row
         };
 
-        // **Days run in two different classes do not add up**, and nothing more is said: each
-        // class's standings list them with the days they ran in that class and no total — a
-        // day won in M21 and a day won in M35 are two day wins and no overall. One row per
-        // class run in (`ran_in`, which `public_days` shows the days of); no badge, because
-        // "incomplete" is what the standings already leave unsaid.
+        // **Days run in two different classes do not add up**, and the standings say so: each
+        // class's lists them with the days they ran in that class and no total — a day won in
+        // M21 and a day won in M35 are two day wins and no overall. One row per class run in
+        // (`ran_in`, which `public_days` shows the days of, naming the class of the others),
+        // and `CLASS_CHANGED` as the reason: "incomplete" would be a card to look for.
         if classes_run.len() > 1 && !carry_across {
             for class in &classes_run {
-                let mut each = row("INCOMPLETE", Value::Null, times.len());
+                let mut each = row("CLASS_CHANGED", Value::Null, times.len());
                 each["category_id"] = json!(class);
                 each["ran_in"] = json!(class);
                 rows.push(each);

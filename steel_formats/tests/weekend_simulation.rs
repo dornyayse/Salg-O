@@ -348,7 +348,7 @@ fn check(entries: usize, seed: u64) -> BTreeMap<String, f64> {
         let changed = t.rounds.len() == 2 && t.class["d1"] != t.class["d2"];
         let all_clean = t.rounds.iter().all(|d| clean(d));
         let expected = if changed && all_clean {
-            "INCOMPLETE"
+            "CLASS_CHANGED"
         } else if t.rounds.len() < 2 && all_clean {
             "NOT_TAKING_PART"
         } else if t.rounds.len() == 2 && all_clean {

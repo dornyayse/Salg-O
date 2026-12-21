@@ -20,6 +20,7 @@ fn main() {
             "list_printers",
             "print_bytes",
             "scan_ble_printers",
+            "forget_ble_printer",
             "keep_running_status",
             "keep_running_allow_notifications",
             "desktop_sign_in_cloud",

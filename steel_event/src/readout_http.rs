@@ -109,7 +109,7 @@ async fn list_readouts(
     Path(eid): Path<String>,
 ) -> ApiResult<Json<Vec<SiReadout>>> {
     let (event, _role) = authorize(&services, &eid, &claims).await?;
-    Ok(Json(crate::snapshot::reads_of(&services, &event).await?.1.typed.clone()))
+    Ok(Json(crate::snapshot::reads_of(&services, &event).await?.1.typed.iter().map(|read| (**read).clone()).collect()))
 }
 
 /// `GET /api/events/{eid}/readouts/count` — `{ "total": n }`.
@@ -134,37 +134,33 @@ async fn count_readouts(
 fn readout_columns(event: &crate::event::Event) -> Vec<steel_formats::ColumnSpec> {
     let mut columns: Vec<steel_formats::ColumnSpec> = serde_json::from_value(serde_json::json!([
         { "field": "card_number", "label": "Card", "kind": "text",
-          "sortable": true, "filterable": true, "searchable": true, "priority": 0 },
+          "sortable": true, "filterable": true, "searchable": true, "priority": 2 },
         { "field": "stage_id", "label": "Stage", "kind": "text",
-          "sortable": true, "filterable": true, "groupable": true, "priority": 1 },
+          "sortable": true, "filterable": true, "groupable": true, "priority": 3 },
         // How many punches is a number that answers nothing on its own: a card either
         // matches its course or does not, and that is what the row says. Available in the
         // column chooser for somebody looking at a card that makes no sense.
         { "field": "punch_count", "label": "Punches", "kind": "number",
           "sortable": true, "default_hidden": true, "priority": 2 },
         { "field": "started_at", "label": "Start", "kind": "clock", "sortable": true,
-          "priority": 3 },
+          "priority": 4 },
         { "field": "finished_at", "label": "Finish", "kind": "clock", "sortable": true,
-          "priority": 3 }
+          "priority": 4 }
     ]))
     .expect("the readout columns are a literal and always parse");
     // And whatever the event's own format adds — whose card that was, what class, what the
     // run came to. The host cannot answer any of it, so the columns are the format's.
     //
-    // Inserted straight after the card number rather than appended, because a grid renders
-    // its columns in the order they are declared and that order is the reading order: the
-    // card number is what the station reported, and everything the format knows about that
-    // card belongs beside it. The mechanical facts of the read — which round it was stamped
-    // with, how many punches, when it started and finished — come after, which is also what
-    // decides the three fields a phone shows before "Details".
+    // **Before the card number**, because a grid renders its columns in the order they are
+    // declared and that order is the reading order: the finish reads "who, and how did it
+    // go", and the number is how the card was found, not what anybody looks for. The
+    // mechanical facts of the read — the card, which round it was stamped with, how many
+    // punches, when it started and finished — come after, which is also what decides what a
+    // phone shows under the name.
     if let Some(format) = crate::format_host::of_event(event) {
         let extra = format.readout_columns();
         if !extra.is_empty() {
-            let after_card = columns
-                .iter()
-                .position(|c| c.field == "card_number")
-                .map_or(0, |at| at + 1);
-            columns.splice(after_card..after_card, extra.iter().cloned());
+            columns.splice(0..0, extra.iter().cloned());
         }
     }
     columns
@@ -182,8 +178,32 @@ async fn query_readouts(
     Json(query): Json<ReadoutQuery>,
 ) -> ApiResult<Json<crate::grid_query::GridPage>> {
     let (event, _role) = authorize(&services, &eid, &claims).await?;
-    let rows = if query.full { readout_rows(&services, &event).await?.to_vec() } else { listed_rows(&services, &event).await?.to_vec() };
-    Ok(Json(crate::grid_query::run(rows, &readout_columns(&event), &query.grid)?))
+    // A grid that sorts and groups takes the rows as its own: a copy, on the route for it.
+    let rows: Vec<serde_json::Value> = readout_rows(&services, &event).await?.iter().map(|row| (**row).clone()).collect();
+    let mut page = crate::grid_query::run(rows, &readout_columns(&event), &query.grid)?;
+    // **The detail of the page's own rows, made when asked for**: the punches and the legs of
+    // the few reads of one card, not kept on every read of the race.
+    if query.full
+        && let Some(format) = crate::format_host::of_event(&event)
+    {
+        let snapshot = crate::snapshot::of(&services, &event, format).await?;
+        let listed: Vec<&serde_json::Value> = page.rows.iter().collect();
+        let full = snapshot.rows_in_full(&event, &listed).await;
+        let by_id: std::collections::HashMap<&str, &serde_json::Value> =
+            full.iter().filter_map(|row| Some((row.get("id")?.as_str()?, row))).collect();
+        page.rows = page.rows.iter().map(|row| row.get("id").and_then(|id| id.as_str()).and_then(|id| by_id.get(id)).map_or_else(|| row.clone(), |full| (*full).clone())).collect();
+    }
+    // No format to read them: the reads as they are, punches and all.
+    if query.full && crate::format_host::of_event(&event).is_none() {
+        let reads = services.readouts.list(&event.slug).await?;
+        for row in &mut page.rows {
+            let id = row.get("id").and_then(|id| id.as_str()).map(str::to_owned);
+            if let Some(read) = id.and_then(|id| reads.iter().find(|read| read.id == id)) {
+                *row = row_of(read);
+            }
+        }
+    }
+    Ok(Json(page))
 }
 
 /// A page of the card reads, and whether each row should carry what only one read's detail
@@ -200,23 +220,7 @@ struct ReadoutQuery {
 
 /// Fields a grid never shows and a row of one read needs: the card's punches, and the legs the
 /// format worked out from them. Most of a row's size.
-const DETAIL_FIELDS: [&str; 2] = ["punches", "splits"];
-
-/// The rows without [`DETAIL_FIELDS`].
-fn slim(rows: &[serde_json::Value]) -> Vec<serde_json::Value> {
-    rows.iter()
-        .map(|row| match row {
-            serde_json::Value::Object(fields) => serde_json::Value::Object(
-                fields
-                    .iter()
-                    .filter(|(key, _)| !DETAIL_FIELDS.contains(&key.as_str()))
-                    .map(|(key, value)| (key.clone(), value.clone()))
-                    .collect(),
-            ),
-            other => other.clone(),
-        })
-        .collect()
-}
+pub(crate) const DETAIL_FIELDS: [&str; 2] = ["punches", "splits"];
 
 /// `POST /api/events/{eid}/readouts/recent` — the cards read most recently.
 async fn recent_readouts(
@@ -226,9 +230,10 @@ async fn recent_readouts(
     Json(query): Json<crate::plugin_http::RecentQuery>,
 ) -> ApiResult<Json<crate::grid_query::GridPage>> {
     let (event, _role) = authorize(&services, &eid, &claims).await?;
-    let rows = listed_rows(&services, &event).await?.to_vec();
+    // Shared with every other desk asking, and never copied: only the page's rows are.
+    let listed = readout_rows(&services, &event).await?;
     let columns = readout_columns(&event);
-    let rows = crate::grid_query::narrow(rows, &columns, query.q.as_deref(), &query.filters)?;
+    let rows = crate::grid_query::narrow_borrowed(listed.iter().map(|row| &**row), &columns, query.q.as_deref(), &query.filters)?;
     let newest = match crate::format_host::of_event(&event) {
         Some(format) => crate::snapshot::of(&services, &event, format).await?.newest_reads(&services, &event).await?,
         None => {
@@ -238,7 +243,7 @@ async fn recent_readouts(
             ))
         }
     };
-    Ok(Json(crate::grid_query::recent(
+    Ok(Json(crate::grid_query::recent_borrowed(
         rows,
         &columns,
         &newest,
@@ -266,7 +271,7 @@ async fn readout_values(
             column.label
         )));
     }
-    let rows = readout_rows(&services, &event).await?;
+    let rows: Vec<serde_json::Value> = readout_rows(&services, &event).await?.iter().map(|row| (**row).clone()).collect();
     Ok(Json(crate::plugin_http::ValuesResponse {
         values: crate::grid_query::distinct_values(
             &rows,
@@ -284,22 +289,13 @@ async fn readout_values(
 async fn readout_rows(
     services: &Services,
     event: &crate::event::Event,
-) -> ApiResult<Arc<Vec<serde_json::Value>>> {
+) -> ApiResult<crate::snapshot::Rows> {
     match crate::format_host::of_event(event) {
         Some(format) => Ok(crate::snapshot::of(services, event, format).await?.read_rows(event).await),
         // No format to read them: the reads as they are.
-        None => Ok(Arc::new(services.readouts.list(&event.slug).await?.iter().map(row_of).collect())),
-    }
-}
-
-/// [`readout_rows`] without [`DETAIL_FIELDS`], kept with the snapshot.
-async fn listed_rows(
-    services: &Services,
-    event: &crate::event::Event,
-) -> ApiResult<Arc<Vec<serde_json::Value>>> {
-    match crate::format_host::of_event(event) {
-        Some(format) => Ok(crate::snapshot::of(services, event, format).await?.listed_rows(event, slim).await),
-        None => Ok(Arc::new(slim(&readout_rows(services, event).await?))),
+        None => Ok(Arc::new(
+            services.readouts.list(&event.slug).await?.iter().map(|read| Arc::new(steel_formats::without(row_of(read), &DETAIL_FIELDS))).collect(),
+        )),
     }
 }
 

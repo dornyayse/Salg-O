@@ -6,10 +6,23 @@
 //! share a first control may both run — that is how a busy control is kept busy — provided
 //! their minutes never meet. Rows through different first controls never interact.
 //!
-//! The rows come from nothing: courses grouped by their first control, a group given as many
-//! rows as the interval has minutes (two rows on a two-minute interval take the even and the
-//! odd minutes), each course — all its classes, never split — dealt largest first onto the
-//! shortest row. Or they come
+//! **Each class on the interval its rules ask** (`rules::minimum_interval`, through the draw's
+//! own `shortest_interval`): one minute on a sprint and two elsewhere, and longer for the
+//! oldest classes with few starters — a row has one interval, so a course goes on a row of the
+//! longest its classes need, and courses needing different ones go on different rows. An
+//! interval typed in is the least any class gets; none typed, the rules' own are used, and the
+//! race's default where they say nothing.
+//!
+//! **Which rules.** The race's own, or the set the dialog names (`rules`). A race on its
+//! organiser's own rules has none to plan by, so the plan starts from the IOF's — the plain
+//! one-minute sprint and two minutes elsewhere — and says so (`rules`, `race_rules` in the
+//! answer); naming `club` plans by the default interval alone. A round that says no distance
+//! is planned as a middle one, and the answer says that too (`distance_assumed`).
+//!
+//! The rows come from nothing: courses grouped by their first control and by that interval,
+//! rows opened while the control still has minutes to give (a row every `k` minutes takes a
+//! `k`-th of them, so two on a two-minute interval take the even and the odd), each course —
+//! all its classes, never split — dealt longest first onto the row that ends soonest. Or they come
 //! back from the planner's own table with somebody's edits on them — an interval changed, a
 //! first start typed in — and are planned again around those.
 //!
@@ -169,11 +182,11 @@ pub fn plan_start_rows(request: &Request<'_>) -> Result<Value> {
             .ok_or_else(|| anyhow::anyhow!("that stage is not part of this event"))?,
     };
     let stage_id = field(stage, "id");
-    let interval = input
-        .get("interval_minutes")
-        .and_then(integer)
-        .unwrap_or_else(|| request.setting_i64("default_interval_minutes", 2))
-        .max(1);
+    // An interval typed in is the least any class gets; with none typed each class is on its
+    // rules' own, and the race's default where the rules say nothing.
+    let typed = input.get("interval_minutes").and_then(integer).filter(|n| *n > 0);
+    let default_interval = request.setting_i64("default_interval_minutes", 2).max(1);
+    let interval = typed.unwrap_or(default_interval);
     let first_start = input
         .get("first_start_minute")
         .and_then(integer)
@@ -201,6 +214,40 @@ pub fn plan_start_rows(request: &Request<'_>) -> Result<Value> {
     let mut runners: HashMap<String, i64> = HashMap::new();
     for competitor in request.data.get("competitors") {
         *runners.entry(super::splits::class_in(competitor, &stage_id)).or_default() += 1;
+    }
+    // Whose rules: the set asked for, else the race's — and the IOF's where the race has none.
+    // The race's own is read from what is stored: `setting` would hand back the set asked for.
+    let race_rules = request
+        .config
+        .get("rules")
+        .map(text)
+        .filter(|r| !r.trim().is_empty())
+        .unwrap_or_else(|| super::rules::CLUB.to_owned());
+    let rules = match input.get("rules").map(text).filter(|r| !r.trim().is_empty()) {
+        Some(named) => named,
+        // The edition of the round's own year; a round with no date is planned by the earlier.
+        None if race_rules == super::rules::CLUB => match field(stage, "date").as_str() < "2027" {
+            true => super::rules::IOF.to_owned(),
+            false => super::rules::IOF_2027.to_owned(),
+        },
+        None => race_rules.clone(),
+    };
+    let distance_assumed = rules != super::rules::CLUB
+        && matches!(super::stage::option_str(request, stage, "distance", "").as_str(), "" | "none");
+    // What its rules ask of each class, by who is entered: spare places are not starters.
+    let mut asked: HashMap<String, i64> = HashMap::new();
+    let mut need: HashMap<String, i64> = HashMap::new();
+    for category in categories {
+        let id = field(category, "id");
+        let entered = runners.get(&id).copied().unwrap_or(0).max(0) as usize;
+        let rule = super::start_list::shortest_interval_under(request, &stage_id, &id, entered, &rules, "middle");
+        if let Some(rule) = rule {
+            asked.insert(id.clone(), rule);
+        }
+        need.insert(id.clone(), match typed {
+            Some(typed) => typed.max(rule.unwrap_or(0)),
+            None => rule.unwrap_or(default_interval),
+        }.max(1));
     }
     let mut first: HashMap<String, String> = HashMap::new();
     for category in categories {
@@ -243,7 +290,7 @@ pub fn plan_start_rows(request: &Request<'_>) -> Result<Value> {
                 }
             })
             .collect(),
-        None => rebuild(&world, categories, interval, |c| course_of.get(c).map(|(i, _)| *i)),
+        None => rebuild(&world, categories, |c| need.get(c).copied().unwrap_or(interval), |c| course_of.get(c).map(|(i, _)| *i)),
     };
     rows.retain(|r| !r.classes.is_empty());
     world.best_packing(&mut rows, first_start);
@@ -280,6 +327,15 @@ pub fn plan_start_rows(request: &Request<'_>) -> Result<Value> {
                 "runners": world.total(row),
                 "last_start": world.last_start(row),
                 "clashes": clashes[n],
+                // The classes whose rules ask a longer interval than this row has (a mass
+                // start is no interval at all): `[{ class, minimum }]`.
+                "too_short": row
+                    .classes
+                    .iter()
+                    .filter_map(|c| asked.get(c).filter(|least| row.interval > 0 && **least > row.interval).map(|least| {
+                        json!({ "class": name_of.get(c).cloned().unwrap_or_default(), "minimum": least })
+                    }))
+                    .collect::<Vec<_>>(),
             })
         })
         .collect();
@@ -308,6 +364,9 @@ pub fn plan_start_rows(request: &Request<'_>) -> Result<Value> {
         .collect();
     Ok(json!({
         "stage_id": stage_id,
+        "rules": rules,
+        "race_rules": race_rules,
+        "distance_assumed": distance_assumed,
         "rows": planned,
         "remove": remove,
         "clashes": clashes.iter().sum::<usize>(),
@@ -340,13 +399,13 @@ fn by_course(
         .collect()
 }
 
-/// Rows from nothing: per first control, as many rows as the interval has minutes (no more
-/// than there are courses), each course's classes dealt together, largest first, onto the
-/// shortest.
+/// Rows from nothing, per first control: each course on the longest interval its classes need,
+/// the courses of one interval sharing its rows — opened while the control has minutes left to
+/// give — each dealt, longest first, onto the row that ends soonest.
 fn rebuild(
     world: &Field<'_>,
     categories: &[Value],
-    interval: i64,
+    need: impl Fn(&str) -> i64,
     course: impl Fn(&str) -> Option<usize>,
 ) -> Vec<Row> {
     // **A course is never split across rows**: its classes are dealt as one unit, so they
@@ -369,21 +428,53 @@ fn rebuild(
         }
     }
     let size = |unit: &Vec<String>| unit.iter().map(|c| world.runners(c)).sum::<i64>();
+    // One row has one interval: the longest any class of the course is owed.
+    let interval_of = |unit: &Vec<String>| unit.iter().map(|c| need(c)).max().unwrap_or(1).max(1);
     let mut rows = Vec::new();
-    for (_, mut units) in groups {
-        units.sort_by_key(|u| (-size(u), u[0].clone()));
-        let lanes = (interval as usize).min(units.len()).max(1);
-        let mut lane_rows: Vec<(i64, Vec<String>)> = vec![(0, Vec::new()); lanes];
+    for (_, units) in groups {
+        let mut by_interval: Vec<(i64, Vec<Vec<String>>)> = Vec::new();
         for unit in units {
-            let shortest = lane_rows.iter_mut().min_by_key(|(n, _)| *n).expect("one lane at least");
-            shortest.0 += size(&unit);
-            shortest.1.extend(unit);
+            let k = interval_of(&unit);
+            match by_interval.iter_mut().find(|(i, _)| *i == k) {
+                Some((_, held)) => held.push(unit),
+                None => by_interval.push((k, vec![unit])),
+            }
         }
-        rows.extend(lane_rows.into_iter().filter(|(_, c)| !c.is_empty()).map(|(_, mut classes)| {
-            // A course's classes side by side, so the row reads course by course.
-            classes.sort_by_key(|c| (course(c).unwrap_or(usize::MAX), -world.runners(c), c.clone()));
-            Row { interval, classes, offset: 0, pinned: false }
-        }));
+        by_interval.sort_by_key(|(k, _)| *k);
+        // **How many rows each interval gets.** A control takes one runner a minute, and a row
+        // every `k` minutes uses a `k`-th of that: one row for each interval to begin with,
+        // then one more wherever the wait is longest, for as long as the minutes last and
+        // there is a course to put on it. Past that the rows would only queue behind each other.
+        let mut lanes: Vec<usize> = by_interval.iter().map(|_| 1).collect();
+        let minutes = |lanes: &[usize]| lanes.iter().zip(&by_interval).map(|(n, (k, _))| *n as f64 / *k as f64).sum::<f64>();
+        let wait = |at: usize, lanes: &[usize]| {
+            let (k, units) = &by_interval[at];
+            units.iter().map(|u| size(u)).sum::<i64>() as f64 * *k as f64 / lanes[at] as f64
+        };
+        loop {
+            let next = (0..by_interval.len())
+                .filter(|&at| lanes[at] < by_interval[at].1.len())
+                .filter(|&at| minutes(&lanes) + 1.0 / by_interval[at].0 as f64 <= 1.0 + 1e-9)
+                .max_by(|&a, &b| wait(a, &lanes).total_cmp(&wait(b, &lanes)));
+            match next {
+                Some(at) => lanes[at] += 1,
+                None => break,
+            }
+        }
+        for ((k, mut units), lanes) in by_interval.into_iter().zip(lanes) {
+            units.sort_by_key(|u| (-size(u), u[0].clone()));
+            let mut lane_rows: Vec<(i64, Vec<String>)> = vec![(0, Vec::new()); lanes];
+            for unit in units {
+                let shortest = lane_rows.iter_mut().min_by_key(|(n, _)| *n).expect("one lane at least");
+                shortest.0 += size(&unit);
+                shortest.1.extend(unit);
+            }
+            rows.extend(lane_rows.into_iter().filter(|(_, c)| !c.is_empty()).map(|(_, mut classes)| {
+                // A course's classes side by side, so the row reads course by course.
+                classes.sort_by_key(|c| (course(c).unwrap_or(usize::MAX), -world.runners(c), c.clone()));
+                Row { interval: k, classes, offset: 0, pinned: false }
+            }));
+        }
     }
     rows
 }
@@ -458,6 +549,110 @@ mod tests {
             })
             .collect();
         json!(rows)
+    }
+
+    /// A ranked race's plan, on a stage of the distance given, with classes named as given.
+    fn ranked(distance: &str, classes: &[(&str, i64, &str)], input: Value) -> Value {
+        let mut data = event(&classes.iter().map(|(_, n, first)| (*n, *first)).collect::<Vec<_>>());
+        data.insert("stages", vec![json!({ "id": "s1", "name": "Day 1", "day": 1, "distance": distance })]);
+        data.insert(
+            "categories",
+            classes.iter().enumerate().map(|(i, (name, ..))| json!({ "id": format!("c{i}"), "name": name })).collect(),
+        );
+        let event = EventRef { id: "e".into(), name: "E".into(), slug: "e".into(), schema: None };
+        let mut config = serde_json::Map::new();
+        config.insert("rules".into(), json!(crate::multiday::rules::MTFSZ_RANKED));
+        plan_start_rows(&Request { event: &event, config: &config, input: &input, data: &data, readouts: &[] }).unwrap()
+    }
+
+    /// The interval of the row a class is on.
+    fn interval_of(plan: &Value, class: &str) -> i64 {
+        plan["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["classes"].as_array().unwrap().iter().any(|c| c == class))
+            .unwrap_or_else(|| panic!("{class} is on no row: {plan}"))["doc"]["interval_minutes"]
+            .as_i64()
+            .unwrap()
+    }
+
+    /// **Each class on the interval its rules ask** (MTFSZ 8.1 d): two minutes on a long race
+    /// and one on a sprint; the oldest classes with few starters on four and six (three and
+    /// four on a sprint) — on a row of their own, since a row has one interval.
+    #[test]
+    fn with_no_interval_typed_each_class_is_on_its_rules_own() {
+        let field = [("F21", 30, "31"), ("F70", 4, "31"), ("N70", 8, "32"), ("F75", 20, "33")];
+        let long = ranked("long", &field, json!({}));
+        assert_eq!(interval_of(&long, "F21"), 2);
+        assert_eq!(interval_of(&long, "F70"), 6, "five or fewer of the oldest: six minutes");
+        assert_eq!(interval_of(&long, "N70"), 4, "six to ten: four");
+        assert_eq!(interval_of(&long, "F75"), 2, "a full class of them is on the ordinary interval");
+        assert_eq!(long["clashes"], json!(0));
+        assert!(long["rows"].as_array().unwrap().iter().all(|r| r["too_short"].as_array().unwrap().is_empty()));
+
+        let sprint = ranked("sprint", &field, json!({}));
+        assert_eq!(interval_of(&sprint, "F21"), 1, "a sprint goes a minute apart");
+        assert_eq!(interval_of(&sprint, "F70"), 4);
+        assert_eq!(interval_of(&sprint, "N70"), 3);
+
+        // An interval typed in is the least anybody gets, and the oldest still get theirs.
+        let typed = ranked("long", &field, json!({ "interval_minutes": 3 }));
+        assert_eq!(interval_of(&typed, "F21"), 3);
+        assert_eq!(interval_of(&typed, "F70"), 6);
+        assert_eq!(interval_of(&typed, "N70"), 4);
+    }
+
+    /// **A race with no rule set is planned by the IOF's**, and the dialog may name another or
+    /// none; a round that says no distance is planned as a middle one.
+    #[test]
+    fn a_race_on_its_own_rules_is_planned_by_the_iofs_unless_told() {
+        let mut data = event(&[(30, "31"), (4, "32")]);
+        data.insert("categories", vec![json!({ "id": "c0", "name": "F21" }), json!({ "id": "c1", "name": "F70" })]);
+        let unsaid = plan(&data, json!({}));
+        assert_eq!((&unsaid["rules"], &unsaid["race_rules"], &unsaid["distance_assumed"]), (&json!("iof_2026"), &json!("club"), &json!(true)));
+        assert_eq!((interval_of(&unsaid, "F21"), interval_of(&unsaid, "F70")), (2, 2));
+
+        data.insert("stages", vec![json!({ "id": "s1", "name": "Day 1", "day": 1, "distance": "sprint" })]);
+        let sprint = plan(&data, json!({}));
+        assert_eq!((interval_of(&sprint, "F21"), &sprint["distance_assumed"]), (1, &json!(false)), "the IOF's sprint minute");
+
+        let ranked = plan(&data, json!({ "rules": "mtfsz_ranked_2026" }));
+        assert_eq!((interval_of(&ranked, "F21"), interval_of(&ranked, "F70")), (1, 4), "the set the dialog named");
+        assert_eq!(ranked["race_rules"], json!("club"), "and the race's own is still said");
+
+        data.insert("stages", vec![json!({ "id": "s1", "name": "Day 1", "day": 1, "date": "2027-05-01" })]);
+        assert_eq!(plan(&data, json!({}))["rules"], json!("iof_2027"), "the edition of the round's year");
+
+        let none = plan(&data, json!({ "rules": "club" }));
+        assert_eq!((interval_of(&none, "F21"), &none["rules"]), (2, &json!("club")), "no rules: the race's default interval");
+    }
+
+    /// A row edited onto a shorter interval than a class of its is owed says which, and by
+    /// how much: the table is the organiser's to change, and the rule is theirs to know.
+    #[test]
+    fn a_row_shorter_than_a_class_is_owed_says_so() {
+        let field = [("F21", 10, "31"), ("F70", 4, "32")];
+        let first = ranked("long", &field, json!({}));
+        let rows = first["rows"].as_array().unwrap();
+        let old = rows.iter().position(|r| r["classes"][0] == "F70").unwrap();
+        let again = ranked("long", &field, json!({ "rows": edited(&first, old, json!({ "interval_minutes": 2 })) }));
+        let row = again["rows"].as_array().unwrap().iter().find(|r| r["classes"][0] == "F70").unwrap();
+        assert_eq!(row["too_short"], json!([{ "class": "F70", "minimum": 6 }]));
+    }
+
+    /// **Rows are opened while the control has minutes to give**: three courses through one
+    /// control on a two-minute interval are two rows, the even minutes and the odd — a third
+    /// would only wait behind them — and the two end about together.
+    #[test]
+    fn a_control_gets_as_many_rows_as_it_has_minutes_for() {
+        let data = event(&[(20, "31"), (12, "31"), (9, "31")]);
+        let planned = plan(&data, json!({ "interval_minutes": 2 }));
+        let rows = planned["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{planned}");
+        let sizes: Vec<i64> = rows.iter().map(|r| r["runners"].as_i64().unwrap()).collect();
+        assert!((sizes[0] - sizes[1]).abs() <= 1, "the largest alone, the other two together: {sizes:?}");
+        assert_eq!(planned["clashes"], json!(0));
     }
 
     #[test]
@@ -553,7 +748,7 @@ mod tests {
                 json!({ "id": "b", "stage_id": "s1", "number": 1, "category_ids": ["c1", "c2"], "controls": ["31"] }),
             ],
         );
-        let p = plan(&data, json!({ "interval_minutes": 1 }));
+        let p = plan(&data, json!({ "interval_minutes": 1, "rules": "club" }));
         assert_eq!(
             p["rows"][0]["courses"],
             json!([

@@ -14,7 +14,25 @@ const DevtoolsPanels = lazy(() => import("@/components/DevtoolsPanels"));
  * of the libraries' floating logos: the left half opens the Router's, the right half the Query's. Offered in a development build and to the
  * deployment's administrators — nobody else is shown it, and the panels are a chunk of their
  * own, fetched on the first press.
+ *
+ * **Hidden until asked for**, on this device: `?devtools=1` in any address turns it on and
+ * `?devtools=0` off again (`steel.devtools` in local storage). It sat over the foot of every
+ * list, on the screens it was least wanted on.
  */
+const WANTED_KEY = "steel.devtools";
+
+/** Whether this device asked for the button; the address may say so, and is remembered. */
+function wanted(): boolean {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("devtools");
+    if (asked === "1") window.localStorage.setItem(WANTED_KEY, "1");
+    if (asked === "0") window.localStorage.removeItem(WANTED_KEY);
+    return window.localStorage.getItem(WANTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function DevtoolsButton() {
   const intl = useIntl();
   const { user } = useAuthUser();
@@ -22,6 +40,8 @@ export function DevtoolsButton() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DevtoolsTab>("router");
   const [loaded, setLoaded] = useState(false);
+  const [shown] = useState(wanted);
+  if (!shown) return null;
   if (!import.meta.env.DEV && !(me.data?.super_admin && can.administerTheDeployment())) return null;
   return (
     <>

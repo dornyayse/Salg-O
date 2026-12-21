@@ -35,6 +35,7 @@ export function FormatMount({
   stage: stageId = null,
   stagesInRail = false,
   isPublic = false,
+  organises,
   openStage,
 }: {
   event: EventSummary;
@@ -52,6 +53,8 @@ export function FormatMount({
   stagesInRail?: boolean;
   /** Whether this is the event's public page rather than the screens it is run from. */
   isPublic?: boolean;
+  /** See `FormatHost.organises`; where not said, by the role the event carries. */
+  organises?: boolean;
   /**
    * How to move between stages, when the page mounting this has its own way.
    *
@@ -202,6 +205,7 @@ export function FormatMount({
       openStage: openStageHere,
       stagesInRail,
       isPublic,
+      organises: organises ?? canRecord(event.role),
       features,
     }),
     [
@@ -212,6 +216,7 @@ export function FormatMount({
       event.role,
       event.demo,
       api,
+      organises,
       readOnly,
       t,
       stageId,

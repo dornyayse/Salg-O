@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
 
 /**
- * "Continue with Google" button.
+ * "Continue with Google", as Google's branding guidelines draw it: the light theme (white,
+ * a 1 px `#747775` outline, `#1F1F1F` text) and, in the app's dark theme, the neutral one
+ * (`#F2F2F2`, no outline, `#1F1F1F`) — beside Apple's white button there, which a dark Google
+ * button made into a mismatched pair; 40 px high, 4 px corners, Roboto Medium 14/20 where the
+ * device has it, the four-colour "G" at 20 px whatever the theme. Paired with `AppleButton`,
+ * which follows Apple's in the same two themes.
  *
  * The mark is an inline SVG rather than a hosted image so it still renders offline —
  * steel_app embeds this frontend and runs without a network.
@@ -18,22 +22,21 @@ export function GoogleButton({
   children: ReactNode;
 }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      className="w-full"
       onClick={onClick}
       disabled={disabled}
+      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-[4px] border border-[#747775] bg-white px-3 font-[Roboto,Arial,sans-serif] text-sm leading-5 font-medium text-[#1F1F1F] transition-colors hover:bg-[#F7F8F8] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-60 dark:border-transparent dark:bg-[#F2F2F2] dark:text-[#1F1F1F] dark:hover:bg-[#E8E8E8]"
     >
       <GoogleMark />
-      {children}
-    </Button>
+      <span>{children}</span>
+    </button>
   );
 }
 
 function GoogleMark() {
   return (
-    <svg viewBox="0 0 18 18" aria-hidden="true" className="size-4">
+    <svg viewBox="0 0 18 18" aria-hidden="true" className="size-5 shrink-0">
       <path
         fill="#4285F4"
         d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"

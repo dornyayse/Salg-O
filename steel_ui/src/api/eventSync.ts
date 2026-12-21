@@ -320,7 +320,11 @@ export function mirroredDoc(
  * `local` is true for a change only this page has made so far (`addReadsHere`): what reads from
  * the copy may follow it, what asks the server should wait for the sync that brings it there.
  */
-type ChangeListener = (moved: string[], local: boolean) => void;
+/**
+ * `local`: only this page has made the change so far. `first`: this is the copy arriving, not
+ * the race moving — what was asked of the server a moment ago beside it is as new as it is.
+ */
+type ChangeListener = (moved: string[], local: boolean, first: boolean) => void;
 const changeListeners = new Map<string, Set<ChangeListener>>();
 
 /**
@@ -439,6 +443,7 @@ async function once(mirror: Mirror) {
   }
 
   const moved = Object.keys(data.collections);
+  const first = Object.keys(mirror.cursors).length === 0;
   for (const [name, change] of Object.entries(data.collections)) {
     const held = change.full
       ? new Map<string, Record<string, unknown>>()
@@ -457,7 +462,7 @@ async function once(mirror: Mirror) {
     mirror.cursors[name] = change.cursor;
     publish(mirror, name);
   }
-  if (moved.length > 0) changed(mirror, moved);
+  if (moved.length > 0) changed(mirror, moved, false, first);
 }
 
 /** One collection of the copy, out to the worker and to the query entries that show it. */
@@ -522,13 +527,13 @@ function publish(mirror: Mirror, name: string) {
 }
 
 /** Tells whoever follows the event's data that `moved` moved. */
-function changed(mirror: Mirror, moved: string[], local = false) {
+function changed(mirror: Mirror, moved: string[], local = false, first = false) {
   const called = new Set<ChangeListener>();
   for (const handle of mirror.handles)
     for (const listener of changeListeners.get(handle) ?? [])
       if (!called.has(listener)) {
         called.add(listener);
-        listener(moved, local);
+        listener(moved, local, first);
       }
 }
 

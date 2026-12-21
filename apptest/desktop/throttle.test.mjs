@@ -1,5 +1,5 @@
 // The debug network throttle (`steel_event/src/throttle.rs`, `steel_ui/src/lib/throttle.ts`):
-// chosen on the Local network page, held by the machine, shown on every page while it is on, and
+// chosen on the settings page (once "Local network"), held by the machine, shown on every page while it is on, and
 // applied to the window's own requests to the cloud. docs/TESTING_THE_APP.md, "Slowing the uplink
 // down". The machine's own connections are tested in steel_event (`throttle::tests`,
 // `three_machines` with `STEEL_THROTTLE`).
@@ -29,14 +29,18 @@ const timedCloudFetch = () =>
     return performance.now() - started;
   }, CLOUD);
 
-test("Slow 4G is chosen on the Local network page and held by the machine", async () => {
-  await app.browser.url(`${ORIGIN}/local-network`);
+test("Slow 4G is chosen on the settings page and held by the machine", async () => {
+  await app.browser.url(`${ORIGIN}/settings`);
   const card = await app.browser.$("//*[contains(text(), 'Internet lassítása') or contains(text(), 'Slow the internet down')]/ancestor::*[@data-slot='card'][1]");
   await card.waitForDisplayed({ timeout: 20_000 });
   assert.equal((await state()).throttle.latency_ms, 0);
+  // The settings page is longer than the window now, and a list opened from a box at the
+  // window's edge opens partly outside it: the card to the middle first.
+  await card.scrollIntoView({ block: "center" });
   await (await card.$("button[role='combobox']")).click();
   const option = await app.browser.$("//*[@role='option'][.//text()[contains(., 'Lassú 4G') or contains(., 'Slow 4G')]]");
   await option.waitForDisplayed({ timeout: 5_000 });
+  await option.scrollIntoView({ block: "nearest" });
   await option.click();
   await app.browser.waitUntil(async () => (await state()).throttle.latency_ms === 563, {
     timeout: 5_000,
@@ -77,7 +81,7 @@ test("a drop-out started by hand holds the window's cloud requests until it pass
         throttle: { include_local: true },
       }),
   );
-  await app.browser.url(`${ORIGIN}/local-network`);
+  await app.browser.url(`${ORIGIN}/settings`);
   const seconds = await app.browser.$("input[type='number'][max='600']");
   await seconds.waitForDisplayed({ timeout: 20_000 });
   await seconds.setValue("3");

@@ -59,7 +59,12 @@ pub const DEFAULT_SESSION_HOURS: u32 = 12;
 pub const MIN_PASSPHRASE: usize = 8;
 
 /// Failures in a row before sign-in on this event pauses.
-const LOCKOUT_AFTER: u32 = 10;
+///
+/// Thirty: the device that keeps guessing is put out long before, by itself
+/// (`rate_limit::VENUE_PASSPHRASE`, ten wrong). This pause is everybody's, so it is kept for
+/// guesses coming from many devices at once — at ten, one phone could shut every helper out
+/// of the race for as long as it kept trying.
+const LOCKOUT_AFTER: u32 = 30;
 
 /// How long that pause lasts.
 const LOCKOUT_SECONDS: i64 = 60;

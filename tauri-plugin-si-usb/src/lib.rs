@@ -49,7 +49,7 @@ pub enum Error {
     ///
     /// Kept apart from every other failure because it is the one that is not a fault: the
     /// answer is to ask again, and the screen should say so rather than showing an error.
-    #[error("permission to use the station was refused")]
+    #[error("permission to use the device was refused")]
     Refused,
     #[error("{0}")]
     Platform(String),
@@ -105,6 +105,38 @@ struct Descriptor {
 struct Listing {
     stations: Vec<UsbStation>,
 }
+
+/// A slip printer on the phone's cable, as the platform lists it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UsbPrinter {
+    /// `usb:{vendor}:{product}` — the handle for [`SiUsb::print`], the same after a replug.
+    pub address: String,
+    /// What the device calls itself.
+    pub name: String,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct PrinterListing {
+    printers: Vec<UsbPrinter>,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+struct PrintPayload<'a> {
+    address: &'a str,
+    data: String,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct Sent {
+    #[serde(default)]
+    paper: Option<String>,
+}
+
+/// The prefix of a USB printer's address.
+pub const USB_PRINTER_PREFIX: &str = "usb:";
 
 /// The handle the application keeps, and asks for a station through.
 pub struct SiUsb<R: Runtime> {
@@ -193,6 +225,41 @@ impl<R: Runtime> SiUsb<R> {
     /// descriptor is this process's handle, and the `UsbDeviceConnection` is the platform's
     /// claim on the device. Leaving the second behind means the next application to want
     /// the station — or this one after a reconnect — finds it busy.
+    /// Slip printers plugged into the phone: devices of the USB printer class. None anywhere
+    /// else, where a printer on a cable is the system's to offer.
+    pub fn printers(&self) -> Result<Vec<UsbPrinter>> {
+        #[cfg(target_os = "android")]
+        {
+            let listing: PrinterListing =
+                self.handle.run_mobile_plugin("listPrinters", ()).map_err(|e| Error::Platform(e.to_string()))?;
+            Ok(listing.printers)
+        }
+        #[cfg(not(target_os = "android"))]
+        Ok(Vec::new())
+    }
+
+    /// Sends ESC/POS bytes to one of them, asking the user for the device the first time.
+    /// Answers the paper's state, which such a printer does not report: `unknown`.
+    pub fn print(&self, address: &str, bytes: &[u8]) -> Result<String> {
+        #[cfg(target_os = "android")]
+        {
+            use base64::Engine as _;
+            let payload = PrintPayload { address, data: base64::engine::general_purpose::STANDARD.encode(bytes) };
+            self.handle
+                .run_mobile_plugin::<Sent>("printUsb", payload)
+                .map(|sent| sent.paper.unwrap_or_else(|| "unknown".into()))
+                .map_err(|e| match e.to_string().contains("permission was refused") {
+                    true => Error::Refused,
+                    false => Error::Platform(e.to_string()),
+                })
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = (address, bytes);
+            Err(Error::NotThisPlatform)
+        }
+    }
+
     pub fn release(&self, name: &str) -> Result<()> {
         #[cfg(target_os = "android")]
         {

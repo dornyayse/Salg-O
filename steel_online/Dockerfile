@@ -63,5 +63,8 @@ EXPOSE 8080
 
 # Overridable via STEEL_ONLINE_ADDR; 0.0.0.0 so the port publishes outside the container.
 ENV STEEL_ONLINE_ADDR=0.0.0.0:8080
+# The allocator (jemalloc, `steel_online/Cargo.toml`): what is freed is handed back within a
+# second, by a thread of its own, and two arenas are enough for a server on a core or less.
+ENV _RJEM_MALLOC_CONF=background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2
 
 CMD ["steel_online"]

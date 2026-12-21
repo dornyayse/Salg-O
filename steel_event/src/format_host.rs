@@ -11,6 +11,8 @@
 //! documents moving an inch. That is the whole migration: `{slug}:plugin:{pid}:{collection}`
 //! keeps meaning what it meant.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value};
 use steel_formats::{EventRef, Format, Request};
 
@@ -101,12 +103,19 @@ pub fn annotate_readouts_with(
     event: &Event,
     snapshot: &crate::snapshot::Snapshot,
     previous: Option<(&crate::snapshot::Snapshot, &steel_formats::reuse::Memo)>,
-    rows: &mut [Value],
-) -> Option<steel_formats::reuse::Memo> {
-    let format = of_event(event)?;
-    if format.readout_columns().is_empty() || rows.is_empty() {
-        return None;
+) -> (Vec<Arc<Value>>, Option<steel_formats::reuse::Memo>) {
+    let typed = &snapshot.readouts.typed;
+    let plain = || {
+        typed
+            .iter()
+            .map(|read| Arc::new(steel_formats::without(crate::readout_http::row_of(read), &crate::readout_http::DETAIL_FIELDS)))
+            .collect::<Vec<_>>()
+    };
+    let Some(format) = of_event(event) else { return (plain(), None) };
+    if format.readout_columns().is_empty() || typed.is_empty() {
+        return (plain(), None);
     }
+    let ids: Vec<String> = typed.iter().map(|read| read.id.clone()).collect();
     let event_ref = event_ref(event);
     let config = schema_config(event, format.id());
     let input = Value::Null;
@@ -129,14 +138,74 @@ pub fn annotate_readouts_with(
     let function = if earlier.is_some() { "annotate_readouts_reusing" } else { "annotate_readouts" };
     let mut timer = crate::metrics::CallTimer::start(format.id(), function, snapshot.documents(format))
         .for_event(&event.id);
-    match format.annotate_readouts_reusing(&request, rows, earlier.as_ref().map(|(r, m)| (r, *m))) {
-        Ok(kept) => kept,
+    let made = format.annotate_readouts_shared(
+        &request,
+        &ids,
+        // Packed, as the format's own reads are: the punches are read to place a run in its
+        // round and are not on the row that is kept.
+        &|at| steel_formats::helpers::pack(crate::readout_http::row_of(&typed[at])),
+        earlier.as_ref().map(|(r, m)| (r, *m)),
+        &["punches", "splits", steel_formats::helpers::PACKED],
+    );
+    match made {
+        Ok(made) => made,
         Err(e) => {
             timer.failed();
             tracing::warn!(event = %event.id, "the format could not read the cards: {e:#}");
-            None
+            (plain(), None)
         }
     }
+}
+
+/// Rows with everything on them for a few reads — the ones somebody opens — made from the
+/// reads themselves and what the snapshot kept of its classes. `settled` is each read's row
+/// as the snapshot lists it, which says the round it was put in.
+pub fn annotate_readouts_in_full(
+    event: &Event,
+    snapshot: &crate::snapshot::Snapshot,
+    kept: Option<&steel_formats::reuse::Memo>,
+    settled: &[&Value],
+) -> Vec<Value> {
+    let typed = &snapshot.readouts.typed;
+    let mut rows: Vec<Value> = settled
+        .iter()
+        .filter_map(|listed| {
+            let id = listed.get("id").and_then(Value::as_str)?;
+            let read = typed.iter().find(|read| read.id == id)?;
+            let mut row = crate::readout_http::row_of(read);
+            if let (Some(stage), Some(object)) = (listed.get("stage_id").filter(|s| !s.is_null()), row.as_object_mut()) {
+                object.insert("stage_id".to_owned(), stage.clone());
+            }
+            Some(row)
+        })
+        .collect();
+    let Some(format) = of_event(event) else { return rows };
+    if format.readout_columns().is_empty() || rows.is_empty() {
+        return rows;
+    }
+    let event_ref = event_ref(event);
+    let config = schema_config(event, format.id());
+    let input = Value::Null;
+    let request = Request { event: &event_ref, config: &config, input: &input, data: &snapshot.data, readouts: &snapshot.readouts.values };
+    if let Err(e) = format.annotate_readouts_in_full(&request, &mut rows, kept) {
+        tracing::warn!(event = %event.id, "the format could not read the cards in full: {e:#}");
+    }
+    rows
+}
+
+/// Whether nothing the event's results read moved from `was` to `now` — the format's own
+/// answer ([`Format::results_unmoved`]), asked only where the card reads are the very same.
+pub fn results_unmoved(event: &Event, was: &crate::snapshot::Snapshot, now: &crate::snapshot::Snapshot) -> bool {
+    let Some(format) = of_event(event) else { return false };
+    if !Arc::ptr_eq(&was.readouts, &now.readouts) {
+        return false;
+    }
+    let event_ref = event_ref(event);
+    let config = schema_config(event, format.id());
+    let input = Value::Null;
+    let previous = Request { event: &event_ref, config: &config, input: &input, data: &was.data, readouts: &was.readouts.values };
+    let current = Request { event: &event_ref, config: &config, input: &input, data: &now.data, readouts: &now.readouts.values };
+    format.results_unmoved(&previous, &current)
 }
 
 /// Lets the format fill in a collection's computed columns, on the rows a grid reads.
@@ -211,6 +280,12 @@ pub async fn invoke(
     #[cfg(not(feature = "auth"))]
     let snapshot = crate::snapshot::of(services, event, format).await?;
     let input = with_register_clubs(services, format, event, function, input).await;
+    // **A board is worked out whole and handed out by class** (`steel_formats::board`): the
+    // question the format is asked leaves out which class, so one answer serves them all.
+    let spec = format.functions().iter().find(|f| f.name == function);
+    let by_class = spec.is_some_and(|f| f.by_class);
+    let asked = input;
+    let input = if by_class { steel_formats::board::whole_input(&asked) } else { asked.clone() };
     let event_ref = event_ref(event);
     let config = schema_config(event, format.id());
     let request = Request {
@@ -220,15 +295,29 @@ pub async fn invoke(
         data: &snapshot.data,
         readouts: &snapshot.readouts.values,
     };
+    // **A board is made from the results the read log keeps**, class by class, one brought
+    // up to date per card — not from every class worked out again. So the read log is made
+    // first (itself only what moved), and what it kept goes with the question.
+    let known = if by_class {
+        snapshot.read_rows(event).await;
+        snapshot.kept()
+    } else {
+        None
+    };
     let run = || {
         // Timed only when it runs: a cached answer is not a call into the format.
         let mut timer = crate::metrics::CallTimer::start(format.id(), function, snapshot.documents(format))
             .for_event(&event.id);
         let answer = format
-            .compute(function, &request)
+            .compute_knowing(function, &request, known)
             .map_err(|e| ApiError::BadRequest(format!("{e:#}")));
         if answer.is_err() {
             timer.failed();
+        }
+        // Checked where tests run: an answer is for a page, and a page knows punches one way.
+        #[cfg(debug_assertions)]
+        if let Ok(answer) = &answer {
+            assert!(!says_packed(answer), "{function} answered with a read's punches still packed");
         }
         answer
     };
@@ -237,7 +326,18 @@ pub async fn invoke(
             && !f.volatile
             && matches!(f.capability, steel_formats::Capability::Read | steel_formats::Capability::Public)
     });
-    if readable { snapshot.answer(function, &input, run) } else { run() }
+    if !readable {
+        return run();
+    }
+    if !by_class {
+        return snapshot.answer(function, &input, run).await;
+    }
+    let whole = snapshot.answer_shared(function, &input, run).await?;
+    if asked == input {
+        return Ok(steel_formats::board::narrow(&asked, &whole));
+    }
+    // Kept under the question as it was asked, so a class is cut out once per change.
+    snapshot.answer(&format!("{function}@class"), &asked, || Ok(steel_formats::board::narrow(&asked, &whole))).await
 }
 
 /// What saving `proposed` as the event's settings would do to what it holds
@@ -481,5 +581,16 @@ mod tests {
             super::data_namespace("spring-cup-1234abcd", "multiday", "competitors"),
             "spring-cup-1234abcd:plugin:multiday:competitors"
         );
+    }
+}
+
+/// Whether `value` carries a read's punches packed (`steel_formats::helpers::PACKED`) anywhere
+/// in it — the server's own form, which no answer may hold.
+#[cfg(debug_assertions)]
+fn says_packed(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.contains_key(steel_formats::helpers::PACKED) || fields.values().any(says_packed),
+        Value::Array(items) => items.iter().any(says_packed),
+        _ => false,
     }
 }

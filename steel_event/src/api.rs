@@ -563,6 +563,11 @@ pub struct ListEventsParams {
     /// `false` leaves practice events out; absent or `true` keeps them, as before.
     #[serde(default)]
     pub demo: Option<bool>,
+    /// Only the races the caller has a part in: a role of their own, a role through an
+    /// organisation they are in, or a race one of their organisations organises. What "my
+    /// races" is, where the list is otherwise everything they may see — every public race.
+    #[serde(default)]
+    pub involved: Option<bool>,
 }
 
 impl ListEventsParams {
@@ -600,6 +605,7 @@ impl ListEventsParams {
             || self.limit.is_some()
             || self.all.is_some()
             || self.demo.is_some()
+            || self.involved.is_some()
     }
 
     /// Turns the wire shape into the query the index answers, with `favourites` supplied
@@ -1741,6 +1747,10 @@ pub struct VersionInfo {
     /// means none, which is what every older server says by saying nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request_encodings: Vec<String>,
+    /// The oldest client this server still answers (`crate::compat`). Absent from a server
+    /// older than the rule, which refuses nobody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oldest_supported: Option<String>,
 }
 
 impl VersionInfo {
@@ -1766,6 +1776,7 @@ impl VersionInfo {
             } else {
                 Vec::new()
             },
+            oldest_supported: Some(crate::compat::oldest_supported(&current_version()).to_string()),
         }
     }
 }
@@ -1807,6 +1818,7 @@ mod tests {
             cloud: None,
             cloud_kind: None,
             request_encodings: Vec::new(),
+            oldest_supported: None,
         })
         .unwrap();
         assert_eq!(json, r#"{"version":"1.2.3"}"#);
@@ -1823,6 +1835,7 @@ mod tests {
             cloud: None,
             cloud_kind: None,
             request_encodings: Vec::new(),
+            oldest_supported: None,
         })
         .unwrap();
         assert!(!hand.contains("build"));
@@ -1833,6 +1846,7 @@ mod tests {
             cloud: None,
             cloud_kind: None,
             request_encodings: Vec::new(),
+            oldest_supported: None,
         })
         .unwrap();
         assert_eq!(

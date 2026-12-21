@@ -236,6 +236,7 @@ async fn put_event_logo(
     body: Bytes,
 ) -> ApiResult<Json<PictureVersion>> {
     let event = managed_event(&services, &id, &claims).await?;
+    crate::rate_limit::UPLOADS.spend(&claims.sub)?;
     Ok(Json(store(&services, &event_key(&event.id), &content_type(&headers), &body).await?))
 }
 
@@ -267,6 +268,7 @@ async fn put_mine(
     if claims.key.is_some() {
         return Err(ApiError::Forbidden);
     }
+    crate::rate_limit::UPLOADS.spend(&claims.sub)?;
     Ok(Json(store(&services, &user_key(&claims.sub), &content_type(&headers), &body).await?))
 }
 
@@ -296,6 +298,7 @@ async fn put_logo(
     body: Bytes,
 ) -> ApiResult<Json<PictureVersion>> {
     let org = editable_org(&services, &claims, &id).await?;
+    crate::rate_limit::UPLOADS.spend(&claims.sub)?;
     let version = store(&services, &org_key(&org.id), &content_type(&headers), &body).await?;
     crate::org_activity::record_admin(&services, &org.id, &claims, "logo_changed", serde_json::Value::Null).await;
     Ok(Json(version))

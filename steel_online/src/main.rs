@@ -2,11 +2,16 @@
 //! same router steel_app serves), so both report the identical workspace version. It
 //! also advertises itself over mDNS and lists discovered peers at `/api/peers`.
 
+mod profiling;
 mod frontend;
 mod preview;
 mod seo;
 mod seo_results;
 mod live_relay;
+
+/// See `Cargo.toml`: what the server frees goes back to the machine.
+#[global_allocator]
+static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 use anyhow::Context;
 use std::net::SocketAddr;
@@ -99,6 +104,8 @@ async fn main() -> anyhow::Result<()> {
 
     // Nothing unless STEEL_METRICS_FILE names one — see `steel_event::metrics`.
     steel_event::metrics::spawn_file_writer();
+    // Nothing unless STEEL_PROFILE_ADDR names a loopback address — see `profiling`.
+    profiling::spawn();
 
     let addr = bind_addr();
     let version = current_version().to_string();
@@ -286,6 +293,9 @@ async fn main() -> anyhow::Result<()> {
                     // And unmakes one, when its owner asks: the same key, the same place.
                     let app =
                         steel_event::attach_account_deletion(app, services.clone(), accounts);
+                    // A sign-in on this deployment's own page, carried to an app as a session
+                    // (`handoff_token`): Apple's, whose ID token cannot be replayed.
+                    let app = steel_event::attach_handoff_token(app, tokens.clone());
                     steel_event::attach_pairing(app, steel_event::Pairings::new(
                         services.events.core_handle(),
                         tokens,
@@ -320,6 +330,19 @@ async fn main() -> anyhow::Result<()> {
                     app
                 }
                 Err(e) => return Err(e.context("the Google OAuth configuration is incomplete")),
+            };
+            // Bug reports and feature requests, filed in the tracker for the team to approve
+            // (`steel_event::feedback`). The cloud's alone, like the key above and for the
+            // same reason: the token writes to the tracker.
+            let app = match steel_event::Tracker::from_env() {
+                Some(tracker) => {
+                    tracing::info!(tracker = %tracker.base(), "reports are taken and filed in the tracker");
+                    steel_event::attach_feedback(app, tracker)
+                }
+                None => {
+                    tracing::debug!("no YOUTRACK_URL and YOUTRACK_TOKEN: no report form");
+                    app
+                }
             };
             let app = attach_readouts(app, services.clone());
             let app = steel_event::attach_jobs(app, services.clone());
@@ -379,7 +402,10 @@ async fn main() -> anyhow::Result<()> {
     // compresses it for us. The default rule leaves alone what must not be touched — the
     // live stream (`text/event-stream`, which a compressor would hold until it had a block
     // to send), images, and anything too small to gain.
-    let app = app.layer(tower_http::compression::CompressionLayer::new());
+    // At the fastest setting: the default one was a fourteenth of a busy server's work
+    // (measured, `profiling`), spent making a race's nine megabytes a little smaller than
+    // the fastest makes them.
+    let app = app.layer(tower_http::compression::CompressionLayer::new().quality(tower_http::CompressionLevel::Fastest));
 
     // Outermost: a request at an address the deployment moved from goes to the same path at
     // the new one, whatever it asks for.

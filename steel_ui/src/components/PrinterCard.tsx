@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { AstroidIcon, BluetoothSearchingIcon, PrinterIcon, PrinterCheckIcon, RotateCwIcon } from "lucide-react";
+import { AstroidIcon, BluetoothIcon, ChevronRightIcon, BluetoothSearchingIcon, CableIcon, PrinterIcon, PrinterCheckIcon, RotateCwIcon, UsbIcon } from "lucide-react";
 import { BleSearchDialog } from "@/components/BleSearchDialog";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useConfirm } from "@/components/Confirm";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { RelativeTime } from "@/components/RelativeTime";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,8 @@ import { profileForChosenPrinter } from "@/print/printerProfileMatch";
 import {
   BLUETOOTH_PRINTER,
   BROWSER_PRINTER,
+  SERIAL_PRINTER,
+  USB_PRINTER,
   canPrintThermally,
   printBytesOnChosenPrinter,
   rememberedPrinterName,
@@ -53,6 +56,8 @@ import {
   useChosenPrinter,
 } from "@/print/thermal";
 import { DEMO_PRINTER, setDemoMirrored, useDemoMirrored } from "@/print/demoPrinter";
+import { useBluetoothPrinter } from "@/print/bluetoothPrinterState";
+import { PAGE_PRINTERS, pagePrinterKind } from "@/print/pagePrinter";
 import { can } from "@/lib/environment";
 import * as React from "react";
 import { lazy, Suspense } from "react";
@@ -64,8 +69,6 @@ const BluetoothPrinterControls = lazy(() =>
   })),
 );
 
-/** The picker's entry that opens the BLE search rather than choosing a printer. */
-const BLE_SEARCH = "ble-search:open";
 /** A BLE printer chosen from that search, on either app (`steel_app::BLE_PREFIX`). */
 const BLE_PREFIX = "ble:";
 
@@ -76,6 +79,25 @@ function bluetoothPrintingHere(): boolean {
     window.isSecureContext &&
     "bluetooth" in navigator &&
     can.useWebBluetooth()
+  );
+}
+
+/** Whether this page may drive a printer on a serial port (Web Serial): a browser, not an app. */
+function serialPrintingHere(): boolean {
+  return typeof window !== "undefined" && window.isSecureContext && can.useBrowserSerial() && "serial" in navigator;
+}
+
+/**
+ * Whether this page may drive a printer on a cable (WebUSB). Not on Windows, where the
+ * system's driver keeps the printer and the browser cannot take it: a serial port is the way.
+ */
+function usbPrintingHere(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.isSecureContext &&
+    can.useBrowserSerial() &&
+    "usb" in navigator &&
+    !/Windows/i.test(navigator.userAgent)
   );
 }
 
@@ -112,7 +134,48 @@ function bluetoothPrintingHere(): boolean {
  * Every real value is a Bluetooth address, a Windows queue name or a `scheme:` value, and
  * none of them is this word.
  */
-const NO_PRINTING = "none";
+/** How slips reach paper: nothing, a printer the platform lists, one the page drives, the screen. */
+type Way = "none" | "device" | "usb" | "serial" | "bluetooth" | "ble" | "dialog" | "demo";
+
+/** The way a remembered choice is. */
+function wayOf(chosen: string | null): Way {
+  if (!chosen) return "none";
+  if (chosen === DEMO_PRINTER) return "demo";
+  if (chosen === BROWSER_PRINTER) return "dialog";
+  if (chosen.startsWith(BLE_PREFIX)) return "ble";
+  return pagePrinterKind(chosen) ?? "device";
+}
+
+const WAY_NAME = defineMessages({
+  none: { defaultMessage: "None", description: "Printer card, a way of printing: no printing" },
+  device: { defaultMessage: "Printer", description: "Printer card, a way of printing: a printer this device has paired or installed" },
+  usb: { defaultMessage: "USB", description: "Printer card, a way of printing: a printer on a cable, from the browser" },
+  serial: { defaultMessage: "Serial port", description: "Printer card, a way of printing: a printer on a serial port, from the browser" },
+  bluetooth: { defaultMessage: "Bluetooth", description: "Printer card, a way of printing: a Bluetooth LE printer, from the browser" },
+  ble: { defaultMessage: "Bluetooth", description: "Printer card, a way of printing: a Bluetooth LE printer, from the browser" },
+  dialog: { defaultMessage: "Dialog", description: "Printer card, a way of printing: the browser's print dialog, kept where it was chosen before" },
+  demo: { defaultMessage: "Screen", description: "Printer card, a way of printing: the demo printer on this screen" },
+});
+const WAY_HINT = defineMessages({
+  none: { defaultMessage: "no slips", description: "Printer card, under a way of printing: nothing is printed" },
+  device: { defaultMessage: "paired or installed", description: "Printer card, under a way of printing: printers the system knows" },
+  usb: { defaultMessage: "on a cable", description: "Printer card, under a way of printing: a USB printer" },
+  serial: { defaultMessage: "Bluetooth, COM", description: "Printer card, under a way of printing: what a serial port is in practice" },
+  bluetooth: { defaultMessage: "Low Energy", description: "Printer card, under a way of printing: a Bluetooth LE printer" },
+  ble: { defaultMessage: "Low Energy", description: "Printer card, under a way of printing: a Bluetooth LE printer" },
+  dialog: { defaultMessage: "a press a slip", description: "Printer card, under a way of printing: the browser's print dialog" },
+  demo: { defaultMessage: "demo", description: "Printer card, under a way of printing: the demo printer" },
+});
+const WAY_ICON: Record<Way, React.ReactNode> = {
+  none: <PrinterIcon className="size-4" aria-hidden />,
+  device: <PrinterCheckIcon className="size-4" aria-hidden />,
+  usb: <UsbIcon className="size-4" aria-hidden />,
+  serial: <CableIcon className="size-4" aria-hidden />,
+  bluetooth: <BluetoothIcon className="size-4" aria-hidden />,
+  ble: <BluetoothIcon className="size-4" aria-hidden />,
+  dialog: <PrinterIcon className="size-4" aria-hidden />,
+  demo: <AstroidIcon className="size-4" aria-hidden />,
+};
 
 /** A slip with nobody's run on it, for checking the pairing and the paper. */
 function testSlip(intl: ReturnType<typeof useIntl>): SlipData {
@@ -194,6 +257,74 @@ export function PrinterCard({
   const available = printers.data ?? [];
   const chosenPrinter = available.find((printer) => printer.address === chosen);
 
+  // **The ways slips reach paper here**, as the station card's cable and radio: what this
+  // device has, and the one in use. A way pressed with no printer chosen in it yet is held
+  // here (`pending`) until one is.
+  const [pending, setPending] = React.useState<Way | null>(null);
+  const ways: Way[] = [
+    "none",
+    ...(thermal ? (["device"] as Way[]) : []),
+    ...(usbPrintingHere() || chosen === USB_PRINTER ? (["usb"] as Way[]) : []),
+    ...(serialPrintingHere() || chosen === SERIAL_PRINTER ? (["serial"] as Way[]) : []),
+    ...(bluetoothPrintingHere() || chosen === BLUETOOTH_PRINTER ? (["bluetooth"] as Way[]) : []),
+    ...(can.findBluetoothLePrinters() || chosen?.startsWith(BLE_PREFIX) ? (["ble"] as Way[]) : []),
+    ...(chosen === BROWSER_PRINTER ? (["dialog"] as Way[]) : []),
+    "demo",
+  ];
+  const way: Way = pending ?? wayOf(chosen);
+  // **Leaving a printer that is set up is asked first**: its connection is let go and the
+  // choice forgotten, and getting it back is the chooser, a click and often a pairing. Not
+  // asked of the screen, which is a press to return to, nor where nothing is chosen.
+  const confirm = useConfirm();
+  const pagePrinter = useBluetoothPrinter();
+  const leave = async () => {
+    if (!chosen || chosen === DEMO_PRINTER) return true;
+    // A way that was picked and never connected has nothing to lose.
+    if (pagePrinterKind(chosen) && !pagePrinter.name) return true;
+    return confirm({
+      title: intl.formatMessage({ defaultMessage: "Change the printer?", description: "Title of the confirmation before leaving a printer that is set up" }),
+      description: intl.formatMessage(
+        {
+          defaultMessage: "{name} is disconnected and forgotten on this device. To print on it again it has to be chosen and connected again.",
+          description: "Confirmation before leaving a printer that is set up",
+        },
+        { name: rememberedPrinterName() || chosenPrinter?.name || intl.formatMessage(WAY_NAME[wayOf(chosen)]) },
+      ),
+      confirmLabel: intl.formatMessage({ defaultMessage: "Change", description: "Button confirming a change of printer" }),
+    });
+  };
+  // An app's Bluetooth LE printer is let go of when somebody leaves it, not at the next slip's idle.
+  const letGo = (address: string | null | undefined) => {
+    if (!address?.startsWith(BLE_PREFIX)) return;
+    void import("@tauri-apps/api/core").then(({ invoke }) => invoke("forget_ble_printer", { address })).catch(() => undefined);
+  };
+  /** Stops using the app's Bluetooth LE printer: let go of, and forgotten on this device. */
+  const disconnectBle = async () => {
+    if (!(await leave())) return;
+    letGo(chosen);
+    rememberPrinter(null);
+    setPending("ble");
+  };
+  const choose = async (next: Way) => {
+    if (next === way) return;
+    if (!(await leave())) return;
+    letGo(chosen);
+    setPending(null);
+    if (next === "none") rememberPrinter(null);
+    else if (next === "demo") rememberPrinter(DEMO_PRINTER);
+    else if (next === "usb" || next === "serial" || next === "bluetooth") rememberPrinter(PAGE_PRINTERS[next], null);
+    else if (next === "device") {
+      // The only one there is needs no choosing.
+      if (available.length === 1) rememberPrinter(available[0].address, available[0].name);
+      else if (wayOf(chosen) !== "device") setPending("device");
+    } else if (next === "ble") {
+      if (!chosen?.startsWith(BLE_PREFIX)) {
+        setPending("ble");
+        setSearching(true);
+      }
+    }
+  };
+
   const test = useQuery({
     queryKey: ["thermal-test", chosen],
     enabled: false,
@@ -231,136 +362,121 @@ export function PrinterCard({
 
       <CardContent className={cn("grid gap-3", bare && "px-0")}>
         <>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="grid min-w-56 flex-1 gap-2">
-              <Label htmlFor="slip-printer">
-                <FormattedMessage
-                  defaultMessage="Slips go to"
-                  description="Label of the printer picker"
-                />
-              </Label>
-              <Select
-                value={chosen ?? NO_PRINTING}
-                onValueChange={(value) => {
-                  // Not a printer: the search, which chooses one itself.
-                  if (value === BLE_SEARCH) {
-                    setSearching(true);
-                    return;
-                  }
-                  rememberPrinter(
-                    value === NO_PRINTING ? null : value,
-                    available.find((printer) => printer.address === value)?.name ??
-                      (value === chosen ? rememberedPrinterName() : null),
-                  );
-                }}
+          {/* How the slips reach paper, as the station card asks how the cards are read: the
+              ways this device has, side by side, and under them the one chosen. */}
+          <div className="grid grid-cols-2 rounded-md bg-muted p-0.5 sm:flex" role="group" aria-label={intl.formatMessage({ defaultMessage: "Slips go to", description: "Label of the printer picker" })}>
+            {ways.map((one) => (
+              <button
+                key={one}
+                type="button"
+                aria-pressed={way === one}
+                onClick={() => void choose(one)}
+                className={cn(
+                  "flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-sm px-2 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  way === one ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  one === "demo" && way === one && "text-demo",
+                )}
               >
-                <SelectTrigger id="slip-printer">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* What happens with nothing chosen, and somebody who has chosen a printer
-                        needs a way back to it. */}
-                  <SelectItem value={NO_PRINTING}>
-                    <FormattedMessage
-                      defaultMessage="No printing"
-                      description="Printer picker option: slips are not printed"
-                    />
-                  </SelectItem>
-                  <SelectItem value={BROWSER_PRINTER}>
-                    <FormattedMessage
-                      defaultMessage="The browser's print dialog"
-                      description="Printer picker option: print through the browser"
-                    />
-                  </SelectItem>
-                  {bluetoothPrintingHere() || chosen === BLUETOOTH_PRINTER ? (
-                    <SelectItem value={BLUETOOTH_PRINTER}>
-                      <FormattedMessage
-                        defaultMessage="Bluetooth printer, from this browser"
-                        description="Printer picker option: a BLE thermal printer driven by the page"
-                      />
-                    </SelectItem>
-                  ) : null}
-                  {/* A BLE printer chosen from the search: not in the paired list, by its name. */}
-                  {chosen?.startsWith(BLE_PREFIX) ? (
-                    <SelectItem value={chosen}>
-                      <span className="flex items-center gap-2">
-                        {rememberedPrinterName() || chosen.slice(BLE_PREFIX.length)}
-                        <Badge variant="secondary">Bluetooth LE</Badge>
-                      </span>
-                    </SelectItem>
-                  ) : null}
-                  {can.findBluetoothLePrinters() ? (
-                    <SelectItem value={BLE_SEARCH}>
-                      <BluetoothSearchingIcon aria-hidden />
-                      <FormattedMessage
-                        defaultMessage="Bluetooth LE printer…"
-                        description="Printer picker option opening the BLE printer search"
-                      />
-                    </SelectItem>
-                  ) : null}
-                  {/* On every surface: the screen is a printer each of them has. */}
-                  <SelectItem value={DEMO_PRINTER} className="text-demo focus:text-demo">
-                    <AstroidIcon className="text-demo" aria-hidden />
-                    <FormattedMessage
-                      defaultMessage="Demo printer, on this screen"
-                      description="Printer picker option: slips appear on screen instead of on paper"
-                    />
-                  </SelectItem>
-                  {available.map((printer) => (
-                    <SelectItem key={printer.address} value={printer.address}>
-                      <span className="flex items-center gap-2">
-                        {printer.name}
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {printer.address}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                  {/* The one it was told to use, which is not paired with this device any
-                        more. Kept in the list rather than silently dropped: a picker that
-                        quietly showed the browser instead would be the printing failure this
-                        whole card exists to make visible. */}
-                  {chosen &&
-                  chosen !== DEMO_PRINTER &&
-                  chosen !== BROWSER_PRINTER &&
-                  chosen !== BLUETOOTH_PRINTER &&
-                  !chosen.startsWith(BLE_PREFIX) &&
-                  !chosenPrinter ? (
-                    <SelectItem value={chosen}>
-                      <span className="flex items-center gap-2">
-                        <span className="font-mono text-xs">{chosen}</span>
-                        <Badge variant="secondary">
-                          <FormattedMessage
-                            defaultMessage="not there now"
-                            description="Badge on a remembered printer the device can no longer see"
-                          />
-                        </Badge>
-                      </span>
-                    </SelectItem>
-                  ) : null}
-                </SelectContent>
-              </Select>
-            </div>
-            {thermal ? (
-              <Button
-                variant="outline"
-                disabled={printers.isFetching}
-                onClick={() => void printers.refetch()}
-              >
-                <RotateCwIcon className="size-4" aria-hidden />
-                <FormattedMessage
-                  defaultMessage="Look again"
-                  description="Button re-reading the device's paired printers"
-                />
-              </Button>
-            ) : null}
+                <span className="flex items-center gap-1.5">
+                  {WAY_ICON[one]}
+                  {intl.formatMessage(WAY_NAME[one])}
+                </span>
+                <span className="truncate text-[0.6875rem] font-normal text-muted-foreground">{intl.formatMessage(WAY_HINT[one])}</span>
+              </button>
+            ))}
           </div>
+
+          {/* A printer the platform lists: its pairings on a phone, its queues on Windows, what
+              is on the cable. */}
+          {way === "device" ? (
+            <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+              <div className="grid min-w-56 flex-1 gap-2">
+                <Select
+                  value={chosenPrinter || (chosen && way === "device" && !pending) ? (chosen ?? undefined) : undefined}
+                  onValueChange={async (value) => {
+                    // Another of the listed printers is leaving this one too.
+                    if (value === chosen || !(await leave())) return;
+                    setPending(null);
+                    rememberPrinter(value, available.find((printer) => printer.address === value)?.name ?? (value === chosen ? rememberedPrinterName() : null));
+                  }}
+                >
+                  <SelectTrigger id="slip-printer" aria-label={intl.formatMessage({ defaultMessage: "Printer", description: "Label of the list of printers this device can reach" })}>
+                    <SelectValue placeholder={intl.formatMessage({ defaultMessage: "Choose a printer", description: "Placeholder of the list of printers this device can reach" })} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {available.map((printer) => (
+                      <SelectItem key={printer.address} value={printer.address}>
+                        <span className="flex items-center gap-2">
+                          {printer.name}
+                          <span className="font-mono text-xs text-muted-foreground">{printer.address}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                    {/* The one it was told to use, which this device cannot see any more. Kept
+                        rather than silently dropped: that would be the printing failure this
+                        whole card exists to make visible. */}
+                    {chosen && !pending && !chosenPrinter ? (
+                      <SelectItem value={chosen}>
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-xs">{chosen}</span>
+                          <Badge variant="secondary">
+                            <FormattedMessage defaultMessage="not there now" description="Badge on a remembered printer the device can no longer see" />
+                          </Badge>
+                        </span>
+                      </SelectItem>
+                    ) : null}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button variant="outline" disabled={printers.isFetching} onClick={() => void printers.refetch()}>
+                <RotateCwIcon className="size-4" aria-hidden />
+                <FormattedMessage defaultMessage="Look again" description="Button re-reading the device's paired printers" />
+              </Button>
+            </div>
+          ) : null}
+
+          {/* A Bluetooth LE printer found by the app's own radio: its name, and the search. */}
+          {way === "ble" ? (
+            <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
+              <BluetoothSearchingIcon className="size-4 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1">
+                {chosen?.startsWith(BLE_PREFIX) ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {rememberedPrinterName() || chosen.slice(BLE_PREFIX.length)}
+                    <Badge variant="secondary">Bluetooth LE</Badge>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    <FormattedMessage defaultMessage="Switch the printer on, then search for it." description="Printer card: before a Bluetooth LE printer is chosen" />
+                  </span>
+                )}
+              </span>
+              <Button size="sm" variant={chosen?.startsWith(BLE_PREFIX) ? "outline" : "default"} className="ml-auto" onClick={() => setSearching(true)}>
+                <FormattedMessage defaultMessage="Search for a printer" description="Button opening the Bluetooth LE printer search" />
+              </Button>
+              {chosen?.startsWith(BLE_PREFIX) ? (
+                <Button size="sm" variant="outline" onClick={() => void disconnectBle()}>
+                  <FormattedMessage defaultMessage="Disconnect" description="Button letting go of a Bluetooth LE printer and forgetting it" />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Chosen before the dialog stopped being offered: said, so it is not a printer nobody can find. */}
+          {way === "dialog" ? (
+            <p className="border-t pt-3 text-sm text-muted-foreground">
+              <FormattedMessage
+                defaultMessage="Slips open the browser's print dialog, one press each. Choose another way above to print without it."
+                description="Printer card: the browser's dialog, kept for a device that chose it earlier"
+              />
+            </p>
+          ) : null}
 
           {/* What the platform said, when it said something. Bluetooth switched off and
                 permission refused are two answers somebody can act on in two taps, and both
                 used to be shown as "no printer is paired" — which is advice for a third
                 situation and sends them to the wrong screen. */}
-          {!thermal ? null : printers.isError ? (
+          {!thermal || way !== "device" ? null : printers.isError ? (
             <p role="alert" className="text-sm text-destructive">
               {printers.error instanceof Error ? printers.error.message : String(printers.error)}
             </p>
@@ -373,66 +489,75 @@ export function PrinterCard({
             </p>
           ) : null}
 
-          {chosen === BLUETOOTH_PRINTER && bluetoothPrintingHere() ? (
-            <Suspense fallback={null}>
-              <BluetoothPrinterControls />
-            </Suspense>
-          ) : null}
-
-          {chosen && chosen !== BROWSER_PRINTER && chosen !== DEMO_PRINTER ? (
-            <CodePageChoice />
+          {(chosen === BLUETOOTH_PRINTER && bluetoothPrintingHere()) ||
+          (chosen === SERIAL_PRINTER && serialPrintingHere()) ||
+          (chosen === USB_PRINTER && usbPrintingHere()) ? (
+            <div className="border-t pt-3">
+              <Suspense fallback={null}>
+                <BluetoothPrinterControls kind={pagePrinterKind(chosen) ?? "bluetooth"} />
+              </Suspense>
+            </div>
           ) : null}
 
           {/* A real printer or the screen: the browser's dialog has nothing to test. */}
           {chosen && chosen !== BROWSER_PRINTER ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={test.isFetching}
-                onClick={() => void test.refetch()}
-              >
-                <FormattedMessage
-                  defaultMessage="Print a test slip"
-                  description="Button printing a sample slip"
-                />
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              className="w-full sm:w-fit"
+              disabled={test.isFetching}
+              loading={test.isFetching}
+              onClick={() => void test.refetch()}
+            >
+              <PrinterCheckIcon className="size-4" aria-hidden />
+              <FormattedMessage
+                defaultMessage="Print a test slip"
+                description="Button printing a sample slip"
+              />
+            </Button>
           ) : null}
         </>
-        {/* A real printer and the screen together. Not offered with the demo printer chosen,
-            where the screen is already where slips go. */}
-        {chosen === DEMO_PRINTER ? null : (
-          <div className="flex items-center gap-2 border-t pt-3">
-            <label htmlFor="demo-mirror" className="cursor-pointer text-sm font-medium">
+        {/* What this desk does with a card, then with the screen: two switches, one block. */}
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3">
+          <div className="flex items-center gap-3">
+            <label htmlFor="auto-print" className="min-w-0 flex-1 cursor-pointer text-sm font-medium">
               <FormattedMessage
-                defaultMessage="Also show every slip on the demo printer"
-                description="Label of the switch printing to the demo printer as well as the real one"
+                defaultMessage="Print a slip for every card this device reads"
+                description="Label of the auto-print switch"
               />
             </label>
-            <Switch
-              id="demo-mirror"
-              className="ml-auto"
-              checked={mirrored}
-              onCheckedChange={setDemoMirrored}
-            />
+            <Switch id="auto-print" className="shrink-0" checked={autoPrint} onCheckedChange={setAutoPrint} />
           </div>
-        )}
-
-        <div className="flex items-center gap-2 border-t pt-3">
-          <label htmlFor="auto-print" className="cursor-pointer text-sm font-medium">
-            <FormattedMessage
-              defaultMessage="Print a slip for every card this device reads"
-              description="Label of the auto-print switch"
-            />
-          </label>
-          <Switch
-            id="auto-print"
-            className="ml-auto"
-            checked={autoPrint}
-            onCheckedChange={setAutoPrint}
-          />
+          {/* A real printer and the screen together. Not offered with the demo printer chosen,
+              where the screen is already where slips go. */}
+          {chosen === DEMO_PRINTER ? null : (
+            <div className="flex items-center gap-3">
+              <label htmlFor="demo-mirror" className="min-w-0 flex-1 cursor-pointer text-sm font-medium">
+                <FormattedMessage
+                  defaultMessage="Also show every slip on the demo printer"
+                  description="Label of the switch printing to the demo printer as well as the real one"
+                />
+              </label>
+              <Switch id="demo-mirror" className="shrink-0" checked={mirrored} onCheckedChange={setDemoMirrored} />
+            </div>
+          )}
         </div>
+
+        {/* How the printer gets its accented letters: right for most as it stands, so it is
+            folded away, and opened by whoever sees a wrong letter on the paper. */}
+        {chosen && chosen !== BROWSER_PRINTER && chosen !== DEMO_PRINTER ? (
+          <details className="group rounded-lg border">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+              <FormattedMessage defaultMessage="Accented letters" description="Heading of the folded section on the printer's character encoding" />
+              <span className="ml-auto hidden truncate text-xs font-normal text-muted-foreground sm:inline">
+                <FormattedMessage defaultMessage="if á, é, ő or ű print wrong" description="Hint beside the folded section on the printer's character encoding" />
+              </span>
+            </summary>
+            <div className="border-t px-3 pb-3">
+              <CodePageChoice />
+            </div>
+          </details>
+        ) : null}
 
         {last ? (
           <div
@@ -527,8 +652,8 @@ function CodePageChoice() {
         { encoding: labelOf("cp852") },
       );
   return (
-    <div className="flex flex-wrap items-end gap-2 border-t pt-3 text-sm">
-      <div className="grid gap-1">
+    <div className="flex flex-wrap items-end gap-2 pt-3 text-sm">
+      <div className="grid w-full gap-1 sm:w-auto">
         <Label htmlFor="code-encoding">
           <FormattedMessage defaultMessage="Accented letters: encoding" description="Label of the printer encoding picker" />
         </Label>
@@ -540,7 +665,7 @@ function CodePageChoice() {
             setStored((s) => ({ ...s, encoding: chosen }));
           }}
         >
-          <SelectTrigger id="code-encoding" className="w-72">
+          <SelectTrigger id="code-encoding" className="w-full sm:w-72">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -555,7 +680,7 @@ function CodePageChoice() {
       </div>
       {/* UTF-8 needs no code page: the number only matters for the single-byte encodings. */}
       {encoding !== "utf8" ? (
-        <div className="grid gap-1">
+        <div className="grid w-full gap-1 sm:w-auto">
           <Label htmlFor="code-page">
             <FormattedMessage defaultMessage="Code page" description="Label of the printer code page picker" />
           </Label>
@@ -567,7 +692,7 @@ function CodePageChoice() {
               setStored((s) => ({ ...s, page: chosen }));
             }}
           >
-            <SelectTrigger id="code-page" className="w-36">
+            <SelectTrigger id="code-page" className="w-full sm:w-36">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -497,6 +497,26 @@ impl Database {
         }
     }
 
+    /// The keys under `prefix` from the key `from` on (ascending), and how many keys are under
+    /// `counted` — **both as of one instant** on Redis, where a namespace's listing and a
+    /// count of it taken one after the other disagree whenever somebody writes in between.
+    /// What tells exactly which changes a copy of a namespace has not seen
+    /// ([`crate::time_index`]): the time-index keys since a moment, and the log's length.
+    #[instrument(level = "debug", skip(self))]
+    pub async fn keys_from_with_count(&self, prefix: &str, from: &str, counted: &str) -> Result<(Vec<String>, usize)> {
+        let _call = crate::usage::Call::start();
+        match &self.inner {
+            #[cfg(feature = "local")]
+            Inner::Local(db) => {
+                // One process writes a local store, and its writers wait for this to return.
+                let keys = db.keys(Range::new(prefix)).await?.into_iter().filter(|k| k.as_str() >= from).collect();
+                Ok((keys, db.count(Range::new(counted)).await?))
+            }
+            #[cfg(feature = "redis")]
+            Inner::Redis(db) => db.keys_from_with_count(prefix, from, counted).await,
+        }
+    }
+
     /// [`count`](Self::count) for several ranges at once — on Redis one pipelined round trip
     /// rather than one each. A snapshot's freshness check counts every change log of an event
     /// on every read, and one at a time that was ~30 round trips per request.

@@ -1,4 +1,7 @@
+import type * as React from "react";
 import { useQuery } from "@tanstack/react-query";
+
+import { Button } from "@/components/ui/button";
 
 import { fullReadoutRow } from "@/api/readouts";
 import {
@@ -10,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { useFormatHost } from "./context";
+import { ReadVerdict } from "./ReadVerdict";
 import { HalfDayButtons, HandPunches, PunchTable, punchesOf } from "./Punches";
 import { asDuration } from "./duration";
 import { type PublicSplit } from "./ResultsBoard";
@@ -25,8 +29,23 @@ export function RunDialog({
   card,
   name,
   status,
+  code,
+  subtitle,
+  actions,
+  note,
   onClose,
 }: {
+  /** Something about this read that needs saying before its numbers: why it is waiting. */
+  note?: string;
+  /**
+   * What can be done with this read, as buttons under it: the row's own menu, so the sheet
+   * is the one place a read is looked at and dealt with.
+   */
+  actions?: { key: string; label: React.ReactNode; destructive?: boolean; disabled?: boolean; run: () => void | Promise<void> }[];
+  /** The verdict's code (`OK`, `MP`…), for its colour. */
+  code?: string;
+  /** Under the name: their class, the round. */
+  subtitle?: string;
   readoutId: string;
   /** The card it was read from, which is how a read is found (`fullReadoutRow`). */
   card: string;
@@ -53,13 +72,39 @@ export function RunDialog({
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{t("{name}'s run", { name: name || "—" })}</DialogTitle>
+          <DialogTitle>{name ? t("{name}'s run", { name }) : t("A card nobody holds")}</DialogTitle>
           <DialogDescription>
-            {[status, time != null ? asDuration(time) : null, row?.card_number ? t("Card {card}", { card: String(row.card_number) }) : null]
-              .filter(Boolean)
-              .join(" · ")}
+            {[subtitle, row?.card_number || card ? t("Card {card}", { card: String(row?.card_number ?? card) }) : null].filter(Boolean).join(" · ")}
           </DialogDescription>
         </DialogHeader>
+        {/* The verdict, the time and the place: what the sheet is opened to read. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <ReadVerdict status={code ?? ""} label={status} missing={row?.missing} owedLabel={t("Controls missing")} className="[&>span:first-child]:px-2 [&>span:first-child]:py-1 [&>span:first-child]:text-sm" />
+          {time != null ? <span className="text-2xl font-semibold tabular-nums">{asDuration(time)}</span> : null}
+          {typeof row?.place === "number" ? (
+            <span className="text-sm text-muted-foreground">
+              {t("Place {place} of {of}", { place: row.place, of: Number(row.class_finished ?? 0) || row.place })}
+            </span>
+          ) : null}
+        </div>
+        {note ? <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{note}</p> : null}
+        {actions && actions.length > 0 ? (
+          <div className="flex flex-wrap gap-2 border-b pb-3">
+            {actions.map((action) => (
+              <Button
+                key={action.key}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={action.disabled}
+                className={action.destructive ? "ml-auto text-destructive first:ml-0" : undefined}
+                onClick={() => void action.run()}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         {read.isPending ? (
           <Empty>{t("Loading…")}</Empty>
         ) : !row ? (
@@ -125,7 +170,13 @@ export function RunDialog({
               </div>
               <div className="mt-2">
                 <HalfDayButtons readoutId={readoutId} card={String(row?.card_number ?? card)} onMoved={() => void read.refetch()} />
-                <HandPunches readoutId={readoutId} onChanged={() => void read.refetch()} />
+                {/* Seldom needed, and two rows of fields each time: folded. */}
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer text-muted-foreground">{t("A start or finish time given by hand")}</summary>
+                  <div className="mt-2">
+                    <HandPunches readoutId={readoutId} onChanged={() => void read.refetch()} />
+                  </div>
+                </details>
               </div>
             </aside>
           </div>

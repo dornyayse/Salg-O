@@ -34,18 +34,39 @@ pub struct FoundReader {
 }
 
 fn ble_error(what: &str) -> impl Fn(btleplug::Error) -> Error + '_ {
-    move |e| Error::Usb(format!("{what}: {e}"))
+    move |e| Error::Bluetooth(format!("{what}: {e}"))
 }
 
+/// **One adapter for the process.** On Windows (WinRT) the devices an adapter knows are the
+/// ones *that adapter object* saw while scanning: a second one, made to connect with, knows
+/// none of them, and a Reader BT found a moment ago was "not in range". BlueZ keeps one list
+/// for the system, so Linux never showed it.
+static ADAPTER: tokio::sync::OnceCell<Adapter> = tokio::sync::OnceCell::const_new();
+
 async fn adapter() -> Result<Adapter> {
-    let manager = Manager::new().await.map_err(ble_error("Bluetooth is not available"))?;
-    manager
-        .adapters()
+    ADAPTER
+        .get_or_try_init(|| async {
+            let manager = Manager::new().await.map_err(ble_error("Bluetooth is not available"))?;
+            manager
+                .adapters()
+                .await
+                .map_err(ble_error("Bluetooth is not available"))?
+                .into_iter()
+                .next()
+                .ok_or_else(|| Error::Bluetooth("this machine has no Bluetooth adapter".into()))
+        })
         .await
-        .map_err(ble_error("Bluetooth is not available"))?
-        .into_iter()
-        .next()
-        .ok_or_else(|| Error::Usb("this machine has no Bluetooth adapter".into()))
+        .cloned()
+}
+
+/// How long connecting looks for a reader the adapter does not know yet: a remembered one
+/// after a restart, where nothing has scanned.
+const FIND_FOR: Duration = Duration::from_secs(8);
+
+/// The peripheral `id` as this adapter knows it.
+async fn known(central: &Adapter, id: &str) -> Result<Option<Peripheral>> {
+    let all = central.peripherals().await.map_err(ble_error("could not list Bluetooth devices"))?;
+    Ok(all.into_iter().find(|p| p.id().to_string() == id))
 }
 
 fn uuid(text: &str) -> Uuid {
@@ -91,15 +112,23 @@ impl ReaderBtLink {
     /// Connects to the Reader BT `id` (from [`scan`]) and starts listening.
     pub async fn connect(id: &str) -> Result<Self> {
         let central = adapter().await?;
-        let mut peripheral = None;
-        for p in central.peripherals().await.map_err(ble_error("could not list Bluetooth devices"))? {
-            if p.id().to_string() == id {
-                peripheral = Some(p);
-                break;
+        let mut peripheral = known(&central, id).await?;
+        if peripheral.is_none() {
+            // Not seen by this adapter yet — the app restarted with a reader remembered, or
+            // the search was another process's. Look for it, and stop as soon as it shows.
+            central
+                .start_scan(ScanFilter { services: vec![uuid(gatt::SETTINGS_SERVICE)] })
+                .await
+                .map_err(ble_error("could not scan"))?;
+            let until = tokio::time::Instant::now() + FIND_FOR;
+            while peripheral.is_none() && tokio::time::Instant::now() < until {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                peripheral = known(&central, id).await?;
             }
+            let _ = central.stop_scan().await;
         }
         let peripheral = peripheral.ok_or_else(|| {
-            Error::Usb("that Reader BT is not in range: put the Service/OFF card on it and search again".into())
+            Error::Bluetooth("that Reader BT is not in range: put the Service/OFF card on it and search again".into())
         })?;
         peripheral.connect().await.map_err(ble_error("the Reader BT did not accept a connection"))?;
         peripheral.discover_services().await.map_err(ble_error("the Reader BT's services could not be read"))?;
@@ -112,7 +141,7 @@ impl ReaderBtLink {
         }
         if !characteristics.contains_key(&Characteristic::CardData) || !characteristics.contains_key(&Characteristic::CardState) {
             let _ = peripheral.disconnect().await;
-            return Err(Error::Usb("this is not a Reader BT, or its card service is missing".into()));
+            return Err(Error::Bluetooth("this is not a Reader BT, or its card service is missing".into()));
         }
         for (kind, c) in &characteristics {
             if kind.notifies() {
@@ -180,7 +209,7 @@ impl ReaderBtLink {
         let c = self
             .characteristics
             .get(&request.characteristic())
-            .ok_or_else(|| Error::Usb("the Reader BT lacks that characteristic".into()))?;
+            .ok_or_else(|| Error::Bluetooth("the Reader BT lacks that characteristic".into()))?;
         self.peripheral
             .write(c, &encode(request), WriteType::WithResponse)
             .await

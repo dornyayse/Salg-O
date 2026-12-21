@@ -24,22 +24,33 @@ type Listener = () => void;
 // ---- whether to listen at all ----------------------------------------------------------
 
 /**
- * **Live is a choice, on by default**, kept per device beside the refresh interval. Off is the
- * page as it was before: no stream, the countdown, and the refresh clock alone.
+ * **Live is a choice**, kept per device beside the refresh interval — and two of them, because
+ * two kinds of page want opposite defaults:
+ *
+ * - `work`, **on** unless switched off: the screens a race is run from, and a hall's screen.
+ *   A card read at the finish is on the next desk in a second.
+ * - `results`, **off** unless switched on: a results page read like any other page, by a crowd.
+ *   Nobody reading a table needs it to move under them, and a connection held open by every
+ *   spectator is the first thing a large race's server runs out of. An organiser may switch
+ *   it on, for a screen they leave showing.
+ *
+ * Off is the page as it was before the stream: no connection, the countdown, the clock alone.
  */
-const LIVE_KEY = "steel.refresh.live";
+export type LiveKind = "work" | "results";
+const KEYS: Record<LiveKind, string> = { work: "steel.refresh.live", results: "steel.results.live" };
 const choiceWatchers = new Set<() => void>();
-let enabled: boolean | null = null;
+const enabled: Record<LiveKind, boolean | null> = { work: null, results: null };
 
-function liveEnabled(): boolean {
-  if (enabled === null) {
-    enabled = typeof window === "undefined" || window.localStorage.getItem(LIVE_KEY) !== "off";
+function liveEnabled(kind: LiveKind): boolean {
+  if (enabled[kind] === null) {
+    const held = typeof window === "undefined" ? null : window.localStorage.getItem(KEYS[kind]);
+    enabled[kind] = kind === "work" ? held !== "off" : held === "on";
   }
-  return enabled;
+  return enabled[kind] === true;
 }
 
-/** Whether pages listen to their race's stream, and the way to change it. */
-export function useLiveChoice(): [boolean, (on: boolean) => void] {
+/** Whether pages of this kind listen to their race's stream, and the way to change it. */
+export function useLiveChoice(kind: LiveKind = "work"): [boolean, (on: boolean) => void] {
   const on = useSyncExternalStore(
     (notify) => {
       choiceWatchers.add(notify);
@@ -47,13 +58,13 @@ export function useLiveChoice(): [boolean, (on: boolean) => void] {
         choiceWatchers.delete(notify);
       };
     },
-    liveEnabled,
-    () => true,
+    () => liveEnabled(kind),
+    () => kind === "work",
   );
   const set = (next: boolean) => {
-    enabled = next;
+    enabled[kind] = next;
     try {
-      window.localStorage.setItem(LIVE_KEY, next ? "on" : "off");
+      window.localStorage.setItem(KEYS[kind], next ? "on" : "off");
     } catch {
       // Not being able to remember it is not a reason not to do it.
     }
@@ -91,6 +102,7 @@ function open(eventId: string): Stream {
   };
   void (async () => {
     let backoff = 1000;
+    let connectedBefore = false;
     while (!stream.stop.signal.aborted) {
       try {
         // A fresh token on every (re)connection; a back-off between them, doubling to half a minute.
@@ -119,8 +131,11 @@ function open(eventId: string): Stream {
             if (event === "ready") {
               backoff = 1000;
               setLive(stream, true);
-              // Once on (re)connecting, for whatever happened while it was down.
-              tell();
+              // Once on *re*connecting, for whatever happened while it was down. Not on the
+              // first: the page asked for everything as it opened, a moment before, and
+              // telling it then was every public board asking for its table twice.
+              if (connectedBefore) tell();
+              connectedBefore = true;
             } else if (event === "changed") tell();
           }
         }
@@ -147,9 +162,9 @@ function release(eventId: string, stream: Stream) {
  * Calls `onChange` when the race changes — at most once per `debounceMs`, a burst of card reads
  * being one ask — and once on (re)connecting. `eventId` empty listens to nothing.
  */
-export function useRaceChanges(eventId: string, onChange: () => void, debounceMs = 1000): void {
+export function useRaceChanges(eventId: string, onChange: () => void, debounceMs = 1000, kind: LiveKind = "work"): void {
   const latest = useLatest(onChange);
-  const [on] = useLiveChoice();
+  const [on] = useLiveChoice(kind);
   useEffect(() => {
     if (!on || !eventId || typeof window === "undefined") return;
     let timer: number | null = null;
@@ -174,8 +189,8 @@ export function useRaceChanges(eventId: string, onChange: () => void, debounceMs
 }
 
 /** Whether the race's stream is connected — the page is told rather than asking. */
-export function useRaceLive(eventId: string): boolean {
-  const [on] = useLiveChoice();
+export function useRaceLive(eventId: string, kind: LiveKind = "work"): boolean {
+  const [on] = useLiveChoice(kind);
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!on || !eventId || typeof window === "undefined") return () => {};
@@ -193,8 +208,8 @@ export function useRaceLive(eventId: string): boolean {
 }
 
 /** Whether any race open on this page is live, for the one refresh control the page has. */
-export function useAnyRaceLive(): boolean {
-  const [on] = useLiveChoice();
+export function useAnyRaceLive(kind: LiveKind = "work"): boolean {
+  const [on] = useLiveChoice(kind);
   const live = useSyncExternalStore(
     (notify) => {
       everyone.add(notify);

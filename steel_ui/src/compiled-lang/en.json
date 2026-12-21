@@ -111,12 +111,6 @@
       "value": "Make administrator"
     }
   ],
-  "+Hdde+": [
-    {
-      "type": 0,
-      "value": "Chrome on Android"
-    }
-  ],
   "+HnMPK": [
     {
       "type": 0,
@@ -299,6 +293,12 @@
       "value": "?”"
     }
   ],
+  "+tkqmj": [
+    {
+      "type": 0,
+      "value": "The app"
+    }
+  ],
   "+uxuB7": [
     {
       "type": 0,
@@ -365,6 +365,12 @@
       "value": "shown"
     }
   ],
+  "/649y9": [
+    {
+      "type": 0,
+      "value": "if á, é, ő or ű print wrong"
+    }
+  ],
   "/7bwP5": [
     {
       "type": 0,
@@ -407,12 +413,6 @@
     {
       "type": 0,
       "value": "Before"
-    }
-  ],
-  "/Btlq3": [
-    {
-      "type": 0,
-      "value": "Several races open side by side"
     }
   ],
   "/C1vnR": [
@@ -459,22 +459,10 @@
       "value": "(did not exist)"
     }
   ],
-  "/Rw8wy": [
-    {
-      "type": 0,
-      "value": "A thermal printer over Bluetooth Low Energy"
-    }
-  ],
   "/Rxj5v": [
     {
       "type": 0,
       "value": "The event's preset is the empty one."
-    }
-  ],
-  "/UpS7X": [
-    {
-      "type": 0,
-      "value": "Bluetooth printer, from this browser"
     }
   ],
   "/WIQuu": [
@@ -581,6 +569,18 @@
     {
       "type": 0,
       "value": "Usage and load across the deployment, by the hour. Kept for 30 days."
+    }
+  ],
+  "/rN97S": [
+    {
+      "type": 0,
+      "value": "Download"
+    }
+  ],
+  "/sP/lY": [
+    {
+      "type": 0,
+      "value": "Races on this machine"
     }
   ],
   "/vVEZN": [
@@ -849,6 +849,12 @@
       "value": "Newer"
     }
   ],
+  "0adCAa": [
+    {
+      "type": 0,
+      "value": "On today"
+    }
+  ],
   "0cM/Mv": [
     {
       "type": 0,
@@ -927,10 +933,10 @@
       "value": "No paired printer on this device."
     }
   ],
-  "0tE3P+": [
+  "0tTDuQ": [
     {
       "type": 0,
-      "value": "A station on a USB cable"
+      "value": "Firefox"
     }
   ],
   "0tUkZ3": [
@@ -963,6 +969,12 @@
       "value": "The final result, with one final or with A, B and C finals."
     }
   ],
+  "1/uj4L": [
+    {
+      "type": 0,
+      "value": "Over"
+    }
+  ],
   "13yVjq": [
     {
       "type": 1,
@@ -971,6 +983,16 @@
     {
       "type": 0,
       "value": " o'clock"
+    }
+  ],
+  "14TBCR": [
+    {
+      "type": 0,
+      "value": "The same underneath: "
+    },
+    {
+      "type": 1,
+      "value": "names"
     }
   ],
   "15LTnI": [
@@ -1039,12 +1061,6 @@
       "value": ". Card reads come in one way at a time."
     }
   ],
-  "1Dbh9E": [
-    {
-      "type": 0,
-      "value": "Results, start lists and entries"
-    }
-  ],
   "1FZp3b": [
     {
       "type": 0,
@@ -1111,6 +1127,12 @@
       "value": "Competitor register"
     }
   ],
+  "1XodkG": [
+    {
+      "type": 0,
+      "value": "demo"
+    }
+  ],
   "1ZJ5PH": [
     {
       "type": 0,
@@ -1159,12 +1181,6 @@
     {
       "type": 0,
       "value": " is available."
-    }
-  ],
-  "1l+2FN": [
-    {
-      "type": 0,
-      "value": "This machine, the others it can see here, and which of them are allowed to talk to it."
     }
   ],
   "1liwPl": [
@@ -1297,6 +1313,12 @@
     {
       "type": 0,
       "value": "Slip printer"
+    }
+  ],
+  "26OcnZ": [
+    {
+      "type": 0,
+      "value": "Web Serial, with SPORTident's USB driver"
     }
   ],
   "28A/wv": [
@@ -1557,6 +1579,12 @@
     {
       "type": 0,
       "value": " minutes"
+    }
+  ],
+  "2tFbwj": [
+    {
+      "type": 0,
+      "value": "Only a printer on a serial cable minds it."
     }
   ],
   "2v1N+z": [
@@ -1993,6 +2021,12 @@
       "value": "Current round"
     }
   ],
+  "4PSyNW": [
+    {
+      "type": 0,
+      "value": "What is it?"
+    }
+  ],
   "4PnZl4": [
     {
       "type": 0,
@@ -2025,6 +2059,12 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "4TPMgM": [
+    {
+      "type": 0,
+      "value": "SI station, USB"
     }
   ],
   "4TuOdA": [
@@ -2095,12 +2135,6 @@
       "value": "Not refreshing"
     }
   ],
-  "4bg6eX": [
-    {
-      "type": 0,
-      "value": "in tabs"
-    }
-  ],
   "4bgW97": [
     {
       "type": 1,
@@ -2129,6 +2163,12 @@
     {
       "type": 0,
       "value": " it moved out of the live database. Its results can still be read. It comes back by itself, in a second or two, when one of its organisers opens it."
+    }
+  ],
+  "4cru/1": [
+    {
+      "type": 0,
+      "value": "Somebody already read runs again; which run counts is the round's rule."
     }
   ],
   "4fJjJ/": [
@@ -2325,6 +2365,12 @@
       "value": " The race goes on here as normal; everything recorded meanwhile goes up as soon as the connection is back. Check this machine's internet if it lasts."
     }
   ],
+  "57Dp4E": [
+    {
+      "type": 0,
+      "value": "A card was read and no round is chosen yet. It is held until you say which round it belongs to."
+    }
+  ],
   "59Oxks": [
     {
       "type": 0,
@@ -2349,6 +2395,12 @@
     {
       "type": 0,
       "value": ". Give somebody else the owner role there, or delete the race."
+    }
+  ],
+  "5BOsID": [
+    {
+      "type": 0,
+      "value": "The cloud is not answering — the internet here, most likely. The races on this machine keep working, and are sent on when it answers again."
     }
   ],
   "5DLm69": [
@@ -2479,6 +2531,20 @@
       "value": "This browser cannot talk to a station. Chrome and Edge can; Firefox and Safari cannot."
     }
   ],
+  "5YirTu": [
+    {
+      "type": 0,
+      "value": "Your report is "
+    },
+    {
+      "type": 1,
+      "value": "id"
+    },
+    {
+      "type": 0,
+      "value": ". It is not public: we read it first. If we take it up, we write it up ourselves on the public board under that number; what you wrote, your screenshots and your address stay with us."
+    }
+  ],
   "5bjhTR": [
     {
       "type": 0,
@@ -2569,12 +2635,6 @@
       "value": "Nothing can be changed until this is done. It usually takes a few seconds."
     }
   ],
-  "5wqbs0": [
-    {
-      "type": 0,
-      "value": "Chrome or Edge on a computer"
-    }
-  ],
   "5xEJuz": [
     {
       "type": 0,
@@ -2627,6 +2687,12 @@
     {
       "type": 0,
       "value": "Punched a wrong control"
+    }
+  ],
+  "6BHPdI": [
+    {
+      "type": 0,
+      "value": "Read another kind of card"
     }
   ],
   "6BaA41": [
@@ -2911,6 +2977,12 @@
       "value": "You do not belong to any organisation yet."
     }
   ],
+  "73xaTu": [
+    {
+      "type": 0,
+      "value": "For a printer the system shows as a serial port: one paired over Bluetooth (pair it in the system's settings first), or one on a cable with a COM port. Connect it once; after a reload this page opens it again by itself."
+    }
+  ],
   "74HVZf": [
     {
       "type": 0,
@@ -3095,10 +3167,10 @@
       "value": "Class"
     }
   ],
-  "7c15Lm": [
+  "7bORPj": [
     {
       "type": 0,
-      "value": "Demo printer, on this screen"
+      "value": "View"
     }
   ],
   "7cFKUQ": [
@@ -3175,10 +3247,10 @@
       "value": "Huge"
     }
   ],
-  "7mGa2E": [
+  "7mVTb6": [
     {
       "type": 0,
-      "value": "Every card is invented as this type and read from its own memory layout, as a station would read it. Where cards are tied to entries and nobody left holds one, the run is on a borrowed card of the type."
+      "value": "Printer on a serial port"
     }
   ],
   "7mdkjP": [
@@ -3201,6 +3273,12 @@
     {
       "type": 0,
       "value": ")"
+    }
+  ],
+  "7o1kGb": [
+    {
+      "type": 0,
+      "value": "on a cable"
     }
   ],
   "7oO4s4": [
@@ -3273,12 +3351,6 @@
       "value": "Set all four sides together"
     }
   ],
-  "7xKEpv": [
-    {
-      "type": 0,
-      "value": "Details"
-    }
-  ],
   "7xeMaU": [
     {
       "type": 0,
@@ -3339,6 +3411,12 @@
       "value": "Let in at the new time"
     }
   ],
+  "81DNxr": [
+    {
+      "type": 0,
+      "value": "Settings"
+    }
+  ],
   "82/WwM": [
     {
       "type": 0,
@@ -3387,6 +3465,42 @@
       "value": "Only you can see this page: your public profile is switched off."
     }
   ],
+  "8BX9qx": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " column does"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " columns do"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": " not fit this width. Choose which are shown here."
+    }
+  ],
   "8FyaXB": [
     {
       "type": 0,
@@ -3421,6 +3535,12 @@
     {
       "type": 0,
       "value": "Only the flagged ones"
+    }
+  ],
+  "8KMyUl": [
+    {
+      "type": 0,
+      "value": "Web Bluetooth, behind a browser flag"
     }
   ],
   "8L5gtn": [
@@ -3459,6 +3579,12 @@
       "value": "Staff"
     }
   ],
+  "8Q17XN": [
+    {
+      "type": 0,
+      "value": "No race is held on this machine yet. Create one, or open one from the calendar below."
+    }
+  ],
   "8QDLa5": [
     {
       "type": 0,
@@ -3489,6 +3615,12 @@
     {
       "type": 0,
       "value": "Card read deleted"
+    }
+  ],
+  "8ShIAs": [
+    {
+      "type": 0,
+      "value": "No device is connected. Connect one first."
     }
   ],
   "8XRNeA": [
@@ -3549,6 +3681,12 @@
       "value": "A runner who is not entered"
     }
   ],
+  "8hyB8E": [
+    {
+      "type": 0,
+      "value": "The printer is not connected"
+    }
+  ],
   "8jtNuL": [
     {
       "type": 0,
@@ -3571,6 +3709,12 @@
     {
       "type": 0,
       "value": "Details"
+    }
+  ],
+  "8pBCBG": [
+    {
+      "type": 0,
+      "value": "a press a slip"
     }
   ],
   "8qFdzK": [
@@ -3723,6 +3867,12 @@
       "value": "record punches and entries"
     }
   ],
+  "9IeWq8": [
+    {
+      "type": 0,
+      "value": "A Reader BT is connected. Disconnect it under Bluetooth to use a station on a cable instead."
+    }
+  ],
   "9KFV7O": [
     {
       "type": 0,
@@ -3863,6 +4013,12 @@
       "value": "Delete account"
     }
   ],
+  "9gXq5g": [
+    {
+      "type": 0,
+      "value": "In preparation"
+    }
+  ],
   "9hVTHF": [
     {
       "type": 0,
@@ -3903,6 +4059,12 @@
     {
       "type": 0,
       "value": "Printers"
+    }
+  ],
+  "9s2J6U": [
+    {
+      "type": 0,
+      "value": "Nothing matches the filter."
     }
   ],
   "9tVOiS": [
@@ -3985,6 +4147,12 @@
       "value": "Final"
     }
   ],
+  "A6A5X0": [
+    {
+      "type": 0,
+      "value": "Slips open the browser's print dialog, one press each. Choose another way above to print without it."
+    }
+  ],
   "A6nvrK": [
     {
       "type": 0,
@@ -4013,12 +4181,6 @@
     {
       "type": 0,
       "value": "Start time"
-    }
-  ],
-  "ACi9yv": [
-    {
-      "type": 0,
-      "value": "Windows app"
     }
   ],
   "AFrL/i": [
@@ -4263,6 +4425,12 @@
       "value": "The official results are on the internet within 4 hours of the last time anybody could finish."
     }
   ],
+  "Ayn6Jh": [
+    {
+      "type": 0,
+      "value": "Grouping"
+    }
+  ],
   "B0EO+y": [
     {
       "type": 0,
@@ -4297,12 +4465,6 @@
     {
       "type": 0,
       "value": "Place"
-    }
-  ],
-  "BB8O9N": [
-    {
-      "type": 0,
-      "value": "Events in the cloud"
     }
   ],
   "BBNQOt": [
@@ -4499,6 +4661,20 @@
       "value": "Added"
     }
   ],
+  "BjILWM": [
+    {
+      "type": 0,
+      "value": "You sign in with Apple, and Apple asks for its sign-in to be ended with the account — which only a web browser can do. Delete your account at "
+    },
+    {
+      "type": 1,
+      "value": "site"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
   "BjbKie": [
     {
       "type": 0,
@@ -4563,6 +4739,12 @@
     {
       "type": 0,
       "value": "Race"
+    }
+  ],
+  "C/CRKZ": [
+    {
+      "type": 0,
+      "value": "Printer"
     }
   ],
   "C0OqWM": [
@@ -4639,6 +4821,12 @@
       "value": "At the championship, line-ups are in 2 hours before the zero time."
     }
   ],
+  "CKgT9q": [
+    {
+      "type": 0,
+      "value": "Select several"
+    }
+  ],
   "CLAL6a": [
     {
       "type": 0,
@@ -4683,12 +4871,6 @@
     {
       "type": 0,
       "value": "invited somebody"
-    }
-  ],
-  "CZEXUq": [
-    {
-      "type": 0,
-      "value": "through Google Play"
     }
   ],
   "CZqQF4": [
@@ -4745,10 +4927,10 @@
       "value": "The organiser's job"
     }
   ],
-  "CsFWfC": [
+  "Cr0IJv": [
     {
       "type": 0,
-      "value": "A printer installed in the system"
+      "value": "A form that sends a bug report or a request to the people who make the application."
     }
   ],
   "Cyjj13": [
@@ -4781,6 +4963,12 @@
     {
       "type": 0,
       "value": ")"
+    }
+  ],
+  "CzrQTn": [
+    {
+      "type": 0,
+      "value": "Web Serial"
     }
   ],
   "D+69V6": [
@@ -4817,6 +5005,12 @@
       "value": "Leg"
     }
   ],
+  "D984Mi": [
+    {
+      "type": 0,
+      "value": "Open it on the phone and allow the browser to install apps when asked. It does not update itself: install the newer one over it."
+    }
+  ],
   "D9QpZA": [
     {
       "type": 1,
@@ -4833,12 +5027,6 @@
     {
       "type": 0,
       "value": " demo"
-    }
-  ],
-  "D9VdPx": [
-    {
-      "type": 0,
-      "value": "A slip for every card read, without a press"
     }
   ],
   "D9ZT0h": [
@@ -4891,6 +5079,12 @@
       "value": "See the races that are published"
     }
   ],
+  "DFVHIh": [
+    {
+      "type": 0,
+      "value": "USB printer"
+    }
+  ],
   "DGjbb1": [
     {
       "type": 0,
@@ -4929,6 +5123,28 @@
       "value": "Demo"
     }
   ],
+  "DLeLb+": [
+    {
+      "type": 0,
+      "value": "This page ("
+    },
+    {
+      "type": 1,
+      "value": "client"
+    },
+    {
+      "type": 0,
+      "value": ") is older than the server ("
+    },
+    {
+      "type": 1,
+      "value": "server"
+    },
+    {
+      "type": 0,
+      "value": ") allows. Reload it to get the current one."
+    }
+  ],
   "DMXZuv": [
     {
       "type": 0,
@@ -4957,6 +5173,12 @@
     {
       "type": 0,
       "value": "Status"
+    }
+  ],
+  "DR4GrC": [
+    {
+      "type": 0,
+      "value": "Remove this filter"
     }
   ],
   "DRt756": [
@@ -4997,16 +5219,16 @@
       "value": "The public board"
     }
   ],
-  "DVidKS": [
-    {
-      "type": 0,
-      "value": "The browser's print dialog"
-    }
-  ],
   "DYn+UL": [
     {
       "type": 0,
       "value": "Where"
+    }
+  ],
+  "DYwwAm": [
+    {
+      "type": 0,
+      "value": "Nothing is sent to or fetched from the cloud. The races on this machine keep working; they are sent on when it is back online."
     }
   ],
   "Dbns3V": [
@@ -5025,6 +5247,12 @@
     {
       "type": 0,
       "value": "Back to the format's slip"
+    }
+  ],
+  "DhxzC4": [
+    {
+      "type": 0,
+      "value": "Bluetooth, COM"
     }
   ],
   "DiHYW+": [
@@ -5121,12 +5349,6 @@
       "value": "+ text"
     }
   ],
-  "Dw/Qll": [
-    {
-      "type": 0,
-      "value": "Firefox"
-    }
-  ],
   "DxPCOV": [
     {
       "type": 0,
@@ -5161,6 +5383,12 @@
     {
       "type": 0,
       "value": "Class"
+    }
+  ],
+  "EAqbeO": [
+    {
+      "type": 0,
+      "value": "A screenshot may be 2 MB at most."
     }
   ],
   "EB0q26": [
@@ -5219,6 +5447,12 @@
     {
       "type": 0,
       "value": " to your assistant:"
+    }
+  ],
+  "EEq37o": [
+    {
+      "type": 0,
+      "value": "A screenshot is a PNG, JPEG or WebP picture."
     }
   ],
   "EHSiD0": [
@@ -5297,6 +5531,12 @@
     {
       "type": 0,
       "value": "Update channel"
+    }
+  ],
+  "EPhVUr": [
+    {
+      "type": 0,
+      "value": "Not here — change nothing"
     }
   ],
   "EQP3M5": [
@@ -5417,6 +5657,12 @@
       "value": "Worked out by the same rules as their own requests. Read-only: nothing here acts as them."
     }
   ],
+  "EhmPgk": [
+    {
+      "type": 0,
+      "value": "Whether this machine talks to the cloud, and which one. Offline, the races here keep working."
+    }
+  ],
   "EiXGgM": [
     {
       "type": 0,
@@ -5445,6 +5691,28 @@
     {
       "type": 0,
       "value": "Members"
+    }
+  ],
+  "ErXO/w": [
+    {
+      "type": 0,
+      "value": "This version ("
+    },
+    {
+      "type": 1,
+      "value": "client"
+    },
+    {
+      "type": 0,
+      "value": ") is newer than the server ("
+    },
+    {
+      "type": 1,
+      "value": "server"
+    },
+    {
+      "type": 0,
+      "value": ") can answer. Nothing is sent to or read from it."
     }
   ],
   "EryDnq": [
@@ -5623,6 +5891,12 @@
       "value": "No competitions yet. A competition belongs here once its owner grants the organisation access to it."
     }
   ],
+  "FS8mk3": [
+    {
+      "type": 0,
+      "value": "Slip printer, Bluetooth LE"
+    }
+  ],
   "FT6Zst": [
     {
       "type": 0,
@@ -5727,6 +6001,12 @@
       "value": " connections"
     }
   ],
+  "Fo16I9": [
+    {
+      "type": 0,
+      "value": "The apps draw their pages with the system's own web view — WebView2 on Windows, Android System WebView on a phone — which keeps itself current; the installer fetches WebView2 where it is missing. Nothing in the table needs a newer version than the one at the top of its column."
+    }
+  ],
   "FrP3pj": [
     {
       "type": 0,
@@ -5769,16 +6049,16 @@
       "value": "Where to go"
     }
   ],
+  "G3IQGU": [
+    {
+      "type": 0,
+      "value": "Press the records to select them."
+    }
+  ],
   "G4qv++": [
     {
       "type": 0,
       "value": "Left"
-    }
-  ],
-  "G5THVi": [
-    {
-      "type": 0,
-      "value": "Web Bluetooth, on the secure site"
     }
   ],
   "G7QVv2": [
@@ -5836,6 +6116,12 @@
       "value": "Search for a Reader BT"
     }
   ],
+  "GBOHr8": [
+    {
+      "type": 0,
+      "value": "The installer itself"
+    }
+  ],
   "GBq/YG": [
     {
       "type": 0,
@@ -5848,6 +6134,12 @@
       "value": "What the competition is, when, and who runs it."
     }
   ],
+  "GFFlg3": [
+    {
+      "type": 0,
+      "value": "Demo"
+    }
+  ],
   "GFFpKn": [
     {
       "type": 0,
@@ -5858,12 +6150,6 @@
     {
       "type": 0,
       "value": "Show the results"
-    }
-  ],
-  "GFMWQP": [
-    {
-      "type": 0,
-      "value": "Running a race with no internet"
     }
   ],
   "GIWmvJ": [
@@ -5984,22 +6270,10 @@
       "value": "Readouts"
     }
   ],
-  "Gvh/hS": [
-    {
-      "type": 0,
-      "value": "Android app"
-    }
-  ],
   "GzLo88": [
     {
       "type": 0,
       "value": "Run the rest"
-    }
-  ],
-  "GzXpFa": [
-    {
-      "type": 0,
-      "value": "A thermal printer over Bluetooth (classic)"
     }
   ],
   "H+h9ty": [
@@ -6056,10 +6330,22 @@
       "value": "Average"
     }
   ],
+  "HE6/FT": [
+    {
+      "type": 0,
+      "value": "Web Bluetooth"
+    }
+  ],
   "HEIxSH": [
     {
       "type": 0,
       "value": "Only devices on the venue network can change the race. Everyone else sees it read-only."
+    }
+  ],
+  "HEKWgh": [
+    {
+      "type": 0,
+      "value": "Local network, client"
     }
   ],
   "HEwCot": [
@@ -6110,12 +6396,6 @@
       "value": "World Masters Championships: one qualification for both, and runners move between the finals from the middle to the long."
     }
   ],
-  "HNYmQ4": [
-    {
-      "type": 0,
-      "value": "On this machine"
-    }
-  ],
   "HPkaGQ": [
     {
       "type": 0,
@@ -6136,6 +6416,12 @@
     {
       "type": 0,
       "value": "Sign out?"
+    }
+  ],
+  "HVIWcM": [
+    {
+      "type": 0,
+      "value": "Online"
     }
   ],
   "HWFATF": [
@@ -6358,6 +6644,18 @@
     {
       "type": 0,
       "value": "Changes asked for online, refused"
+    }
+  ],
+  "I7ud/2": [
+    {
+      "type": 0,
+      "value": "This email already has an account, made another way — sign in the way you did before (Google, Apple or email)."
+    }
+  ],
+  "ICPW2X": [
+    {
+      "type": 0,
+      "value": "This browser has no Web Bluetooth, the only way a page reaches a Bluetooth device."
     }
   ],
   "ICQzSo": [
@@ -6584,6 +6882,12 @@
       "value": " while it ran the race, then sent up"
     }
   ],
+  "IvNXil": [
+    {
+      "type": 0,
+      "value": "On this machine"
+    }
+  ],
   "IwP2jT": [
     {
       "type": 0,
@@ -6700,6 +7004,12 @@
       "value": "Middle final"
     }
   ],
+  "JBNjge": [
+    {
+      "type": 0,
+      "value": "My races, and this machine's"
+    }
+  ],
   "JD/B5a": [
     {
       "type": 0,
@@ -6788,6 +7098,12 @@
       "value": "European Youth Championships: one race, a minute apart."
     }
   ],
+  "JTXtYz": [
+    {
+      "type": 0,
+      "value": "planned"
+    }
+  ],
   "JUZXPj": [
     {
       "type": 0,
@@ -6806,12 +7122,6 @@
       "value": "This server does not offer signing in from another device. Use your email address instead."
     }
   ],
-  "JbSlpG": [
-    {
-      "type": 0,
-      "value": "Organising a competition: categories, courses, the draw, settings"
-    }
-  ],
   "JblUD1": [
     {
       "type": 0,
@@ -6822,6 +7132,12 @@
     {
       "type": 0,
       "value": "Menu"
+    }
+  ],
+  "JcXomE": [
+    {
+      "type": 0,
+      "value": "Installers and other downloads"
     }
   ],
   "JdSJ1P": [
@@ -6854,6 +7170,12 @@
     {
       "type": 0,
       "value": "."
+    }
+  ],
+  "JiBmPW": [
+    {
+      "type": 0,
+      "value": "No start punch on the card"
     }
   ],
   "JiPikl": [
@@ -6910,6 +7232,12 @@
     {
       "type": 0,
       "value": "Bringing the race back from the archive…"
+    }
+  ],
+  "Jr+wsE": [
+    {
+      "type": 0,
+      "value": "Sort"
     }
   ],
   "JrvK9X": [
@@ -6999,6 +7327,12 @@
       "value": "."
     }
   ],
+  "K/phmF": [
+    {
+      "type": 0,
+      "value": "The device could not be reached over Bluetooth. Switch it on, bring it nearer, and try again."
+    }
+  ],
   "K2rDem": [
     {
       "type": 0,
@@ -7015,6 +7349,12 @@
     {
       "type": 0,
       "value": "Date of birth"
+    }
+  ],
+  "K4l4B8": [
+    {
+      "type": 0,
+      "value": "Connected"
     }
   ],
   "K4yVbt": [
@@ -7117,6 +7457,12 @@
       "value": "The template's HTML"
     }
   ],
+  "KVKPnQ": [
+    {
+      "type": 0,
+      "value": "Web Serial, from Firefox 151, with SPORTident's USB driver"
+    }
+  ],
   "KVWxib": [
     {
       "type": 0,
@@ -7141,6 +7487,12 @@
       "value": "Seconds between cards"
     }
   ],
+  "KdItaa": [
+    {
+      "type": 0,
+      "value": "The rest miss a control, swap two, or punch one that is on no course."
+    }
+  ],
   "KebTgb": [
     {
       "type": 0,
@@ -7157,6 +7509,12 @@
     {
       "type": 0,
       "value": "Ask for the race back?"
+    }
+  ],
+  "KlPKBi": [
+    {
+      "type": 0,
+      "value": "This is taking long — the internet here may not be answering. The races on this machine work without it."
     }
   ],
   "Km+DZ2": [
@@ -7417,6 +7775,12 @@
       "value": "Default"
     }
   ],
+  "LTDtJE": [
+    {
+      "type": 0,
+      "value": "Tick as started"
+    }
+  ],
   "LUDtS4": [
     {
       "type": 0,
@@ -7481,12 +7845,6 @@
     {
       "type": 0,
       "value": "."
-    }
-  ],
-  "LgLqaZ": [
-    {
-      "type": 0,
-      "value": "Every day"
     }
   ],
   "LjLH6x": [
@@ -7675,6 +8033,12 @@
       "value": "Chose which read counts"
     }
   ],
+  "Lz6oIg": [
+    {
+      "type": 0,
+      "value": "What you did, what you expected, and what happened instead"
+    }
+  ],
   "M+B6hZ": [
     {
       "type": 0,
@@ -7691,6 +8055,24 @@
     {
       "type": 0,
       "value": "Create the account"
+    }
+  ],
+  "M1nkbc": [
+    {
+      "type": 0,
+      "value": "From version"
+    }
+  ],
+  "M8cuLL": [
+    {
+      "type": 0,
+      "value": "The system would not hand the device over: its own driver or another program is holding it. Close whatever else uses it and try again."
+    }
+  ],
+  "MA88kG": [
+    {
+      "type": 0,
+      "value": "Mac"
     }
   ],
   "MB4jic": [
@@ -7727,12 +8109,6 @@
     {
       "type": 0,
       "value": "CPU, % of each copy's limit"
-    }
-  ],
-  "MJUfhY": [
-    {
-      "type": 0,
-      "value": "No printing"
     }
   ],
   "MJf98d": [
@@ -7809,6 +8185,12 @@
     {
       "type": 0,
       "value": "Category"
+    }
+  ],
+  "MUTkgn": [
+    {
+      "type": 0,
+      "value": "Open it and drag the app to Applications. For Apple silicon and Intel alike."
     }
   ],
   "MUlMR+": [
@@ -8015,6 +8397,12 @@
       "value": "Own slip"
     }
   ],
+  "N0ANAm": [
+    {
+      "type": 0,
+      "value": "Choose a start lane on the Start check screen first, with somebody of another lane still to start"
+    }
+  ],
   "N12svA": [
     {
       "type": 0,
@@ -8059,6 +8447,12 @@
       "value": "Testers"
     }
   ],
+  "NDoSDQ": [
+    {
+      "type": 0,
+      "value": "No cloud is chosen, so this machine keeps to itself. Choose one in the settings."
+    }
+  ],
   "NI/vzO": [
     {
       "type": 0,
@@ -8085,6 +8479,12 @@
     {
       "type": 0,
       "value": "Name"
+    }
+  ],
+  "NLEaGQ": [
+    {
+      "type": 0,
+      "value": "Local network, server"
     }
   ],
   "NPZ91D": [
@@ -8147,6 +8547,12 @@
       "value": "Takes effect within about ten seconds. The races already on this machine stay where they are — only where it syncs them changes, so a race pushed to one deployment is not moved to the other."
     }
   ],
+  "NX/99J": [
+    {
+      "type": 0,
+      "value": "soon"
+    }
+  ],
   "NXfjEj": [
     {
       "type": 0,
@@ -8169,6 +8575,12 @@
     {
       "type": 0,
       "value": "Clear filter"
+    }
+  ],
+  "NfqkPj": [
+    {
+      "type": 0,
+      "value": "Serial port"
     }
   ],
   "NgTfs8": [
@@ -8219,6 +8631,12 @@
     {
       "type": 0,
       "value": "Stopped"
+    }
+  ],
+  "NoCrwK": [
+    {
+      "type": 0,
+      "value": "Not connected; this browser knows a cable from before"
     }
   ],
   "Nr2uKZ": [
@@ -8401,12 +8819,6 @@
       "value": "Class"
     }
   ],
-  "OIi/5z": [
-    {
-      "type": 0,
-      "value": "The wait before each card is drawn somewhere in this range, so the cards clump and thin out the way they do at a finish."
-    }
-  ],
   "OKhipJ": [
     {
       "type": 0,
@@ -8453,6 +8865,12 @@
     {
       "type": 0,
       "value": "Looking for newer changes…"
+    }
+  ],
+  "OSFNeo": [
+    {
+      "type": 0,
+      "value": "Too many reports from here for now. Try again in an hour, or write to us."
     }
   ],
   "OSzAAI": [
@@ -8595,6 +9013,12 @@
       "value": "Sprint relay: woman, man, man, woman; teams of three in the masters classes."
     }
   ],
+  "OqiKXh": [
+    {
+      "type": 0,
+      "value": "Dialog"
+    }
+  ],
   "OsaCur": [
     {
       "type": 0,
@@ -8731,12 +9155,6 @@
       "value": "Only runners who have started"
     }
   ],
-  "PJazqX": [
-    {
-      "type": 0,
-      "value": "Bluetooth LE printer…"
-    }
-  ],
   "PKjaCd": [
     {
       "type": 0,
@@ -8773,6 +9191,12 @@
       "value": "Demo"
     }
   ],
+  "PVjVvs": [
+    {
+      "type": 0,
+      "value": "Disconnect"
+    }
+  ],
   "PXvjhj": [
     {
       "type": 0,
@@ -8789,6 +9213,12 @@
     {
       "type": 0,
       "value": "Handing it back"
+    }
+  ],
+  "PaYMH1": [
+    {
+      "type": 0,
+      "value": "Local network"
     }
   ],
   "Pc9lhz": [
@@ -8965,12 +9395,6 @@
       "value": "Length"
     }
   ],
-  "Q4+Rsj": [
-    {
-      "type": 0,
-      "value": "through an app on the same network"
-    }
-  ],
   "Q5UxTx": [
     {
       "type": 0,
@@ -9099,6 +9523,12 @@
       "value": "Add"
     }
   ],
+  "QVsy5e": [
+    {
+      "type": 0,
+      "value": "Installer (.exe)"
+    }
+  ],
   "QWirY5": [
     {
       "type": 0,
@@ -9117,10 +9547,16 @@
       "value": "Events"
     }
   ],
-  "QdXUPj": [
+  "Qezdjh": [
     {
       "type": 0,
-      "value": "Slips"
+      "value": "Apple"
+    }
+  ],
+  "Qf/37Q": [
+    {
+      "type": 0,
+      "value": "My races"
     }
   ],
   "QfzCQe": [
@@ -9195,6 +9631,12 @@
       "value": ", except:"
     }
   ],
+  "Qmniqh": [
+    {
+      "type": 0,
+      "value": "Send the report"
+    }
+  ],
   "QnIHHh": [
     {
       "type": 0,
@@ -9243,6 +9685,12 @@
       "value": "Team"
     }
   ],
+  "Qtaf4/": [
+    {
+      "type": 0,
+      "value": "Settings"
+    }
+  ],
   "Qw5Clv": [
     {
       "type": 0,
@@ -9255,10 +9703,105 @@
       "value": "EOC sprint relay"
     }
   ],
+  "QwwDab": [
+    {
+      "type": 0,
+      "value": "Announced"
+    }
+  ],
   "QxNY9R": [
     {
       "type": 0,
       "value": "Give the event back to cloud"
+    }
+  ],
+  "R+MpSq": [
+    {
+      "type": 0,
+      "value": "Card "
+    },
+    {
+      "type": 1,
+      "value": "card"
+    },
+    {
+      "type": 0,
+      "value": ". "
+    },
+    {
+      "type": 5,
+      "value": "hasLane",
+      "options": {
+        "yes": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Their class is in the lane “"
+            },
+            {
+              "type": 1,
+              "value": "theirs"
+            },
+            {
+              "type": 0,
+              "value": "”"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Their class is in no lane"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": 0,
+      "value": "; this device serves “"
+    },
+    {
+      "type": 1,
+      "value": "served"
+    },
+    {
+      "type": 0,
+      "value": "”. "
+    },
+    {
+      "type": 5,
+      "value": "hasStart",
+      "options": {
+        "yes": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Starts at "
+            },
+            {
+              "type": 1,
+              "value": "start"
+            },
+            {
+              "type": 0,
+              "value": "; it is "
+            },
+            {
+              "type": 1,
+              "value": "now"
+            },
+            {
+              "type": 0,
+              "value": "."
+            }
+          ]
+        },
+        "other": {
+          "value": []
+        }
+      }
     }
   ],
   "R/cvW+": [
@@ -9309,6 +9852,12 @@
     {
       "type": 0,
       "value": "Start helping"
+    }
+  ],
+  "R6W+vA": [
+    {
+      "type": 0,
+      "value": "Safari"
     }
   ],
   "RBfXXE": [
@@ -9397,6 +9946,12 @@
       "value": "Print a test slip"
     }
   ],
+  "RNTJ3E": [
+    {
+      "type": 0,
+      "value": "No connection"
+    }
+  ],
   "RP2oaO": [
     {
       "type": 0,
@@ -9449,6 +10004,12 @@
     {
       "type": 0,
       "value": "Edited"
+    }
+  ],
+  "RhdjIs": [
+    {
+      "type": 0,
+      "value": "Put a card together"
     }
   ],
   "Ri4R9J": [
@@ -9789,6 +10350,12 @@
       "value": "Not while this machine is running a race. Installing restarts the application, which drops the timing station and the changes it is applying. Update once the race is over."
     }
   ],
+  "SRUBK4": [
+    {
+      "type": 0,
+      "value": "Connection"
+    }
+  ],
   "SW9DTc": [
     {
       "type": 0,
@@ -9813,6 +10380,12 @@
       "value": "That is unavailable, or you no longer have a role on it."
     }
   ],
+  "SZdvga": [
+    {
+      "type": 0,
+      "value": "Web Serial, a printer with a COM port only"
+    }
+  ],
   "Saiw96": [
     {
       "type": 0,
@@ -9823,6 +10396,12 @@
     {
       "type": 0,
       "value": "Stop letting helpers in?"
+    }
+  ],
+  "SeY6Vg": [
+    {
+      "type": 0,
+      "value": "Calendar"
     }
   ],
   "SgvWxT": [
@@ -9865,6 +10444,12 @@
     {
       "type": 0,
       "value": "Empty card"
+    }
+  ],
+  "Sr3Hww": [
+    {
+      "type": 0,
+      "value": "No reader connected yet"
     }
   ],
   "SrYAh0": [
@@ -10175,6 +10760,12 @@
       "value": "."
     }
   ],
+  "TfYEK9": [
+    {
+      "type": 0,
+      "value": "for a short race only"
+    }
+  ],
   "TjrVro": [
     {
       "type": 0,
@@ -10261,26 +10852,6 @@
       "value": "Copied from the machine running the race"
     }
   ],
-  "U1O9sT": [
-    {
-      "type": 0,
-      "value": "The "
-    },
-    {
-      "type": 8,
-      "value": "app",
-      "children": [
-        {
-          "type": 0,
-          "value": "Salg-O"
-        }
-      ]
-    },
-    {
-      "type": 0,
-      "value": " app on this computer asked to sign in. Continue with Google, and the app gets the sign-in."
-    }
-  ],
   "U3MhZR": [
     {
       "type": 0,
@@ -10313,12 +10884,6 @@
     {
       "type": 0,
       "value": "Promotional race"
-    }
-  ],
-  "U4zLsf": [
-    {
-      "type": 0,
-      "value": "Serving the race to the phones and laptops on the venue's network"
     }
   ],
   "U5OM6N": [
@@ -10427,16 +10992,22 @@
       "value": ", from this machine's environment."
     }
   ],
-  "ULkZEE": [
+  "UMZx7u": [
     {
       "type": 0,
-      "value": "Their run, a card no entry holds. The event cannot match it — the notice over the controls tells you whose it was, because you are the one checking whether the software noticed."
+      "value": "Offline"
     }
   ],
   "UNxH40": [
     {
       "type": 0,
       "value": "Empty"
+    }
+  ],
+  "URv8AA": [
+    {
+      "type": 0,
+      "value": "Choose a printer"
     }
   ],
   "UShNow": [
@@ -10471,6 +11042,12 @@
     {
       "type": 0,
       "value": "Add to the read"
+    }
+  ],
+  "UYr16o": [
+    {
+      "type": 0,
+      "value": "All downloads"
     }
   ],
   "UZE2Bd": [
@@ -10761,6 +11338,12 @@
       "value": "Move down"
     }
   ],
+  "VY6zBC": [
+    {
+      "type": 0,
+      "value": "no slips"
+    }
+  ],
   "Va5eZ1": [
     {
       "type": 0,
@@ -10863,6 +11446,12 @@
       "value": "Nothing printed since this page was opened."
     }
   ],
+  "VrB+/F": [
+    {
+      "type": 0,
+      "value": "today"
+    }
+  ],
   "VtzjZw": [
     {
       "type": 0,
@@ -10921,6 +11510,12 @@
     {
       "type": 0,
       "value": "World Championships (WOC)"
+    }
+  ],
+  "W3Dhnk": [
+    {
+      "type": 0,
+      "value": "Open as a page"
     }
   ],
   "W5zSsM": [
@@ -11001,24 +11596,16 @@
       "value": "Save as SVG"
     }
   ],
-  "WJogO2": [
-    {
-      "type": 0,
-      "value": "Connected to "
-    },
-    {
-      "type": 1,
-      "value": "name"
-    },
-    {
-      "type": 0,
-      "value": "."
-    }
-  ],
   "WK/58i": [
     {
       "type": 0,
       "value": "today"
+    }
+  ],
+  "WKHZkK": [
+    {
+      "type": 0,
+      "value": "What has been reported and what is being worked on is on a public board. A report sent through the form is read by us first; if we take it up, we write it up there ourselves, and what you wrote is not published."
     }
   ],
   "WKhfMh": [
@@ -11067,12 +11654,6 @@
       "value": "Dismiss"
     }
   ],
-  "WT9me/": [
-    {
-      "type": 0,
-      "value": "Local network"
-    }
-  ],
   "WWQNF6": [
     {
       "type": 0,
@@ -11117,6 +11698,12 @@
       "value": "The cards everybody drawn into a round would hand in — clean runs, mispunches and retirements in the proportions the format uses. They go through the same route a station's reads do, so the results that come out are the real computation."
     }
   ],
+  "WfEk5A": [
+    {
+      "type": 0,
+      "value": "AppImage"
+    }
+  ],
   "WfXpP/": [
     {
       "type": 0,
@@ -11127,12 +11714,6 @@
     {
       "type": 0,
       "value": "Race information changed"
-    }
-  ],
-  "WkzAfI": [
-    {
-      "type": 0,
-      "value": "At the race"
     }
   ],
   "WnO+AM": [
@@ -11291,6 +11872,12 @@
       "value": "Public"
     }
   ],
+  "XGM5L5": [
+    {
+      "type": 0,
+      "value": "I would like something"
+    }
+  ],
   "XGjio1": [
     {
       "type": 0,
@@ -11327,16 +11914,22 @@
       "value": "Running here"
     }
   ],
+  "XWifvl": [
+    {
+      "type": 0,
+      "value": "The port would not open: another tab or another program has it open. Close that and try again."
+    }
+  ],
+  "XX9GgY": [
+    {
+      "type": 0,
+      "value": "Retired: no finish punch"
+    }
+  ],
   "XYPyP6": [
     {
       "type": 0,
       "value": "Course"
-    }
-  ],
-  "XYoCh1": [
-    {
-      "type": 0,
-      "value": "the system's print dialog"
     }
   ],
   "XakqFI": [
@@ -11363,6 +11956,12 @@
       "value": "Add a cell"
     }
   ],
+  "XfHSnL": [
+    {
+      "type": 0,
+      "value": "Low Energy"
+    }
+  ],
   "Xgn9sR": [
     {
       "type": 0,
@@ -11373,6 +11972,16 @@
     {
       "type": 0,
       "value": "They lose access to the event immediately."
+    }
+  ],
+  "XmmZ7C": [
+    {
+      "type": 0,
+      "value": "Another lane: "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "XnCuVS": [
@@ -11455,6 +12064,12 @@
       "value": "Card"
     }
   ],
+  "XuJPuy": [
+    {
+      "type": 0,
+      "value": "Which race and which screen helps. The version and the kind of device are added for you."
+    }
+  ],
   "XuZYua": [
     {
       "type": 0,
@@ -11507,12 +12122,6 @@
     {
       "type": 0,
       "value": "Drop the connection now"
-    }
-  ],
-  "Y5MWfM": [
-    {
-      "type": 0,
-      "value": "Update it from the application on that machine, under Local network."
     }
   ],
   "Y7BPfV": [
@@ -11597,12 +12206,6 @@
     {
       "type": 0,
       "value": "Save the competition as it is now to a file first (recommended)"
-    }
-  ],
-  "YWJa1t": [
-    {
-      "type": 0,
-      "value": "Oldest version"
     }
   ],
   "YWO1XZ": [
@@ -11709,6 +12312,12 @@
       "value": "Automatic split-time slip printing"
     }
   ],
+  "Yumqvy": [
+    {
+      "type": 0,
+      "value": "Settings"
+    }
+  ],
   "YvInBz": [
     {
       "type": 0,
@@ -11739,6 +12348,12 @@
     {
       "type": 0,
       "value": "Nothing to choose from yet."
+    }
+  ],
+  "YxgoN3": [
+    {
+      "type": 0,
+      "value": "Opened lately"
     }
   ],
   "YyBAIz": [
@@ -11811,6 +12426,12 @@
     {
       "type": 0,
       "value": "Picture"
+    }
+  ],
+  "ZFrHTk": [
+    {
+      "type": 0,
+      "value": "Run it; no administrator is needed. It then keeps itself up to date."
     }
   ],
   "ZG5er8": [
@@ -11905,6 +12526,12 @@
       "value": "The code is public under the MIT licence: anybody may read it, run it and build on it. Inside, the code calls itself steel, its first name."
     }
   ],
+  "ZcSqrq": [
+    {
+      "type": 0,
+      "value": "Every card is made as this type and read from its own memory layout."
+    }
+  ],
   "Zcu39P": [
     {
       "type": 0,
@@ -11969,6 +12596,18 @@
       "value": "(not set)"
     }
   ],
+  "ZneLen": [
+    {
+      "type": 0,
+      "value": "Screen"
+    }
+  ],
+  "ZrxLUN": [
+    {
+      "type": 0,
+      "value": "A card nobody entered"
+    }
+  ],
   "ZwpqeA": [
     {
       "type": 0,
@@ -12019,6 +12658,12 @@
     {
       "type": 0,
       "value": " from your account's address, and we will."
+    }
+  ],
+  "a1vK1i": [
+    {
+      "type": 0,
+      "value": "You sign in with Apple: Apple asks you to confirm once more, and your Apple sign-in for Salg-O is ended with the account."
     }
   ],
   "a2hWay": [
@@ -12523,16 +13168,16 @@
       "value": "Allow notifications"
     }
   ],
+  "bbdwzy": [
+    {
+      "type": 0,
+      "value": "Salg-O app"
+    }
+  ],
   "bc8pz7": [
     {
       "type": 0,
       "value": "read, with other punches"
-    }
-  ],
-  "bcYC5b": [
-    {
-      "type": 0,
-      "value": "as a serial port; not yet tried"
     }
   ],
   "bcg9Af": [
@@ -13307,6 +13952,12 @@
       "value": "A map on a race's page, showing where it is: Google Maps, or OpenStreetMap where a race has several venues. They load from Google, which may set cookies, and from the OpenStreetMap Foundation, which sets none. Without it, a link to the map is shown instead."
     }
   ],
+  "cpibO6": [
+    {
+      "type": 0,
+      "value": "No station connected yet"
+    }
+  ],
   "cq/tPV": [
     {
       "type": 0,
@@ -13325,6 +13976,12 @@
     {
       "type": 0,
       "value": "Who set what"
+    }
+  ],
+  "cx7p0U": [
+    {
+      "type": 0,
+      "value": "For a machine with no shop on it, or a copy to carry to the venue."
     }
   ],
   "cxnDmp": [
@@ -13473,6 +14130,12 @@
       "value": "The organisers keep this race's results for its own people. Ask them for the password, or for the link that holds it."
     }
   ],
+  "dDlhHT": [
+    {
+      "type": 0,
+      "value": "Remove"
+    }
+  ],
   "dEQXpW": [
     {
       "type": 0,
@@ -13495,6 +14158,12 @@
     {
       "type": 0,
       "value": "No matching competitions this month."
+    }
+  ],
+  "dJU7M8": [
+    {
+      "type": 0,
+      "value": "Report a problem, or ask for something"
     }
   ],
   "dKSYJ9": [
@@ -13521,6 +14190,12 @@
       "value": "Jitter (ms)"
     }
   ],
+  "dNFWa5": [
+    {
+      "type": 0,
+      "value": "This browser has neither Web Serial nor WebUSB, the only ways a page reaches a station on a cable."
+    }
+  ],
   "dQc9s8": [
     {
       "type": 0,
@@ -13531,6 +14206,12 @@
     {
       "type": 0,
       "value": "Round trip (ms)"
+    }
+  ],
+  "dUxYsa": [
+    {
+      "type": 0,
+      "value": "Make it executable (chmod +x) and run it. Nothing is installed; delete the file to remove it."
     }
   ],
   "dVNIzb": [
@@ -13614,10 +14295,28 @@
       "value": "Save file"
     }
   ],
+  "dm7h/C": [
+    {
+      "type": 0,
+      "value": "Package (.apk)"
+    }
+  ],
+  "dnxgpj": [
+    {
+      "type": 0,
+      "value": "Accented letters"
+    }
+  ],
   "dodRRt": [
     {
       "type": 0,
       "value": "Private"
+    }
+  ],
+  "dqSoWt": [
+    {
+      "type": 0,
+      "value": "Speed of the port"
     }
   ],
   "dramsp": [
@@ -13654,6 +14353,12 @@
     {
       "type": 0,
       "value": "Cards only from runners ticked off as started on the Start check screen, once their start time has passed — and each finishes before now."
+    }
+  ],
+  "dw0YI3": [
+    {
+      "type": 0,
+      "value": "No date"
     }
   ],
   "dyKiq0": [
@@ -13746,12 +14451,6 @@
       "value": "Before the race"
     }
   ],
-  "eDrw66": [
-    {
-      "type": 0,
-      "value": "Safari, iPhone and iPad"
-    }
-  ],
   "eGUS+i": [
     {
       "type": 0,
@@ -13794,6 +14493,20 @@
       "value": "Expires"
     }
   ],
+  "eT/Tlt": [
+    {
+      "type": 0,
+      "value": "A security problem does not belong here: write to "
+    },
+    {
+      "type": 1,
+      "value": "mail"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
   "eT1Mgx": [
     {
       "type": 0,
@@ -13834,6 +14547,12 @@
     {
       "type": 0,
       "value": "Upload (kbit/s)"
+    }
+  ],
+  "efK2eU": [
+    {
+      "type": 0,
+      "value": "Sending…"
     }
   ],
   "eiYPIs": [
@@ -14080,6 +14799,12 @@
       "value": "added"
     }
   ],
+  "f7ZHDU": [
+    {
+      "type": 0,
+      "value": "Continue with Apple"
+    }
+  ],
   "f9+b2+": [
     {
       "type": 0,
@@ -14102,6 +14827,12 @@
     {
       "type": 0,
       "value": "No class"
+    }
+  ],
+  "fHHfRg": [
+    {
+      "type": 0,
+      "value": "No start punch"
     }
   ],
   "fJnUM/": [
@@ -14128,10 +14859,22 @@
       "value": "Competition"
     }
   ],
+  "fOFHXz": [
+    {
+      "type": 0,
+      "value": "It connected, and nothing came back. Is this the right device, and is it switched on?"
+    }
+  ],
   "fOYnYb": [
     {
       "type": 0,
       "value": "Profile not found"
+    }
+  ],
+  "fQ6hMM": [
+    {
+      "type": 0,
+      "value": "Printer"
     }
   ],
   "fQM7PZ": [
@@ -14186,6 +14929,12 @@
     {
       "type": 0,
       "value": "entries added or changed since, start lists drawn since"
+    }
+  ],
+  "fWrgOC": [
+    {
+      "type": 0,
+      "value": "with SPORTident's USB driver"
     }
   ],
   "fY4AVO": [
@@ -14270,6 +15019,12 @@
       "value": "Nothing here yet."
     }
   ],
+  "fsWzlV": [
+    {
+      "type": 0,
+      "value": "Bluetooth is switched off on this device. Switch it on and try again."
+    }
+  ],
   "fuIo5x": [
     {
       "type": 0,
@@ -14330,6 +15085,12 @@
       "value": "Nobody listed — everybody gets what you chose above."
     }
   ],
+  "g4M0of": [
+    {
+      "type": 0,
+      "value": "Bluetooth"
+    }
+  ],
   "g61pRG": [
     {
       "type": 0,
@@ -14382,6 +15143,18 @@
       "value": "."
     }
   ],
+  "gCudFZ": [
+    {
+      "type": 0,
+      "value": "planned, in an app being prepared"
+    }
+  ],
+  "gE93LD": [
+    {
+      "type": 0,
+      "value": "A browser cannot do this by itself: it needs the app."
+    }
+  ],
   "gEFTB/": [
     {
       "type": 0,
@@ -14392,6 +15165,18 @@
     {
       "type": 0,
       "value": "Errors"
+    }
+  ],
+  "gHCdY6": [
+    {
+      "type": 0,
+      "value": "A card nobody entered"
+    }
+  ],
+  "gHRnF0": [
+    {
+      "type": 0,
+      "value": "Offline"
     }
   ],
   "gHUqrj": [
@@ -14488,6 +15273,12 @@
       "value": "Only managers and owners can see an event's history."
     }
   ],
+  "giMHfE": [
+    {
+      "type": 0,
+      "value": "Thank you, we have it"
+    }
+  ],
   "gjBRNc": [
     {
       "type": 1,
@@ -14564,6 +15355,12 @@
     {
       "type": 0,
       "value": "Users"
+    }
+  ],
+  "h4fLvD": [
+    {
+      "type": 0,
+      "value": "Update it from the application on that machine, under Settings."
     }
   ],
   "h65SqP": [
@@ -14924,6 +15721,12 @@
       "value": " · the beginning of this race's history"
     }
   ],
+  "hEytoS": [
+    {
+      "type": 0,
+      "value": "Disk image (.dmg)"
+    }
+  ],
   "hFg0jN": [
     {
       "type": 0,
@@ -15146,6 +15949,12 @@
       "value": "Manager"
     }
   ],
+  "hOHyM1": [
+    {
+      "type": 0,
+      "value": "For a printer on a USB cable, on Android, Linux, macOS or ChromeOS. Connect it once; after a reload this page opens it again by itself. On Windows the system keeps the printer to itself: use a serial port there."
+    }
+  ],
   "hPjfn1": [
     {
       "type": 1,
@@ -15294,6 +16103,16 @@
     {
       "type": 0,
       "value": " of the change log put back from the file."
+    }
+  ],
+  "hShBp9": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " is disconnected and forgotten on this device. To print on it again it has to be chosen and connected again."
     }
   ],
   "hUp1": [
@@ -15525,6 +16344,12 @@
       "value": "Download (kbit/s)"
     }
   ],
+  "hdtzWQ": [
+    {
+      "type": 0,
+      "value": "From a shop"
+    }
+  ],
   "hfB7kV": [
     {
       "type": 0,
@@ -15535,12 +16360,6 @@
     {
       "type": 0,
       "value": "It is shown only now: copy what you need before closing this. It can be revoked on your profile."
-    }
-  ],
-  "hg25qU": [
-    {
-      "type": 0,
-      "value": "updates itself"
     }
   ],
   "hgZrhp": [
@@ -15665,6 +16484,12 @@
       "value": "Edit"
     }
   ],
+  "i10d44": [
+    {
+      "type": 0,
+      "value": "WebUSB"
+    }
+  ],
   "i4hji7": [
     {
       "type": 0,
@@ -15685,6 +16510,16 @@
     {
       "type": 1,
       "value": "id"
+    }
+  ],
+  "i7bIjs": [
+    {
+      "type": 0,
+      "value": "Connection: "
+    },
+    {
+      "type": 1,
+      "value": "state"
     }
   ],
   "i8pa67": [
@@ -15755,12 +16590,6 @@
     {
       "type": 0,
       "value": "Anyone signed in will see it in the directory and be able to ask to join."
-    }
-  ],
-  "iM72mx": [
-    {
-      "type": 0,
-      "value": "Local network"
     }
   ],
   "iMy6jL": [
@@ -15847,6 +16676,12 @@
     {
       "type": 0,
       "value": "Single race"
+    }
+  ],
+  "ia2r/z": [
+    {
+      "type": 0,
+      "value": "This browser cannot reach such a device. Use Chrome or Edge, or the Salg-O app."
     }
   ],
   "iawgQ7": [
@@ -16507,6 +17342,12 @@
       "value": "List settings"
     }
   ],
+  "jBcV9o": [
+    {
+      "type": 0,
+      "value": "Something went wrong with the device."
+    }
+  ],
   "jDM8Tl": [
     {
       "type": 0,
@@ -16521,6 +17362,12 @@
       "value": ": after a competition's own slip, before the member's own and the server's."
     }
   ],
+  "jGiadv": [
+    {
+      "type": 0,
+      "value": "Change"
+    }
+  ],
   "jGwCLx": [
     {
       "type": 0,
@@ -16531,16 +17378,40 @@
       "value": "n"
     }
   ],
-  "jI7MQg": [
-    {
-      "type": 0,
-      "value": "No events on this machine yet. Join one from the cloud, or create one here."
-    }
-  ],
   "jIxr8r": [
     {
       "type": 0,
       "value": "Anything in the file that is missing here is put back — entries deleted by mistake, cards that were lost. Anything already here is left exactly as it is, including work done since the file was taken, and the whole merge is one entry in the history that can be undone in one press."
+    }
+  ],
+  "jJ6yJy": [
+    {
+      "type": 0,
+      "value": "This app ("
+    },
+    {
+      "type": 1,
+      "value": "client"
+    },
+    {
+      "type": 0,
+      "value": ") is too old for the server ("
+    },
+    {
+      "type": 1,
+      "value": "server"
+    },
+    {
+      "type": 0,
+      "value": "). Update it to "
+    },
+    {
+      "type": 1,
+      "value": "oldest"
+    },
+    {
+      "type": 0,
+      "value": " or newer; until then nothing is sent to or read from the cloud."
     }
   ],
   "jJUKky": [
@@ -16561,10 +17432,22 @@
       "value": "Tear off this slip"
     }
   ],
+  "jOCrOn": [
+    {
+      "type": 0,
+      "value": "An empty card"
+    }
+  ],
   "jRB5V/": [
     {
       "type": 0,
       "value": "Restore from a file"
+    }
+  ],
+  "jUA+XP": [
+    {
+      "type": 0,
+      "value": "paired or installed"
     }
   ],
   "jUMhy9": [
@@ -16595,6 +17478,12 @@
     {
       "type": 0,
       "value": "Handshake is off. Switch it on with SPORTident Config+ so cards are read when they are held on the station."
+    }
+  ],
+  "jfTEaS": [
+    {
+      "type": 0,
+      "value": "Web Serial, from Firefox 151"
     }
   ],
   "jfVW/k": [
@@ -16790,6 +17679,12 @@
       "value": "Start"
     }
   ],
+  "k6d5Sd": [
+    {
+      "type": 0,
+      "value": "Their run on a card no entry holds: the finish has to ask whose it was."
+    }
+  ],
   "k95juM": [
     {
       "type": 0,
@@ -16826,12 +17721,6 @@
     {
       "type": 0,
       "value": "All published races"
-    }
-  ],
-  "kEpY3+": [
-    {
-      "type": 0,
-      "value": "Keeping current"
     }
   ],
   "kFlyBv": [
@@ -16904,22 +17793,16 @@
       "value": "name"
     }
   ],
-  "kRyXpX": [
-    {
-      "type": 0,
-      "value": "The rest miss a control, take two out of order, or punch a post that is on no course here."
-    }
-  ],
   "kSPuLp": [
     {
       "type": 0,
       "value": "Profile"
     }
   ],
-  "kT3L2F": [
+  "kSXT0j": [
     {
       "type": 0,
-      "value": "Local network"
+      "value": "Switch the printer on, then search for it."
     }
   ],
   "kTEllQ": [
@@ -17014,10 +17897,22 @@
       "value": "Remove this piece"
     }
   ],
+  "knftZ0": [
+    {
+      "type": 0,
+      "value": "WebUSB, on a USB-OTG cable"
+    }
+  ],
   "ktgp5A": [
     {
       "type": 0,
       "value": "Your keys, on your profile"
+    }
+  ],
+  "kuXvNO": [
+    {
+      "type": 0,
+      "value": "The simplest way: the shop installs it and keeps it up to date."
     }
   ],
   "ky/kgq": [
@@ -17074,6 +17969,30 @@
       "value": "Edge padding"
     }
   ],
+  "lAmcqp": [
+    {
+      "type": 8,
+      "value": "app",
+      "children": [
+        {
+          "type": 0,
+          "value": "Salg-O"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " offers no downloads from here at the moment. Write to "
+    },
+    {
+      "type": 1,
+      "value": "mail"
+    },
+    {
+      "type": 0,
+      "value": " and we will send you one."
+    }
+  ],
   "lFWbMa": [
     {
       "type": 0,
@@ -17102,6 +18021,12 @@
       "value": "n"
     }
   ],
+  "lI255Y": [
+    {
+      "type": 0,
+      "value": "None"
+    }
+  ],
   "lIcs9l": [
     {
       "type": 0,
@@ -17114,6 +18039,12 @@
     {
       "type": 0,
       "value": "”?"
+    }
+  ],
+  "lJhrgm": [
+    {
+      "type": 0,
+      "value": "A page reaches a printer on a cable only through the system's print dialog, one press a slip: not usable at a finish."
     }
   ],
   "lJoV0w": [
@@ -17152,6 +18083,12 @@
     {
       "type": 0,
       "value": "The block's HTML"
+    }
+  ],
+  "lR7u8/": [
+    {
+      "type": 0,
+      "value": "Start lane"
     }
   ],
   "lREo8r": [
@@ -17248,6 +18185,12 @@
     {
       "type": 0,
       "value": "Send this machine's log"
+    }
+  ],
+  "lpltca": [
+    {
+      "type": 0,
+      "value": "Something does not work"
     }
   ],
   "lqRa/y": [
@@ -17414,12 +18357,6 @@
       "value": "The distance is missing: without it, start intervals are not checked."
     }
   ],
-  "mDeEAv": [
-    {
-      "type": 0,
-      "value": "always the newest"
-    }
-  ],
   "mDriXo": [
     {
       "type": 0,
@@ -17561,6 +18498,20 @@
     {
       "type": 0,
       "value": "Android app: a printer paired over Bluetooth"
+    }
+  ],
+  "mUBKnY": [
+    {
+      "type": 0,
+      "value": "Reports cannot be sent from here just now. Write to "
+    },
+    {
+      "type": 1,
+      "value": "mail"
+    },
+    {
+      "type": 0,
+      "value": " instead."
     }
   ],
   "mWTAjL": [
@@ -17763,12 +18714,6 @@
       "value": "Preview my profile"
     }
   ],
-  "mo3Wt2": [
-    {
-      "type": 0,
-      "value": "Web Serial, on the secure site"
-    }
-  ],
   "mo8eOk": [
     {
       "type": 0,
@@ -17931,10 +18876,22 @@
       "value": "Still saving — this is taking longer than usual. The connection may be slow."
     }
   ],
+  "nFkImQ": [
+    {
+      "type": 0,
+      "value": "The report could not be sent. Check the connection and try again, or write to us."
+    }
+  ],
   "nGbDM2": [
     {
       "type": 0,
       "value": "Class"
+    }
+  ],
+  "nHVNa4": [
+    {
+      "type": 0,
+      "value": "The cloud is not being asked or is not answering, so only the races held on this machine are listed. They open and work as they are."
     }
   ],
   "nHyDrF": [
@@ -17991,6 +18948,12 @@
     {
       "type": 0,
       "value": "My changes"
+    }
+  ],
+  "nZP2au": [
+    {
+      "type": 0,
+      "value": "We read every report before anything is published. If we take it up, we write the public ticket ourselves: what you write here, your screenshots and your address are never made public."
     }
   ],
   "neiUBj": [
@@ -18115,12 +19078,6 @@
     {
       "type": 0,
       "value": "Nothing is deleted, and changing it back restores it. Saving will:"
-    }
-  ],
-  "o6vGqq": [
-    {
-      "type": 0,
-      "value": "Events in the cloud"
     }
   ],
   "o7rQQc": [
@@ -18341,12 +19298,6 @@
       "value": "Club grants"
     }
   ],
-  "ohaHeN": [
-    {
-      "type": 0,
-      "value": "Somebody already read runs again — for a better time, or to put a mispunch right. Which run counts is the round's own rule."
-    }
-  ],
   "ojG9X0": [
     {
       "type": 0,
@@ -18479,6 +19430,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "otLQj8": [
+    {
+      "type": 0,
+      "value": "Press a cross to see why."
     }
   ],
   "ouUrkj": [
@@ -18752,6 +19709,12 @@
       "value": "Saved. The record is no longer in this view — the sorting or grouping moved it."
     }
   ],
+  "pDZbqG": [
+    {
+      "type": 0,
+      "value": "Reload"
+    }
+  ],
   "pEQOBr": [
     {
       "type": 0,
@@ -18768,6 +19731,26 @@
     {
       "type": 0,
       "value": "Requests to join"
+    }
+  ],
+  "pHH3oQ": [
+    {
+      "type": 0,
+      "value": "The "
+    },
+    {
+      "type": 8,
+      "value": "app",
+      "children": [
+        {
+          "type": 0,
+          "value": "Salg-O"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " app on this device asked to sign in. Continue, and the app gets the sign-in."
     }
   ],
   "pIdtgz": [
@@ -18788,6 +19771,12 @@
     {
       "type": 0,
       "value": " may do"
+    }
+  ],
+  "pKj31/": [
+    {
+      "type": 0,
+      "value": "A browser reaches a station or a Bluetooth device only on the secure site (salg-o.hu), not at a venue machine's address."
     }
   ],
   "pN50PY": [
@@ -18880,10 +19869,22 @@
       "value": "Label (SIAC, old one…)"
     }
   ],
+  "pbzEEZ": [
+    {
+      "type": 0,
+      "value": "In brackets under a browser: the ones built on its engine, which do what it does. Brave may have Web Bluetooth and Web Serial switched off in its settings."
+    }
+  ],
   "pcnu1E": [
     {
       "type": 0,
       "value": "Next"
+    }
+  ],
+  "pcvR1E": [
+    {
+      "type": 0,
+      "value": "Report a problem"
     }
   ],
   "pdbBP6": [
@@ -19042,10 +20043,10 @@
       "value": "Load older changes"
     }
   ],
-  "puFHzx": [
+  "psra3A": [
     {
       "type": 0,
-      "value": "SPORTident"
+      "value": "Coming up"
     }
   ],
   "pyQF5N": [
@@ -19132,10 +20133,10 @@
       "value": "Round"
     }
   ],
-  "qF5XG+": [
+  "qDYubf": [
     {
       "type": 0,
-      "value": "Writing to the card on the station"
+      "value": "Slip printer, USB"
     }
   ],
   "qFu/q0": [
@@ -19206,6 +20207,18 @@
       "value": "No station on this page"
     }
   ],
+  "qMHwGE": [
+    {
+      "type": 0,
+      "value": "iPhone, iPad"
+    }
+  ],
+  "qNrKV7": [
+    {
+      "type": 0,
+      "value": "Card type, borrowed cards, second runs"
+    }
+  ],
   "qO17va": [
     {
       "type": 0,
@@ -19214,6 +20227,12 @@
     {
       "type": 1,
       "value": "handle"
+    }
+  ],
+  "qOpyUm": [
+    {
+      "type": 0,
+      "value": "The website shows a race; the app runs one — on a laptop or a phone at the finish, with the station plugged in, with or without the internet. Signing in is the same account everywhere."
     }
   ],
   "qQaG9B": [
@@ -19246,6 +20265,12 @@
       "value": "Upload"
     }
   ],
+  "qXmUc8": [
+    {
+      "type": 0,
+      "value": "The report could not be accepted as it is. Check the title, the description and the address."
+    }
+  ],
   "qZqtZO": [
     {
       "type": 0,
@@ -19272,6 +20297,12 @@
     {
       "type": 0,
       "value": "This deployment cannot create accounts: it has no Firebase service-account key configured."
+    }
+  ],
+  "qb0PCt": [
+    {
+      "type": 0,
+      "value": "Screenshots (up to three)"
     }
   ],
   "qbLKWp": [
@@ -19322,6 +20353,12 @@
     {
       "type": 0,
       "value": "Save to a file with the change log"
+    }
+  ],
+  "qmHNq9": [
+    {
+      "type": 0,
+      "value": "No printer connected yet"
     }
   ],
   "qmNLzB": [
@@ -19538,6 +20575,12 @@
       "value": "These machines may talk to this one. What each person may then read or change is still decided by their own account and their role on the race."
     }
   ],
+  "rTteJd": [
+    {
+      "type": 0,
+      "value": "Chrome, Edge, Samsung Internet"
+    }
+  ],
   "rUCYM7": [
     {
       "type": 0,
@@ -19548,6 +20591,12 @@
     {
       "type": 0,
       "value": "Give them a role"
+    }
+  ],
+  "rWvxmf": [
+    {
+      "type": 0,
+      "value": "Retired: no finish punch"
     }
   ],
   "rYAeeT": [
@@ -19918,12 +20967,6 @@
       "value": "Results are public and need no account. Everything else — entries, the people organising, the cards that were read — is visible only to the organisers of that race."
     }
   ],
-  "rhycSA": [
-    {
-      "type": 0,
-      "value": "A station or a Bluetooth device is reached from a browser only on the secure site, not on a venue machine's address. Apps for Mac, iPhone and iPad are being prepared."
-    }
-  ],
   "ri2lok": [
     {
       "type": 0,
@@ -20052,6 +21095,12 @@
       "value": "OOC"
     }
   ],
+  "s21OLk": [
+    {
+      "type": 0,
+      "value": "Drawn from this range each time, so cards clump and thin out as at a finish."
+    }
+  ],
   "s3K4mx": [
     {
       "type": 0,
@@ -20078,10 +21127,22 @@
       "value": "Members"
     }
   ],
+  "sBKJs8": [
+    {
+      "type": 0,
+      "value": "What you would like, and what you would use it for"
+    }
+  ],
   "sBKcgU": [
     {
       "type": 0,
       "value": "run automatically on opening"
+    }
+  ],
+  "sBV+ZO": [
+    {
+      "type": 0,
+      "value": "SI station, Bluetooth LE"
     }
   ],
   "sC8sc8": [
@@ -20100,12 +21161,6 @@
     {
       "type": 0,
       "value": "Quarter-finals"
-    }
-  ],
-  "sENsu3": [
-    {
-      "type": 0,
-      "value": "Races this app is holding a copy of. These open and keep working with no signal."
     }
   ],
   "sGybWg": [
@@ -20242,16 +21297,6 @@
       "value": "handle"
     }
   ],
-  "sfpH/H": [
-    {
-      "type": 0,
-      "value": "Download for "
-    },
-    {
-      "type": 1,
-      "value": "platform"
-    }
-  ],
   "sgNLQe": [
     {
       "type": 0,
@@ -20278,22 +21323,28 @@
       "value": ", so Android hides the notice that this phone is running the race. The race keeps running in the background, but nothing on the phone says it must stay on."
     }
   ],
+  "sk28qN": [
+    {
+      "type": 0,
+      "value": "USB"
+    }
+  ],
   "smWNTS": [
     {
       "type": 0,
       "value": "Your session has ended, and an account cannot be renewed here without internet. Sign in with the race's phrase instead."
     }
   ],
+  "so/gDe": [
+    {
+      "type": 0,
+      "value": "Open one of the race's pages first — the readout list, for instance."
+    }
+  ],
   "spc/bx": [
     {
       "type": 0,
       "value": "Switch between light and dark mode"
-    }
-  ],
-  "sqEosI": [
-    {
-      "type": 0,
-      "value": "Updates"
     }
   ],
   "srzAvN": [
@@ -20740,6 +21791,12 @@
       "value": "Connect"
     }
   ],
+  "tKgeqz": [
+    {
+      "type": 0,
+      "value": "Chrome, Edge"
+    }
+  ],
   "tL9NCY": [
     {
       "type": 0,
@@ -20862,12 +21919,6 @@
       "value": "File"
     }
   ],
-  "u/DwTh": [
-    {
-      "type": 0,
-      "value": "not yet tried on the real device"
-    }
-  ],
   "u1VW/O": [
     {
       "type": 0,
@@ -20976,6 +22027,12 @@
       "value": "Members"
     }
   ],
+  "uN2fOl": [
+    {
+      "type": 0,
+      "value": "Filter"
+    }
+  ],
   "uNdM6u": [
     {
       "type": 0,
@@ -20998,20 +22055,6 @@
     {
       "type": 0,
       "value": "Salg-O is open source under the MIT licence, and is built from the open-source packages below. Each is the work of its authors, used under the licence named beside it. Names and logos of other organisations belong to them."
-    }
-  ],
-  "uQO2Me": [
-    {
-      "type": 0,
-      "value": "What has been reported and what is being worked on is on a public board. For now, send a report to "
-    },
-    {
-      "type": 1,
-      "value": "mail"
-    },
-    {
-      "type": 0,
-      "value": " and we put it there."
     }
   ],
   "uQaQoM": [
@@ -21444,6 +22487,12 @@
       "value": "It disappears from the competition's page, and its file is deleted."
     }
   ],
+  "vSXPJ+": [
+    {
+      "type": 0,
+      "value": "Settings"
+    }
+  ],
   "vTAJUk": [
     {
       "type": 0,
@@ -21578,6 +22627,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "vfYc1j": [
+    {
+      "type": 0,
+      "value": "A runner of another lane arrives"
     }
   ],
   "vfutm/": [
@@ -21724,6 +22779,12 @@
       "value": "Made by Salgótarjáni Dornyay SE. An independent project: not affiliated with the Hungarian Orienteering Federation (MTFSZ) or with SPORTident GmbH. SPORTident is a trademark of SPORTident GmbH."
     }
   ],
+  "w03u6l": [
+    {
+      "type": 0,
+      "value": "This machine: its connection to the cloud, the network around it, and the app itself."
+    }
+  ],
   "w0ZXYQ": [
     {
       "type": 0,
@@ -21838,12 +22899,6 @@
       "value": "No entry holds this card. Find the runner holding it — their card becomes this one — or enter them. Either way they are ticked off as started."
     }
   ],
-  "wMa1rq": [
-    {
-      "type": 0,
-      "value": "A Reader BT over Bluetooth"
-    }
-  ],
   "wQ/NCz": [
     {
       "type": 0,
@@ -21943,6 +22998,12 @@
       "value": " — start list"
     }
   ],
+  "whussB": [
+    {
+      "type": 0,
+      "value": "Bluetooth printer"
+    }
+  ],
   "wkE5Nu": [
     {
       "type": 0,
@@ -21977,12 +23038,6 @@
     {
       "type": 0,
       "value": "Disconnect"
-    }
-  ],
-  "wqHldm": [
-    {
-      "type": 0,
-      "value": "while the page stays open"
     }
   ],
   "wr7O0z": [
@@ -22181,6 +23236,12 @@
       "value": "Strictly necessary"
     }
   ],
+  "xPxVXd": [
+    {
+      "type": 0,
+      "value": "Online"
+    }
+  ],
   "xRlsqJ": [
     {
       "type": 0,
@@ -22295,6 +23356,12 @@
     {
       "type": 0,
       "value": "Its link comes once it is saved."
+    }
+  ],
+  "xhFHRC": [
+    {
+      "type": 0,
+      "value": "The device stopped answering. Is the cable in, and is it switched on?"
     }
   ],
   "xioMC8": [
@@ -22427,6 +23494,12 @@
       "value": "One stage in the dark. Set the start by the sunset."
     }
   ],
+  "y+8cFz": [
+    {
+      "type": 0,
+      "value": "Now and next"
+    }
+  ],
   "y+e0E/": [
     {
       "type": 0,
@@ -22445,10 +23518,22 @@
       "value": "95th percentile"
     }
   ],
+  "y2gAKM": [
+    {
+      "type": 0,
+      "value": "Not connected; it reconnects at the next slip if it can be reached"
+    }
+  ],
   "y3z4+U": [
     {
       "type": 0,
       "value": "Competition"
+    }
+  ],
+  "y4ZvPb": [
+    {
+      "type": 0,
+      "value": "The other machines this one can see here, and which of them may talk to it."
     }
   ],
   "y63zWm": [
@@ -22595,12 +23680,6 @@
       "value": "None found. Put the Service/OFF card on the reader and search again within twenty seconds."
     }
   ],
-  "yXeY+/": [
-    {
-      "type": 0,
-      "value": "The Bluetooth printer is not connected"
-    }
-  ],
   "yY12yA": [
     {
       "type": 0,
@@ -22705,12 +23784,6 @@
       "value": "Times"
     }
   ],
-  "ysVxtF": [
-    {
-      "type": 0,
-      "value": "A card was just read, and no round has been chosen yet. A competitor runs every round on one card, so a read filed under no round belongs to nobody's results — this one is being held until you say where it goes."
-    }
-  ],
   "yvYig5": [
     {
       "type": 0,
@@ -22787,6 +23860,26 @@
       "value": "when"
     }
   ],
+  "z21XMO": [
+    {
+      "type": 0,
+      "value": "at the venue machine's address"
+    }
+  ],
+  "z3Y69y": [
+    {
+      "type": 0,
+      "value": "Earlier ("
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")"
+    }
+  ],
   "z58mds": [
     {
       "type": 0,
@@ -22797,16 +23890,6 @@
     {
       "type": 0,
       "value": "Activity"
-    }
-  ],
-  "z79U3/": [
-    {
-      "type": 1,
-      "value": "name"
-    },
-    {
-      "type": 0,
-      "value": " is not connected; it reconnects at the next slip if it is in range."
     }
   ],
   "z8TZB3": [
@@ -22843,6 +23926,12 @@
       "value": ". Narrow the period to see the rest."
     }
   ],
+  "zAiveS": [
+    {
+      "type": 0,
+      "value": "Search for a printer"
+    }
+  ],
   "zC1W7I": [
     {
       "type": 0,
@@ -22853,6 +23942,12 @@
     {
       "type": 0,
       "value": "Other"
+    }
+  ],
+  "zGIJwT": [
+    {
+      "type": 0,
+      "value": "Your email address (if you want an answer)"
     }
   ],
   "zIAK0e": [
@@ -22869,6 +23964,12 @@
     {
       "type": 0,
       "value": " is running this event on the venue's own network and is not taking changes over the internet. This is a read-only view."
+    }
+  ],
+  "zMA0B5": [
+    {
+      "type": 0,
+      "value": "Change the printer?"
     }
   ],
   "zNGBdr": [
@@ -22939,6 +24040,12 @@
       "value": "Its own slip: competitions made from this preset start with it."
     }
   ],
+  "zd4WN3": [
+    {
+      "type": 0,
+      "value": "Clear all"
+    }
+  ],
   "zeOczO": [
     {
       "type": 0,
@@ -22949,6 +24056,12 @@
     {
       "type": 0,
       "value": "In the cloud"
+    }
+  ],
+  "zftuaM": [
+    {
+      "type": 0,
+      "value": "In one line"
     }
   ],
   "ziN/7U": [

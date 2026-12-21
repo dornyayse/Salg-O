@@ -3,15 +3,15 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   AstroidIcon,
   CheckIcon,
+  ChevronDownIcon,
   ClockIcon,
   CreditCardIcon,
-  LocateFixedIcon,
-  LocateIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
   SearchIcon,
   SettingsIcon,
+  UsersIcon,
   XIcon,
 } from "lucide-react";
 
@@ -30,11 +30,6 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -45,7 +40,9 @@ import { orderedStages } from "@/lib/stageOrder";
 import { cn } from "@/lib/utils";
 
 import { Field, useCollection } from "../common";
-import { classIn } from "./stageClasses";
+import { classIn, isSplit, splitsOn } from "./stageClasses";
+import { lanesOn, rememberedLane, rememberLane, type StartLane } from "./laneClasses";
+import { StartLanesDialog } from "./StartLanes";
 import { enters } from "./rounds";
 import { useFormatHost } from "../context";
 import {
@@ -90,7 +87,10 @@ type Competitor = Record<string, unknown> & {
 interface Category {
   id?: string;
   name?: string;
+  sex?: string;
   free_start?: boolean;
+  base?: string | null;
+  stage_ids?: string[];
 }
 
 type Status = "started" | "dns" | "late";
@@ -122,6 +122,8 @@ interface Due {
   /** The minute they were drawn, for saying so. */
   drawnMinute: number | null;
   className: string;
+  /** The class they run this round in, which is what a start lane holds. */
+  classId: string;
 }
 
 /** The wall clock, to the second: the box works in minutes, but people watch the seconds. */
@@ -178,22 +180,6 @@ function tickedAt(at: string): string {
 const checkId = (stageId: string, competitorId: string) =>
   `${stageId}-${competitorId}`;
 
-/** How long after their start a runner who went is folded to one line. */
-const SETTLED_AFTER = 3 * 60;
-
-/**
- * Whether a runner is done with at the start: started or late, and three minutes past the
- * minute they went at — their own, a late start's, or (a free start, which has none) the
- * moment they were ticked. `now` is seconds after the round's midnight, `zero` the round's.
- */
-function settledAt(due: Due, check: Check | undefined, now: number, zero: number): boolean {
-  if (check?.status !== "started" && check?.status !== "late") return false;
-  const minute = typeof check.start_minute === "number" ? check.start_minute : due.minute;
-  if (typeof minute === "number") return now >= zero + minute * 60 + SETTLED_AFTER;
-  const at = check.at ? Date.parse(check.at) : NaN;
-  return Number.isFinite(at) && Date.now() >= at + SETTLED_AFTER * 1000;
-}
-
 /** Where this device remembers whether a passed minute marks its runners DNS. */
 const AUTO_DNS_KEY = "steel.startCheck.autoDns";
 
@@ -228,6 +214,7 @@ export function StartCheck() {
   const competitors = useCollection<Competitor>("competitors");
   const categories = useCollection<Category>("categories");
   const checks = useCollection<Check>("start_checks");
+  const laneDocs = useCollection<StartLane>("start_lanes");
 
   const ordered = orderedStages(stages.items);
   const [chosen, setChosen] = useState("");
@@ -239,6 +226,19 @@ export function StartCheck() {
       : "") ||
     String(ordered[0]?.id ?? "");
   const stage = ordered.find((s) => s.id === stageId);
+
+  // **The lane this device serves** (`laneClasses`): its classes are the whole of what the
+  // screen lists, counts, sweeps and calls. Remembered per device and round; a lane deleted
+  // since is every lane again.
+  const lanes = lanesOn(laneDocs.items, stageId);
+  const [, laneChosen] = useState(0);
+  const remembered = rememberedLane(event.id, stageId);
+  const lane = lanes.find((l) => l.id === remembered);
+  const chooseLane = (id: string) => {
+    rememberLane(event.id, stageId, id);
+    laneChosen((n) => n + 1);
+  };
+  const laneClasses = lane ? (lane.category_ids ?? []).join("|") : null;
   const zero =
     clockSeconds(stage?.zero_time) ??
     clockSeconds(String(full.schema?.config?.zero_time ?? "")) ??
@@ -263,9 +263,12 @@ export function StartCheck() {
   const calling = Math.floor((now + lead * 60 - zero) / 60);
 
   const [search, setSearch] = useState("");
-  // Which half of the start is on screen: the classes called by the minute, or the ones that
-  // start when ready. Two queues at two ends of a start, usually two people.
-  const [tab, setTab] = useState<"timed" | "free">("timed");
+  // What is on screen: the minute being called and nothing else, or the whole round's list.
+  const [view, setView] = useState<"now" | "list">("now");
+  // The runner whose sheet is open, by id, so the sheet shows them as they are now.
+  const [opened, setOpened] = useState<string | null>(null);
+  const [laneOpen, setLaneOpen] = useState(false);
+  const [lanesEditing, setLanesEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoDns, setAutoDnsState] = useState(rememberedAutoDns);
   const setAutoDns = (on: boolean) => {
@@ -299,7 +302,7 @@ export function StartCheck() {
   const checkOf = (competitorId: string): Check | undefined =>
     checkById.get(checkId(stageId, competitorId));
 
-  const { drawn, free } = useMemo(() => {
+  const { drawn: allDrawn, free: allFree } = useMemo(() => {
     const people = new Map(
       competitors.items.map((c) => [String(c.id ?? ""), c]),
     );
@@ -327,6 +330,7 @@ export function StartCheck() {
         minute: movedTo.get(String(competitor.id)) ?? row.start_minute,
         drawnMinute: row.start_minute,
         className: name(classIn(competitor, stageId)),
+        classId: classIn(competitor, stageId),
       });
     }
     // Somebody entered at the start with a card nobody held: no row in the draw, a minute
@@ -336,7 +340,13 @@ export function StartCheck() {
       if (!competitor || drawnIds.has(id) || competitor.vacant === true) continue;
       if (classOf.get(classIn(competitor, stageId))?.free_start === true) continue;
       drawnIds.add(id);
-      drawn.push({ competitor, minute, drawnMinute: null, className: name(classIn(competitor, stageId)) });
+      drawn.push({
+        competitor,
+        minute,
+        drawnMinute: null,
+        className: name(classIn(competitor, stageId)),
+        classId: classIn(competitor, stageId),
+      });
     }
     drawn.sort(
       (a, b) =>
@@ -360,6 +370,7 @@ export function StartCheck() {
         minute: null,
         drawnMinute: null,
         className: name(classIn(competitor, stageId)),
+        classId: classIn(competitor, stageId),
       }))
       .sort(
         (a, b) =>
@@ -370,6 +381,22 @@ export function StartCheck() {
       );
     return { drawn, free };
   }, [competitors.items, categories.items, startList.items, checks.items, stageId]);
+
+  // This device's share of them.
+  const served = laneClasses === null ? null : new Set(laneClasses.split("|"));
+  const drawn = served ? allDrawn.filter((d) => served.has(d.classId)) : allDrawn;
+  const free = served ? allFree.filter((d) => served.has(d.classId)) : allFree;
+  const everyone = allDrawn.concat(allFree);
+
+  // The classes run in this round — a divided class as its heats or finals here — and how
+  // many start in each, for arranging the lanes.
+  const roundClasses = categories.items.filter((c) =>
+    isSplit(c) ? (c.stage_ids ?? []).includes(stageId) : splitsOn(categories.items, String(c.id), stageId).length === 0,
+  );
+  const runnersIn = new Map<string, number>();
+  for (const due of everyone) {
+    runnersIn.set(due.classId, (runnersIn.get(due.classId) ?? 0) + 1);
+  }
 
   // Cards somebody holds now — on an entry, or given at the start this round — so the list of
   // strays leaves out a card that has become somebody's since it was held.
@@ -398,7 +425,7 @@ export function StartCheck() {
       .map((v) => String(v ?? "").toLowerCase())
       .some((v) => v.includes(needle));
 
-  const minutes = useMemo(() => {
+  const minutes = (() => {
     const out = new Map<number, Due[]>();
     for (const due of drawn) {
       const list = out.get(due.minute ?? 0) ?? [];
@@ -414,7 +441,7 @@ export function StartCheck() {
     const all: [number, Due[]][] = [];
     for (let m = first; m <= last; m++) all.push([m, out.get(m) ?? []]);
     return all;
-  }, [drawn]);
+  })();
 
   const statusOf = (due: Due) =>
     checkOf(String(due.competitor.id))?.status || "";
@@ -513,6 +540,7 @@ export function StartCheck() {
     comment: setCommenting,
     late: setLate,
     move: setMoving,
+    open: (due) => setOpened(String(due.competitor.id)),
   }));
 
   /**
@@ -551,142 +579,160 @@ export function StartCheck() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoDns, can.record, otherDay, midnight, callingMinute, drawn, checks.items, checks.loading, startList.loading, competitors.loading]);
 
-  // Follows the clock when asked to — off at first, so the page stays where somebody put it:
-  // the minute being called scrolls into view as it changes, unless somebody is searching.
-  const callingRef = useRef<HTMLDivElement | null>(null);
-  const [follow, setFollow] = useState(false);
-  useEffect(() => {
-    if (follow && !needle)
-      callingRef.current?.scrollIntoView({
-        block: "start",
-        behavior: "smooth",
-      });
-  }, [calling, follow, needle, stageId]);
 
   const loading = startList.loading || competitors.loading || stages.loading;
   // Nobody is being called before the round's own day has begun (`now` is measured from its
   // midnight, so it is negative until then); after it, every minute is past.
   const firstCalled = now < 0 ? undefined : minutes.find(([m]) => m >= calling)?.[0];
 
-  // After the demo's set-to-now: the minute it set the round by, the first with somebody
-  // waiting after the last one anybody was dealt with in.
-  const [jumpToNext, setJumpToNext] = useState(false);
-  // After the last minute somebody was dealt with in, as the set-to-now reads it — not the
-  // first unticked straggler further back.
-  const reached = minutes.reduce((last, [m, list]) => (list.some((d) => statusOf(d)) ? m : last), -1);
-  const firstOpen = minutes.find(([m, list]) => m > reached && list.some((d) => !statusOf(d)))?.[0];
-  // Taken once the minute is known: an object each time, so the same minute twice jumps twice.
-  const [jumpTo, setJumpTo] = useState<{ minute: number } | null>(null);
-  if (jumpToNext && firstOpen !== undefined) {
-    setJumpToNext(false);
-    setJumpTo({ minute: firstOpen });
-  }
+  // The whole list opens on the minute being called.
+  const callingRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!jumpTo) return;
-    const jump = () =>
-      document.querySelector(`[data-start-minute="${jumpTo.minute}"]`)?.scrollIntoView({ block: "start" });
-    // A frame later, once the dialog has let go of the page's scrolling; and again once the
-    // rows above have folded to their new time, which moves everything under them.
-    // Not cleared on the way out: turning the jump off is what re-runs this effect.
-    requestAnimationFrame(jump);
-    window.setTimeout(jump, 600);
-  }, [jumpTo]);
+    if (view === "list") callingRef.current?.scrollIntoView({ block: "start" });
+  }, [view, stageId]);
+
+  const everyDue = drawn.concat(free);
+  const total = everyDue.length;
+  const dealtWith = counts.started + counts.dns;
+  const missed = drawn.filter((d) => (d.minute ?? 0) < calling && !statusOf(d));
+  const allMissedDidNotStart = async () => {
+    const yes = await confirm({
+      title: t("Mark {count} as not started?", { count: missed.length }),
+      description: t("Everybody whose minute has been called and who has not been ticked off. Their result for this stage becomes DNS unless their card is read at the finish."),
+      confirmLabel: t("Did not start"),
+      destructive: true,
+    });
+    if (!yes) return;
+    await api.operation(
+      t("Marked the runners who missed their start as not started"),
+      async () => {
+        for (const due of missed) await write(due, "dns");
+      },
+      "start_check.dns_missed",
+    );
+  };
+  // What "Now" shows: the minute being called, and the two after it that hold somebody.
+  const current = minutes.find(([m]) => m === calling)?.[1] ?? [];
+  const coming = minutes.filter(([m, list]) => m > calling && list.length > 0).slice(0, 2);
+  const firstMinute = minutes[0]?.[0];
+  const lastMinute = minutes[minutes.length - 1]?.[0];
+  const freeWaiting = free.filter((d) => !statusOf(d));
+  const found = needle ? everyDue.filter(matches) : [];
+  const openedDue = opened ? everyone.find((d) => String(d.competitor.id) === opened) : undefined;
+  const clock = (minute: number) => timeOfDay(zero + minute * 60).slice(0, 5);
+  const card = (due: Due) => (
+    <RunnerCard
+      key={String(due.competitor.id)}
+      due={due}
+      check={checkOf(String(due.competitor.id))}
+      canWrite={can.record}
+      actions={actions}
+      zero={zero}
+    />
+  );
+  const line = (due: Due, withTime = false) => (
+    <RunnerLine
+      key={String(due.competitor.id)}
+      due={due}
+      check={checkOf(String(due.competitor.id))}
+      actions={actions}
+      time={withTime && due.minute !== null ? clock(due.minute) : undefined}
+    />
+  );
+  // Asked once per device and round, where there are lanes to choose from.
+  const mustChoose = lanes.length > 0 && remembered === null && !lanesEditing;
 
   return (
-    <div className="grid gap-4">
-      {/* **The call clock, search and settings stay under the bar** while the minutes
-          scroll: the runner in front of the table is found by name whatever minute the page
-          is on, and the clock the box calls by is always in sight. Sticky rather than fixed,
-          so they hold their own place at the top and cover nothing there. */}
-      <div className="sticky top-[calc(var(--bar-offset)+0.5rem)] z-30 grid w-fit justify-items-start gap-1">
-      {/* The call clock: the time of day plus the lead, so it reads the start time of whoever
-          is being called this second. No box: an outline in the page's own colour keeps it
-          legible over the rows scrolling under it. On another day nobody is being called,
-          and what is said instead is the round's date. */}
-      <div className="px-2 font-mono text-lg font-bold tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:3px_var(--background)] drop-shadow-sm">
-        {otherDay ? (
-          <span className="text-sm font-semibold">{t("The round is on {date}", { date: otherDay })}</span>
-        ) : (
-          <WallClock shift={lead * 60} />
-        )}
-      </div>
-      <div className="flex w-fit items-center gap-1 rounded-full border bg-background/95 p-1 shadow-lg backdrop-blur">
-        <div className="relative w-56 sm:w-72">
-          <SearchIcon
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.currentTarget.value)}
-            placeholder={t("Name, card, bib or club")}
-            aria-label={t("Name, card, bib or club")}
-            className="h-8 rounded-full pl-8"
-          />
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+      {/* **What the start works by stays under the bar**: the call clock, whose lane this is,
+          how far the lane has got, and the search for whoever walks up. */}
+      <div className="sticky top-[calc(var(--bar-offset)+0.25rem)] z-30 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border bg-background/95 p-2 shadow-sm backdrop-blur">
+        <div className="flex items-center gap-2">
+          <div className="shrink-0">
+            <div className="text-[0.7rem] leading-none font-medium tracking-wide text-muted-foreground uppercase">
+              {otherDay ? t("The round is on {date}", { date: otherDay }) : t("Calling")}
+            </div>
+            <div className="font-mono text-3xl leading-tight font-bold tabular-nums">
+              <WallClock shift={lead * 60} />
+            </div>
+          </div>
+          <span className="flex-1" aria-hidden />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 min-w-0 shrink gap-1.5 px-3"
+            onClick={() => setLaneOpen(true)}
+            aria-label={t("Start lane")}
+          >
+            <UsersIcon className="size-4 shrink-0" aria-hidden />
+            <span className="truncate">{lane ? lane.name : t("Every lane")}</span>
+            <ChevronDownIcon className="size-4 shrink-0 opacity-60" aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="size-10 shrink-0"
+            aria-label={t("Start settings")}
+            title={t("Start settings")}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <SettingsIcon className="size-5" aria-hidden />
+          </Button>
         </div>
-        <StrayCards stageId={stageId} zero={zero} midnight={midnight} heldCards={heldCards} />
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={cn(
-            "size-8 rounded-full",
-            follow && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-          )}
-          aria-pressed={follow}
-          aria-label={t("Follow the clock")}
-          title={t("Follow the clock")}
-          onClick={() => setFollow((on) => !on)}
-        >
-          {follow ? (
-            <LocateFixedIcon className="size-4" aria-hidden />
-          ) : (
-            <LocateIcon className="size-4" aria-hidden />
-          )}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="size-8 rounded-full"
-          aria-label={t("Start settings")}
-          title={t("Start settings")}
-          onClick={() => setSettingsOpen(true)}
-        >
-          <SettingsIcon className="size-4" aria-hidden />
-        </Button>
-      </div>
-      {/* Only where the round has both kinds. A search looks through both whichever is open:
-          the runner in front of the table is found by name, not by knowing their class. */}
-      {drawn.length > 0 && free.length > 0 ? (
-        <div
-          role="tablist"
-          aria-label={t("Start list")}
-          className="flex w-fit gap-0.5 rounded-full border bg-background/95 p-0.5 text-xs shadow-sm backdrop-blur"
-        >
-          {(
-            [
-              ["timed", t("With a start time"), drawn.length],
-              ["free", t("Free start"), free.length],
-            ] as const
-          ).map(([value, label, count]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => setTab(value)}
-              className={cn(
-                "cursor-pointer rounded-full px-3 py-1 font-medium transition-colors",
-                tab === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label} <span className="tabular-nums opacity-70">{count}</span>
-            </button>
-          ))}
+        {/* How far the lane has got: everybody dealt with out of everybody due. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <div className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-[width]"
+              style={{ width: `${total > 0 ? (dealtWith / total) * 100 : 0}%` }}
+            />
+          </div>
+          <span className="tabular-nums">
+            {t("{started} started · {dns} absent · {total} in all", { started: counts.started, dns: counts.dns, total })}
+          </span>
         </div>
-      ) : null}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.currentTarget.value)}
+              placeholder={t("Name, card, bib or club")}
+              aria-label={t("Name, card, bib or club")}
+              className="h-10 pl-9"
+            />
+          </div>
+          <StrayCards stageId={stageId} zero={zero} midnight={midnight} heldCards={heldCards} />
+          <div role="tablist" aria-label={t("View")} className="flex shrink-0 rounded-md border p-0.5">
+            {(
+              [
+                ["now", t("Being called")],
+                ["list", t("List")],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={view === value && !needle}
+                onClick={() => {
+                  setSearch("");
+                  setView(value);
+                }}
+                className={cn(
+                  "h-9 cursor-pointer rounded px-3 text-sm font-medium transition-colors",
+                  view === value && !needle ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
@@ -694,6 +740,23 @@ export function StartCheck() {
           <DialogHeader>
             <DialogTitle>{t("Start settings")}</DialogTitle>
           </DialogHeader>
+          {/* Which round, only when there is a choice. */}
+          {ordered.length > 1 ? (
+            <Field label={t("Stage")}>
+              <Select value={stageId} onValueChange={setChosen}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ordered.map((s) => (
+                    <SelectItem key={s.id} value={String(s.id)}>
+                      {s.name || t("Stage")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : null}
           <Field label={t("Call up")}>
             <Select value={String(lead)} onValueChange={(v) => setLead(Number(v))}>
               <SelectTrigger className="w-full">
@@ -742,10 +805,9 @@ export function StartCheck() {
                   onDone={async () => {
                     setError(null);
                     await stages.reload();
-                    // Straight to the runner the round was set by, which is what somebody
-                    // pressing it wants to look at — not the minute being called, a lead ahead.
                     setSettingsOpen(false);
-                    setJumpToNext(true);
+                    setSearch("");
+                    setView("now");
                   }}
                   onError={setError}
                 />
@@ -755,148 +817,247 @@ export function StartCheck() {
         </DialogContent>
       </Dialog>
 
-      {/* Which round, only when there is a choice. */}
-      {ordered.length > 1 ? (
-        <Field label={t("Stage")}>
-          <Select value={stageId} onValueChange={setChosen}>
-            <SelectTrigger size="sm" className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ordered.map((s) => (
-                <SelectItem key={s.id} value={String(s.id)}>
-                  {s.name || t("Stage")}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+      {/* Whose lane this device is. Asked by itself the first time a round with lanes is
+          opened here, and behind the lane's name afterwards. */}
+      <Dialog open={laneOpen || mustChoose} onOpenChange={(open) => !open && (setLaneOpen(false), mustChoose && chooseLane(""))}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("Which lane is this device?")}</DialogTitle>
+            <DialogDescription>
+              {t("It lists, counts and calls only its own lane's runners. Remembered on this device for this round.")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {[{ id: "", name: t("Every lane"), category_ids: undefined as string[] | undefined }, ...lanes].map((l) => {
+              const on = (lane?.id ?? "") === String(l.id ?? "") && remembered !== null;
+              const n = l.category_ids
+                ? l.category_ids.reduce((sum, id) => sum + (runnersIn.get(id) ?? 0), 0)
+                : everyone.length;
+              return (
+                <button
+                  key={String(l.id)}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    chooseLane(String(l.id ?? ""));
+                    setLaneOpen(false);
+                  }}
+                  className={cn(
+                    "flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-4 text-left transition-colors",
+                    on ? "border-primary bg-primary/10" : "hover:bg-muted",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{l.name}</span>
+                    {l.category_ids ? (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {l.category_ids.map((id) => categories.items.find((c) => c.id === id)?.name ?? "").filter(Boolean).join(", ")}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{n}</span>
+                  {on ? <CheckIcon className="size-5 shrink-0 text-primary" aria-hidden /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {can.record ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setLaneOpen(false);
+                setLanesEditing(true);
+              }}
+            >
+              {lanes.length > 0 ? t("Arrange the lanes…") : t("Set up lanes…")}
+            </Button>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      {lanesEditing ? (
+        <StartLanesDialog
+          stageId={stageId}
+          lanes={lanes}
+          classes={roundClasses}
+          runners={runnersIn}
+          close={() => setLanesEditing(false)}
+          onSaved={async () => {
+            await laneDocs.reload();
+            setLaneOpen(true);
+          }}
+        />
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-700 dark:text-emerald-400">
-          {t("Started")} {counts.started}
-        </span>
-        <span className="rounded-full bg-destructive/10 px-3 py-1 text-destructive">
-          {t("Did not start")} {counts.dns}
-        </span>
-        <span
-          className={cn(
-            "rounded-full px-3 py-1",
-            counts.missed > 0
-              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          {t("Not ticked off yet")} {counts.missed}
-        </span>
-      </div>
 
       <RequestError error={error} />
 
       {loading ? (
         <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
-      ) : drawn.length === 0 && free.length === 0 ? (
+      ) : everyone.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {t("Nobody is drawn into this stage yet. Draw the start list first.")}
         </p>
-      ) : null}
+      ) : total === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("Nobody starts in this lane.")}</p>
+      ) : needle ? (
+        // **Somebody walked up**: found by name, card, bib or club across the whole lane,
+        // each with their start time, and one tap from everything the start can do for them.
+        <section className="grid gap-2">
+          <h2 className="text-sm font-medium text-muted-foreground">
+            {t("{n} found", { n: found.length })}
+          </h2>
+          <ul className="divide-y rounded-lg border">{found.slice(0, 60).map((due) => line(due, true))}</ul>
+        </section>
+      ) : view === "now" ? (
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+          {/* Called already, and nothing said of them: the start's loose ends, first. */}
+          {missed.length > 0 ? (
+            <details className="group rounded-lg border border-amber-500/50 bg-amber-500/10">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-amber-800 dark:text-amber-300 [&::-webkit-details-marker]:hidden">
+                <ChevronDownIcon className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                <span className="flex-1">{t("{n} missed their minute", { n: missed.length })}</span>
+              </summary>
+              <ul className="grid gap-2 px-2 pb-2 lg:grid-cols-2">{missed.map(card)}</ul>
+              {can.record ? (
+                <div className="px-2 pb-2">
+                  <Button variant="outline" className="w-full" onClick={() => void allMissedDidNotStart()}>
+                    {t("None of them started")}
+                  </Button>
+                </div>
+              ) : null}
+            </details>
+          ) : null}
 
-      <div className="grid gap-3">
-        {(needle || tab === "timed" || free.length === 0 ? minutes : []).map(([minute, list]) => {
-          const shown = list.filter(matches);
-          // While searching, only the minutes that hold somebody it matched.
-          if (needle && shown.length === 0) return null;
-          const past = minute < calling;
-          const called = minute === firstCalled;
-          const open = list.filter((d) => !statusOf(d)).length;
-          return (
-            <section
-              key={minute}
-              ref={called ? callingRef : undefined}
-              data-start-minute={minute}
-              className={cn(
-                // Clear of the bar and the sticky toolbar under it.
-                "scroll-mt-32 rounded-md border",
-                called && "border-primary ring-2 ring-primary/30",
-                past && open === 0 && "opacity-60",
-                list.length === 0 && !called && "opacity-60",
+          {drawn.length > 0 ? (
+            <section className="grid gap-2">
+              <h2 className="flex items-baseline gap-2">
+                <span className="font-mono text-xl font-bold tabular-nums">
+                  {firstMinute !== undefined && lastMinute !== undefined ? clock(Math.min(Math.max(calling, firstMinute), lastMinute)) : ""}
+                </span>
+                <span className="rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground">
+                  {t("Calling now")}
+                </span>
+              </h2>
+              {otherDay || now < 0 ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  {t("Nobody is called today: the round is on another day. The list shows everybody.")}
+                </p>
+              ) : firstMinute !== undefined && calling < firstMinute ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  {t("Nobody yet. The first start in this lane is at {time}.", { time: clock(firstMinute) })}
+                </p>
+              ) : lastMinute !== undefined && calling > lastMinute ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  {t("Everybody in this lane has been called.")}
+                </p>
+              ) : current.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  {t("Nobody starts in this minute.")}
+                </p>
+              ) : (
+                <ul className="grid gap-2 lg:grid-cols-2">{current.map(card)}</ul>
               )}
-            >
-              <header
+            </section>
+          ) : null}
+
+          {/* Who to look for next: to read, not to press. */}
+          {!otherDay && now >= 0
+            ? coming.map(([minute, list]) => (
+                <section key={minute} className="grid gap-1 opacity-70">
+                  <h2 className="flex items-baseline gap-2 text-sm text-muted-foreground">
+                    <span className="font-mono font-semibold tabular-nums">{clock(minute)}</span>
+                    <span>{t("Next")}</span>
+                  </h2>
+                  <ul className="divide-y rounded-lg border">{list.map((due) => line(due))}</ul>
+                </section>
+              ))
+            : null}
+
+          {/* Called by no clock: whoever of them has not gone yet. */}
+          {free.length > 0 ? (
+            <details className="group grid gap-2" open={drawn.length === 0}>
+              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <ChevronDownIcon className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                {t("Free start")}
+                <span className="text-muted-foreground tabular-nums">
+                  {t("{n} still to go", { n: freeWaiting.length })}
+                </span>
+              </summary>
+              <ul className="mt-2 grid gap-2 lg:grid-cols-2">{freeWaiting.map(card)}</ul>
+            </details>
+          ) : null}
+        </div>
+      ) : (
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+          {minutes.map(([minute, list]) => {
+            const past = minute < calling;
+            const called = minute === firstCalled;
+            const open = list.filter((d) => !statusOf(d)).length;
+            // An empty minute is a line, so a gap reads as a gap and takes no room.
+            if (list.length === 0 && !called) {
+              return (
+                <div key={minute} className="flex items-center gap-2 px-3 text-xs text-muted-foreground/70">
+                  <span className="font-mono tabular-nums">{clock(minute)}</span>
+                  <span className="h-px flex-1 bg-border" aria-hidden />
+                </div>
+              );
+            }
+            return (
+              <section
+                key={minute}
+                ref={called ? callingRef : undefined}
                 className={cn(
-                  "flex flex-wrap items-center gap-2 px-3 py-1.5 text-sm",
-                  list.length > 0 && "border-b",
-                  called ? "bg-primary/10" : "bg-muted/40",
+                  // Clear of the bar and the sticky header under it.
+                  "scroll-mt-52 rounded-lg border",
+                  called && "border-primary ring-2 ring-primary/30",
+                  past && open === 0 && "opacity-60",
                 )}
               >
-                <span className="font-mono font-semibold tabular-nums">
-                  {timeOfDay(zero + minute * 60).slice(0, 5)}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {minute}
-                </span>
-                {called ? (
-                  <span className="rounded bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
-                    {t("Calling now")}
+                <header
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 px-3 py-1.5 text-sm",
+                    list.length > 0 && "border-b",
+                    called ? "bg-primary/10" : "bg-muted/40",
+                  )}
+                >
+                  <span className="font-mono font-semibold tabular-nums">{clock(minute)}</span>
+                  {called ? (
+                    <span className="rounded bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
+                      {t("Calling now")}
+                    </span>
+                  ) : null}
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {list.length === 0 ? t("Nobody starts") : `${list.length - open}/${list.length}`}
                   </span>
-                ) : null}
-                <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                  {list.length === 0
-                    ? t("Nobody starts")
-                    : `${list.length - open}/${list.length}`}
-                </span>
-                {past && open > 0 && can.record ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7"
-                    onClick={() => void restDidNotStart(minute, list)}
-                  >
-                    {t("Rest did not start")}
-                  </Button>
-                ) : null}
-              </header>
-              <ul className="divide-y">
-                {shown.map((due) => (
-                  <Runner
-                    key={String(due.competitor.id)}
-                    due={due}
-                    check={checkOf(String(due.competitor.id))}
-                    overdue={past}
-                    canWrite={can.record}
-                    actions={actions}
-                    zero={zero}
-                    compact={!needle && settledAt(due, checkOf(String(due.competitor.id)), now, zero)}
-                  />
-                ))}
-              </ul>
+                  {past && open > 0 && can.record ? (
+                    <Button size="sm" variant="outline" className="h-8" onClick={() => void restDidNotStart(minute, list)}>
+                      {t("Rest did not start")}
+                    </Button>
+                  ) : null}
+                </header>
+                <ul className="divide-y">{list.map((due) => line(due))}</ul>
+              </section>
+            );
+          })}
+          {free.length > 0 ? (
+            <section className="rounded-lg border">
+              <header className="border-b bg-muted/40 px-3 py-1.5 text-sm font-medium">{t("Free start")}</header>
+              <ul className="divide-y">{free.map((due) => line(due))}</ul>
             </section>
-          );
-        })}
+          ) : null}
+        </div>
+      )}
 
-        {(needle || tab === "free" || drawn.length === 0) && free.filter(matches).length > 0 ? (
-          <section className="rounded-md border">
-            <header className="border-b bg-muted/40 px-3 py-1.5 text-sm font-medium">
-              {t("Free start")}
-            </header>
-            <ul className="divide-y">
-              {free.filter(matches).map((due) => (
-                <Runner
-                  key={String(due.competitor.id)}
-                  due={due}
-                  check={checkOf(String(due.competitor.id))}
-                  overdue={false}
-                  canWrite={can.record}
-                  actions={actions}
-                  zero={zero}
-                  compact={!needle && settledAt(due, checkOf(String(due.competitor.id)), now, zero)}
-                />
-              ))}
-            </ul>
-          </section>
-        ) : null}
-      </div>
+      {openedDue ? (
+        <RunnerSheet
+          due={openedDue}
+          check={checkOf(String(openedDue.competitor.id))}
+          canWrite={can.record}
+          actions={actions}
+          zero={zero}
+          lane={lanes.find((l) => (l.category_ids ?? []).includes(openedDue.classId))?.name}
+          close={() => setOpened(null)}
+        />
+      ) : null}
 
       {editing ? (
         <EditAtTheStart
@@ -910,8 +1071,7 @@ export function StartCheck() {
             // in this round holds it loses it, or nothing is saved.
             const holders =
               card && card !== oldCard
-                ? drawn
-                    .concat(free)
+                ? everyone
                     .map((d) => d.competitor)
                     .filter(
                       (c) => c.id !== competitor.id && String(c.si_card ?? "").trim() === card,
@@ -945,7 +1105,7 @@ export function StartCheck() {
                 await api.update("competitors", String(holder.id), { ...holder, si_card: "" });
               }
               for (const holder of misTicked) {
-                const due = drawn.concat(free).find((d) => d.competitor.id === holder.id);
+                const due = everyone.find((d) => d.competitor.id === holder.id);
                 if (due) await write(due, null);
               }
               // A new card is the entry's card from now on — the finish reads it against this
@@ -1030,247 +1190,297 @@ interface RunnerActions {
   comment: (due: Due) => void;
   late: (due: Due) => void;
   move: (due: Due) => void;
+  /** Everything about one runner, and everything the start can do for them. */
+  open: (due: Due) => void;
 }
 
+/** A status as the start says it. */
+function useStatusWord() {
+  const { t } = useFormatHost();
+  return (status: string) =>
+    status === "dns" ? t("Did not start") : status === "late" ? t("Late start") : status === "started" ? t("Started") : "";
+}
+
+const STATUS_TONE: Record<string, string> = {
+  started: "border-emerald-500/40 bg-emerald-500/10",
+  late: "border-orange-500/40 bg-orange-500/10",
+  dns: "border-destructive/40 bg-destructive/10",
+};
+
 /**
- * One runner at the start: who, which card, and the three answers. Memoised: the page
- * re-renders every second for its clock, and a row only changes when its runner does.
+ * **One runner being called**, as large as a thumb: the name and the card are what is checked
+ * against the person standing there, and pressing them says they went. Absent is its own,
+ * smaller press; everything rarer is behind the dots. Once something is said, the card says
+ * it and offers to take it back. Memoised: a row only changes when its runner does.
  */
-const Runner = memo(function Runner({
+const RunnerCard = memo(function RunnerCard({
   due,
   check,
-  overdue,
   canWrite,
   actions,
   zero,
-  compact = false,
 }: {
   due: Due;
   check: Check | undefined;
-  overdue: boolean;
-  /**
-   * Started a while ago: one short line, because nobody at the start needs them any more —
-   * see `settledAt` — and a long morning of them pushes the runners still to come off the
-   * screen.
-   */
-  compact?: boolean;
   canWrite: boolean;
   actions: RunnerActions;
   /** The stage's zero time, for showing a late runner's new start as a clock time. */
   zero: number;
 }) {
   const { t } = useFormatHost();
+  const word = useStatusWord();
   const status = check?.status || "";
   const c = due.competitor;
-  const [menu, setMenu] = useState(false);
-  const onSet = (status: Status | null) => actions.set(due, status);
-  const onEdit = () => actions.edit(due);
-  const onComment = () => actions.comment(due);
-  const onLate = () => actions.late(due);
-  const onMove = () => actions.move(due);
-  return (
-    <li
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3",
-        compact ? "py-0.5 text-sm text-muted-foreground" : "py-2",
-        status === "started" && "bg-emerald-500/10",
-        status === "late" && "bg-orange-500/10",
-        status === "dns" && "bg-destructive/10",
-        !status && overdue && "bg-amber-500/10",
-      )}
-    >
-      {/* A name gets room before the buttons do: below ten characters wide they wrap under it. */}
-      <div className="min-w-0 flex-1 basis-40">
-        <div className={cn("truncate", !compact && "font-medium")}>
-          {c.name || t("(no name)")}
-          {compact ? <span className="ml-2 text-xs">{due.className}</span> : null}
-        </div>
-        <div className={cn("flex flex-wrap gap-x-3 text-xs text-muted-foreground", compact && "hidden")}>
-          <span>{due.className}</span>
+  const who = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-lg leading-tight font-semibold">{c.name || t("(no name)")}</span>
+        <span className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground/80">{due.className}</span>
           {c.club ? <span className="truncate">{c.club}</span> : null}
           {c.bib ? <span>#{String(c.bib)}</span> : null}
-          {!status && typeof check?.start_minute === "number" ? (
-            <span className="font-medium text-orange-700 tabular-nums dark:text-orange-400">
-              {t("new start {time}", { time: timeOfDay(zero + check.start_minute * 60).slice(0, 5) })}
-            </span>
-          ) : null}
-        </div>
-        {/* The note on its own line, as written, and a tap away from being changed. */}
-        {check?.comment && !compact ? (
-          canWrite ? (
-            <button
-              type="button"
-              onClick={onComment}
-              className="mt-0.5 flex max-w-full cursor-pointer items-start gap-1 text-left text-sm text-foreground/80 hover:underline"
-              title={t("Edit the comment")}
-            >
-              <MessageSquareIcon
-                className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <span className="break-words">{check.comment}</span>
-            </button>
-          ) : (
-            <p className="mt-0.5 flex items-start gap-1 text-sm text-foreground/80">
-              <MessageSquareIcon
-                className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <span className="break-words">{check.comment}</span>
-            </p>
-          )
+        </span>
+        {typeof check?.start_minute === "number" ? (
+          <span className="block text-sm font-medium text-orange-700 tabular-nums dark:text-orange-400">
+            {t("new start {time}", { time: timeOfDay(zero + check.start_minute * 60).slice(0, 5) })}
+          </span>
         ) : null}
-      </div>
-      {/* The card is half of what is being checked, so it is as large as the name. */}
-      <span className={cn("flex items-center gap-1 font-mono tabular-nums", compact ? "text-xs" : "text-sm")}>
-        <CreditCardIcon
-          className="size-3.5 text-muted-foreground"
-          aria-hidden
-        />
-        {String(c.si_card ?? "") || "—"}
-        {check?.new_card ? (
-          <span className="text-xs text-muted-foreground line-through">
-            {check.old_card}
+        {check?.comment ? (
+          <span className="mt-0.5 flex items-start gap-1 text-sm text-foreground/80">
+            <MessageSquareIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="break-words">{check.comment}</span>
           </span>
         ) : null}
       </span>
-      {canWrite ? (
-        <div className="flex items-center gap-1.5">
-          {status === "" ? (
-            <>
-              <Button
-                size="sm"
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
-                onClick={() => onSet("started")}
-              >
-                <CheckIcon className="size-4" aria-hidden />
-                {t("Started")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => onSet("dns")}>
-                <XIcon className="size-4" aria-hidden />
-                {t("DNS")}
-              </Button>
-            </>
-          ) : status === "dns" ? (
-            <>
-              <span className="text-sm font-medium text-destructive">
-                {t("Did not start")}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-orange-500/50 text-orange-700 dark:text-orange-400"
-                onClick={onLate}
-              >
-                {t("Late start")}
-              </Button>
-            </>
-          ) : (
-            <span
-              className={cn(
-                "text-sm font-medium",
-                status === "late"
-                  ? "text-orange-700 dark:text-orange-400"
-                  : "text-emerald-700 dark:text-emerald-400",
-              )}
-            >
-              {status === "late" ? t("Late start") : t("Started")}
-              {check?.at ? (
-                <span className="ml-1 text-xs font-normal text-muted-foreground tabular-nums">
-                  {tickedAt(check.at)}
-                </span>
-              ) : null}
-              {typeof check?.start_minute === "number" ? (
-                <span className="ml-1 text-xs font-normal tabular-nums">
-                  {t("new start {time}", {
-                    time: timeOfDay(zero + check.start_minute * 60).slice(0, 5),
-                  })}
-                </span>
-              ) : null}
-            </span>
-          )}
-          <Popover open={menu} onOpenChange={setMenu}>
-            <PopoverTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className={compact ? "size-6" : "size-8"}
-                aria-label={t("More")}
-              >
-                <MoreHorizontalIcon className="size-4" aria-hidden />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="grid w-auto min-w-56 gap-1 p-1"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => {
-                  setMenu(false);
-                  onEdit();
-                }}
-              >
-                <CreditCardIcon className="size-4" aria-hidden />
-                {t("Change card")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => {
-                  setMenu(false);
-                  onMove();
-                }}
-              >
-                <ClockIcon className="size-4" aria-hidden />
-                {t("New start time…")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => {
-                  setMenu(false);
-                  onComment();
-                }}
-              >
-                <MessageSquareIcon className="size-4" aria-hidden />
-                {check?.comment ? t("Edit the comment") : t("Add a comment")}
-              </Button>
-              {status ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="justify-start"
-                  onClick={() => {
-                    setMenu(false);
-                    onSet(null);
-                  }}
-                >
-                  <RotateCcwIcon className="size-4" aria-hidden />
-                  {t("Clear the tick")}
-                </Button>
-              ) : null}
-            </PopoverContent>
-          </Popover>
-        </div>
-      ) : (
-        <span className="text-sm text-muted-foreground">
-          {status === "dns"
-            ? t("Did not start")
-            : status === "late"
-              ? t("Late start")
-              : status === "started"
-                ? t("Started")
-                : ""}
+      <span className="shrink-0 text-right">
+        <span className="flex items-center justify-end gap-1 font-mono text-lg leading-tight font-semibold tabular-nums">
+          <CreditCardIcon className="size-4 text-muted-foreground" aria-hidden />
+          {String(c.si_card ?? "") || "—"}
         </span>
+        {check?.new_card ? (
+          <span className="block font-mono text-xs text-muted-foreground line-through">{check.old_card}</span>
+        ) : null}
+        {status ? (
+          <span className="block text-sm font-medium">
+            {word(status)}
+            {check?.at ? <span className="ml-1 font-normal text-muted-foreground tabular-nums">{tickedAt(check.at)}</span> : null}
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+  return (
+    <li className={cn("flex items-stretch overflow-hidden rounded-lg border bg-card", STATUS_TONE[status])}>
+      {canWrite && !status ? (
+        <button
+          type="button"
+          onClick={() => actions.set(due, "started")}
+          aria-label={t("{name}: started", { name: String(c.name ?? "") })}
+          className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-emerald-500/10 active:bg-emerald-500/20"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-emerald-600 text-emerald-600">
+            <CheckIcon className="size-5" aria-hidden />
+          </span>
+          {who}
+        </button>
+      ) : (
+        <div className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2">{who}</div>
       )}
+      {canWrite ? (
+        <div className="flex shrink-0 flex-col border-l">
+          {status ? (
+            <button
+              type="button"
+              onClick={() => actions.set(due, null)}
+              aria-label={t("Take it back")}
+              title={t("Take it back")}
+              className="grid min-w-12 flex-1 cursor-pointer place-items-center text-muted-foreground hover:bg-muted"
+            >
+              <RotateCcwIcon className="size-4" aria-hidden />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => actions.set(due, "dns")}
+              aria-label={t("{name}: did not start", { name: String(c.name ?? "") })}
+              title={t("Did not start")}
+              className="grid min-w-12 flex-1 cursor-pointer place-items-center text-destructive hover:bg-destructive/10"
+            >
+              <XIcon className="size-5" aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => actions.open(due)}
+            aria-label={t("More")}
+            className="grid min-w-12 flex-1 cursor-pointer place-items-center border-t text-muted-foreground hover:bg-muted"
+          >
+            <MoreHorizontalIcon className="size-4" aria-hidden />
+          </button>
+        </div>
+      ) : null}
     </li>
   );
 });
+
+/**
+ * One runner on one line — the whole list, a search, who comes next. The line says who and
+ * how they stand; pressing it opens their sheet.
+ */
+const RunnerLine = memo(function RunnerLine({
+  due,
+  check,
+  actions,
+  time,
+}: {
+  due: Due;
+  check: Check | undefined;
+  actions: RunnerActions;
+  /** Their start as a clock time, where the list around them does not already say it. */
+  time?: string;
+}) {
+  const { t } = useFormatHost();
+  const word = useStatusWord();
+  const status = check?.status || "";
+  const c = due.competitor;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => actions.open(due)}
+        className={cn(
+          "flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/60",
+          status === "started" && "bg-emerald-500/10",
+          status === "late" && "bg-orange-500/10",
+          status === "dns" && "bg-destructive/10",
+        )}
+      >
+        {time ? <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">{time}</span> : null}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{c.name || t("(no name)")}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {due.className}
+            {c.club ? ` · ${c.club}` : ""}
+            {status ? ` · ${word(status)}` : ""}
+          </span>
+        </span>
+        <span className="shrink-0 font-mono text-sm tabular-nums">{String(c.si_card ?? "") || "—"}</span>
+        {status === "started" || status === "late" ? (
+          <CheckIcon className="size-4 shrink-0 text-emerald-600" aria-hidden />
+        ) : status === "dns" ? (
+          <XIcon className="size-4 shrink-0 text-destructive" aria-hidden />
+        ) : (
+          <span className="size-4 shrink-0" aria-hidden />
+        )}
+      </button>
+    </li>
+  );
+});
+
+/**
+ * **Everything about one runner, and everything the start can do for them**, as plain
+ * buttons: what was hidden behind a row's menu, and what somebody walking up late needs.
+ */
+function RunnerSheet({
+  due,
+  check,
+  canWrite,
+  actions,
+  zero,
+  lane,
+  close,
+}: {
+  due: Due;
+  check: Check | undefined;
+  canWrite: boolean;
+  actions: RunnerActions;
+  zero: number;
+  /** The lane their class is in, when the round has lanes. */
+  lane?: string;
+  close: () => void;
+}) {
+  const { t } = useFormatHost();
+  const word = useStatusWord();
+  const status = check?.status || "";
+  const c = due.competitor;
+  const minute = typeof check?.start_minute === "number" ? check.start_minute : due.minute;
+  const then = (act: () => void) => () => {
+    close();
+    act();
+  };
+  const row = "h-12 justify-start gap-3 text-base";
+  return (
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{c.name || t("(no name)")}</DialogTitle>
+          <DialogDescription>
+            {[due.className, c.club, c.bib ? `#${String(c.bib)}` : "", lane].filter(Boolean).join(" · ")}
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-md border p-2">
+            <dt className="text-xs text-muted-foreground">{t("Start time")}</dt>
+            <dd className="font-mono text-lg font-semibold tabular-nums">
+              {typeof minute === "number" ? timeOfDay(zero + minute * 60).slice(0, 5) : t("Free start")}
+            </dd>
+          </div>
+          <div className="rounded-md border p-2">
+            <dt className="text-xs text-muted-foreground">{t("Card")}</dt>
+            <dd className="font-mono text-lg font-semibold tabular-nums">{String(c.si_card ?? "") || "—"}</dd>
+          </div>
+        </dl>
+        {status ? (
+          <p className={cn("rounded-md border px-3 py-2 text-sm font-medium", STATUS_TONE[status])}>
+            {word(status)}
+            {check?.at ? <span className="ml-1 font-normal text-muted-foreground tabular-nums">{tickedAt(check.at)}</span> : null}
+          </p>
+        ) : null}
+        {check?.comment ? <p className="text-sm break-words text-foreground/80">{check.comment}</p> : null}
+        {canWrite ? (
+          <div className="grid gap-2">
+            {status !== "started" && status !== "late" ? (
+              <Button className={cn(row, "bg-emerald-600 text-white hover:bg-emerald-700")} onClick={then(() => actions.set(due, "started"))}>
+                <CheckIcon className="size-5" aria-hidden />
+                {t("Started")}
+              </Button>
+            ) : null}
+            {status === "dns" ? (
+              <Button variant="outline" className={cn(row, "border-orange-500/50 text-orange-700 dark:text-orange-400")} onClick={then(() => actions.late(due))}>
+                <ClockIcon className="size-5" aria-hidden />
+                {t("Late start")}
+              </Button>
+            ) : null}
+            {!status ? (
+              <Button variant="outline" className={cn(row, "text-destructive")} onClick={then(() => actions.set(due, "dns"))}>
+                <XIcon className="size-5" aria-hidden />
+                {t("Did not start")}
+              </Button>
+            ) : null}
+            <Button variant="outline" className={row} onClick={then(() => actions.move(due))}>
+              <ClockIcon className="size-5" aria-hidden />
+              {t("New start time…")}
+            </Button>
+            <Button variant="outline" className={row} onClick={then(() => actions.edit(due))}>
+              <CreditCardIcon className="size-5" aria-hidden />
+              {t("Change card")}
+            </Button>
+            <Button variant="outline" className={row} onClick={then(() => actions.comment(due))}>
+              <MessageSquareIcon className="size-5" aria-hidden />
+              {check?.comment ? t("Edit the comment") : t("Add a comment")}
+            </Button>
+            {status ? (
+              <Button variant="ghost" className={row} onClick={then(() => actions.set(due, null))}>
+                <RotateCcwIcon className="size-5" aria-hidden />
+                {t("Clear the tick")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /** The card in the runner's hand when it is not the one on the entry. */
 function EditAtTheStart({

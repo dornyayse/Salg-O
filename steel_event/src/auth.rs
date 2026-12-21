@@ -107,6 +107,10 @@ pub struct FirebaseClaims {
     pub exp: u64,
     /// Issued-at (unix seconds).
     pub iat: u64,
+    /// When the person last actually signed in (unix seconds) — not when this token was
+    /// refreshed, which `iat` is. What "a sign-in that has just happened" is measured by.
+    #[serde(default)]
+    pub auth_time: Option<u64>,
     /// Set when the caller presented an API key rather than signing in: the limits on acting
     /// as this person. Never read off a token — `skip` means no token can assert it.
     #[serde(skip)]
@@ -404,9 +408,19 @@ async fn authenticate(parts: &mut Parts) -> Result<AuthUser, (StatusCode, &'stat
     }
     // An API key: looked up in this server's own store, like a venue token.
     if token.starts_with(crate::api_keys::PREFIX) {
-        return key_claims(parts, token)
-            .await
-            .ok_or((StatusCode::UNAUTHORIZED, "invalid API key"));
+        // Three keys that are not keys from one address and it is out for half an hour,
+        // with a right key or a wrong one (`rate_limit::API_KEY`).
+        let who = crate::rate_limit::address_of(&parts.headers, &parts.extensions);
+        if crate::rate_limit::API_KEY.out(&who).is_some() {
+            return Err((StatusCode::TOO_MANY_REQUESTS, "too many wrong API keys from here; try again in half an hour"));
+        }
+        return match key_claims(parts, token).await {
+            Some(user) => Ok(user),
+            None => {
+                crate::rate_limit::API_KEY.strike(&who, token);
+                Err((StatusCode::UNAUTHORIZED, "invalid API key"))
+            }
+        };
     }
 
     match verifier.verify(token).await {
@@ -524,6 +538,7 @@ async fn venue_claims(parts: &axum::http::request::Parts, token: &str) -> Option
             picture: None,
             exp: expires,
             iat: now,
+            auth_time: None,
             key: None,
             acting: None,
         }));
@@ -563,6 +578,7 @@ async fn key_claims(parts: &axum::http::request::Parts, token: &str) -> Option<A
         picture: None,
         exp: now + 3600,
         iat: now,
+        auth_time: None,
         key: Some(grant),
         acting: None,
     }))

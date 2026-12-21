@@ -1,3 +1,4 @@
+import { noteUpdateRequired } from "@/lib/updateRequired";
 import { EVENT_PASSWORD_HEADER, eventPasswordFor } from "@/lib/eventPassword";
 import axios, {
   AxiosError,
@@ -167,9 +168,43 @@ const AUTH_RESTORE_TIMEOUT_MS = 5000;
  * (`steel_event::auth::OFFLINE_GRACE`) so the finish laptop's operator is not signed out of
  * their own race an hour into a forest. Everywhere else a lapsed account is refused.
  */
+/**
+ * How long a machine's page waits for Firebase to refresh a token before it uses the one it
+ * holds. A refresh needs Google; a network that is *there and not answering* — a VPN routing
+ * nowhere, a hotel's sign-in wall — neither answers nor fails, and every request this page
+ * makes is behind this token, the machine's own included: the app showed a spinner for ever
+ * on a race held on its own disk.
+ */
+const TOKEN_WAIT_MS = 4_000;
+/** After a refresh that did not come back, how long the held token is used without asking again. */
+const TOKEN_BACKOFF_MS = 30_000;
+let tokenSlowUntil = 0;
+
+function refreshed(user: User): Promise<string> {
+  if (!onAMachine()) return user.getIdToken();
+  if (Date.now() < tokenSlowUntil) return Promise.reject(new Error("the sign-in service is not answering"));
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      tokenSlowUntil = Date.now() + TOKEN_BACKOFF_MS;
+      reject(new Error("the sign-in service is not answering"));
+    }, TOKEN_WAIT_MS);
+    user.getIdToken().then(
+      (token) => {
+        clearTimeout(timer);
+        tokenSlowUntil = 0;
+        resolve(token);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
 export async function accountToken(user: User): Promise<string> {
   try {
-    return await user.getIdToken();
+    return await refreshed(user);
   } catch (error) {
     if (!onAMachine()) throw error;
     const venue = heldVenueToken();
@@ -544,6 +579,9 @@ export const forView = (view: string) => ({ headers: { [VIEW_HEADER]: view } });
  */
 export function identityHeaders(): Record<string, string> {
   const headers: Record<string, string> = { "X-Steel-Client": journalClient(), "X-Steel-Device": deviceCode() };
+  // Which build is asking: a server answers the two minor versions before its own
+  // (`steel_event::compat`), and says so where this one is older.
+  if (typeof __APP_VERSION__ === "string") headers["X-Steel-Version"] = __APP_VERSION__;
   // And the organisation this browser acts as — `lib/actingOrg`, `docs/ACTING_AS.md`.
   const acting = actingOrg();
   if (acting) headers["X-Steel-Acting-Org"] = acting;
@@ -570,6 +608,11 @@ function makeApi(baseURL: string, routeByEvent: boolean): AxiosInstance {
   // first on the way back, and the timings below include it.
   instance.interceptors.request.use(throttleRequest);
   instance.interceptors.response.use(throttleResponse);
+  // A server refusing this build's version is remembered, for the banner that says so.
+  instance.interceptors.response.use(undefined, (error: unknown) => {
+    if (axios.isAxiosError(error)) noteUpdateRequired(error.response?.status, error.response?.data);
+    return Promise.reject(error);
+  });
   // Interceptors run last-added first, so this one runs after the token is attached.
   instance.interceptors.request.use((config) => {
     // The journal's own delivery is not something a screen waits for.

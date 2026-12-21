@@ -1,3 +1,4 @@
+import { chooserWasClosed } from "@/lib/deviceFaults";
 import { useSyncExternalStore } from "react";
 
 import type { SiCard } from "@/api/station";
@@ -266,7 +267,7 @@ export async function connectReaderBt() {
   } catch (err) {
     const message = (err as Error).message;
     // Closing the chooser is not an error worth showing.
-    if (!/cancel/i.test(message)) set({ error: message });
+    if (!chooserWasClosed(err)) set({ error: message });
     throw err;
   } finally {
     set({ connecting: false });

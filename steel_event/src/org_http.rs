@@ -368,6 +368,7 @@ async fn create_org(
     if name.is_empty() {
         return Err(ApiError::BadRequest("organisation name must not be empty".into()));
     }
+    crate::rate_limit::ORGANISATIONS_MADE.spend(&claims.sub)?;
     let short = match body.short_name.as_deref() {
         Some(raw) => Some(free_short_name(&services, raw, None).await?),
         None => None,

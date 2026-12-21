@@ -6,8 +6,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
+import android.hardware.usb.UsbEndpoint
+import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -31,6 +34,16 @@ import app.tauri.plugin.Plugin
  * It deliberately contains no protocol, no framing and no reads: those belong with the rest
  * of the timing code, in one language, tested as one thing.
  */
+
+/**
+ * A slip for a printer on the cable: which printer, as [SiUsbPlugin.listPrinters] named it,
+ * and the bytes, base64 — ESC/POS, already encoded for whatever code page it is in.
+ */
+@InvokeArg
+class UsbPrintArgs {
+    lateinit var address: String
+    lateinit var data: String
+}
 
 /** Which station. The platform's device name, opaque and unique — see the Rust side. */
 @InvokeArg
@@ -65,6 +78,12 @@ class SiUsbPlugin(private val activity: Activity) : Plugin(activity) {
          * request this one made.
          */
         private const val ACTION_PERMISSION = "hu.dornyayse.siusb.PERMISSION_GRANTED"
+
+        /** Bytes a transfer to a printer carries: a few packets, so a stall is noticed soon. */
+        private const val PRINT_CHUNK = 4096
+
+        /** How long a printer may take over one of them before it is taken for stuck. */
+        private const val PRINT_TIMEOUT_MS = 5000
     }
 
     private val usbManager: UsbManager
@@ -142,13 +161,140 @@ class SiUsbPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    // ---- a slip printer on the same cable ------------------------------------------------
+    //
+    // Here rather than with the Bluetooth printers because what it needs is this class's: the
+    // USB manager, and the permission dialogue. Unlike a station it is driven from here whole —
+    // a printer of the USB printer class takes raw bytes on one bulk endpoint, so there is no
+    // protocol to keep in Rust, and a descriptor handed down would have nothing to do there.
+
+    /**
+     * The printers plugged in: every device with an interface of the USB **printer class**
+     * that takes bytes, which is how a thermal receipt printer presents itself. Named by
+     * vendor and product rather than by the platform's device name, which changes every time
+     * the cable is pulled — a remembered printer has to be found again after that.
+     */
+    @Command
+    fun listPrinters(invoke: Invoke) {
+        try {
+            val printers = JSArray()
+            for (device in usbManager.deviceList.values) {
+                if (isAStation(device) || printerPipe(device) == null) continue
+                printers.put(
+                    JSObject().apply {
+                        put("address", addressOf(device))
+                        put("name", device.productName ?: device.manufacturerName ?: "USB printer")
+                    }
+                )
+            }
+            invoke.resolve(JSObject().apply { put("printers", printers) })
+        } catch (ex: Exception) {
+            invoke.reject(ex.message ?: "could not list USB devices")
+        }
+    }
+
+    /**
+     * Send a slip to a printer on the cable, asking the user first if they have not agreed to
+     * this printer before. Answers once every byte has been taken.
+     */
+    @Command
+    fun printUsb(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(UsbPrintArgs::class.java)
+            val device = usbManager.deviceList.values.firstOrNull { !isAStation(it) && addressOf(it) == args.address && printerPipe(it) != null }
+            if (device == null) {
+                invoke.reject("that printer is not plugged in")
+                return
+            }
+            val bytes = android.util.Base64.decode(args.data, android.util.Base64.DEFAULT)
+            if (usbManager.hasPermission(device)) {
+                write(device, bytes, invoke)
+            } else {
+                askThen(device, invoke) { write(device, bytes, invoke) }
+            }
+        } catch (ex: Exception) {
+            invoke.reject(ex.message ?: "could not print")
+        }
+    }
+
+    /** `usb:{vendor}:{product}`, in hexadecimal: the same printer after the cable was pulled. */
+    private fun addressOf(device: UsbDevice): String =
+        "usb:%04x:%04x".format(device.vendorId, device.productId)
+
+    /** The interface a printer takes bytes on, and its bulk endpoint out; none: not a printer. */
+    private fun printerPipe(device: UsbDevice): Pair<UsbInterface, UsbEndpoint>? {
+        for (i in 0 until device.interfaceCount) {
+            val face = device.getInterface(i)
+            if (face.interfaceClass != UsbConstants.USB_CLASS_PRINTER) continue
+            for (e in 0 until face.endpointCount) {
+                val endpoint = face.getEndpoint(e)
+                if (endpoint.type == UsbConstants.USB_ENDPOINT_XFER_BULK && endpoint.direction == UsbConstants.USB_DIR_OUT) {
+                    return Pair(face, endpoint)
+                }
+            }
+        }
+        return null
+    }
+
+    /**
+     * Open, claim, write, let go — on a thread of its own, since a transfer waits for the
+     * printer and the thread the WebView calls in on must not. The connection is closed after
+     * every slip: nothing reads from a printer, and one left claimed could not be printed to
+     * by anything else on the phone.
+     */
+    private fun write(device: UsbDevice, bytes: ByteArray, invoke: Invoke) {
+        Thread {
+            val pipe = printerPipe(device)
+            val connection = usbManager.openDevice(device)
+            if (pipe == null || connection == null) {
+                connection?.close()
+                invoke.reject("the printer is plugged in but would not open")
+                return@Thread
+            }
+            val (face, out) = pipe
+            try {
+                // Taken from whatever the system attached to it; there is no other way to it.
+                if (!connection.claimInterface(face, true)) {
+                    invoke.reject("the printer is in use by something else")
+                    return@Thread
+                }
+                var sent = 0
+                while (sent < bytes.size) {
+                    val length = minOf(PRINT_CHUNK, bytes.size - sent)
+                    val wrote = connection.bulkTransfer(out, bytes, sent, length, PRINT_TIMEOUT_MS)
+                    if (wrote <= 0) {
+                        // Out of paper or its lid open: a printer stops taking bytes and says nothing.
+                        invoke.reject("the printer stopped taking the slip after $sent of ${bytes.size} bytes: is it out of paper?")
+                        return@Thread
+                    }
+                    sent += wrote
+                }
+                // It reports nothing back on this endpoint, so the paper's state is not known.
+                invoke.resolve(JSObject().apply { put("paper", "unknown") })
+            } catch (ex: Exception) {
+                invoke.reject(ex.message ?: "could not print")
+            } finally {
+                try {
+                    connection.releaseInterface(face)
+                } catch (_: Exception) {
+                }
+                connection.close()
+            }
+        }.start()
+    }
+
     /**
      * Ask for permission, and open when it is granted.
+     */
+    private fun askThenOpen(device: UsbDevice, invoke: Invoke) = askThen(device, invoke) { handOver(device, invoke) }
+
+    /**
+     * Ask for permission to a device, and go on when it is granted.
      *
      * The receiver unregisters itself: a permission dialogue is answered once, and one left
      * registered would catch the answer to somebody else's later request.
      */
-    private fun askThenOpen(device: UsbDevice, invoke: Invoke) {
+    private fun askThen(device: UsbDevice, invoke: Invoke, granted: () -> Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != ACTION_PERMISSION) return
@@ -157,14 +303,14 @@ class SiUsbPlugin(private val activity: Activity) : Plugin(activity) {
                 } catch (_: IllegalArgumentException) {
                     // Already gone. Nothing to undo.
                 }
-                val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-                if (!granted) {
+                val allowed = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                if (!allowed) {
                     // The exact words the Rust side looks for to tell a refusal — which is
                     // a person's decision and not a fault — from a real failure.
                     invoke.reject("permission was refused")
                     return
                 }
-                handOver(device, invoke)
+                granted()
             }
         }
 

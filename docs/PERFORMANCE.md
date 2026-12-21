@@ -55,6 +55,98 @@ team's group as well. One step back only, and never for a snapshot of different 
 The guarantee is a test: after each kind of change, kept plus recomputed equals computed whole
 (`reusing_last_answer_gives_the_whole_answer`).
 
+**Reusing a read's row.** Within the classes, the rows: a read whose runner is in no class
+that moved, that is itself as it was, and whose card no changed read or entry carries, is
+handed back as it was annotated — whose it was, its verdict, time and place — rather than made
+again (`multiday::reads::annotate_reusing`, which lists the conditions). A row depends on the
+class its result is *ranked* in, which for a result given by hand is not always its runner's
+class; and an entry taking a card up or giving one up moves whoever else holds it
+(`ByClass::groups_of`). Both were found by the test that guards this:
+`a_long_random_morning_reused_is_the_morning_worked_out_whole`, four hundred random changes
+three times over, each compared with working everything out.
+
+**Rows shared, and without their detail.** The annotated reads are shared one by one
+(`snapshot::Rows`): a row kept is the snapshot before's own row, not a copy, and what is kept
+of each is what a list shows — a card's punches and legs are made for the reads somebody
+opens (`Snapshot::rows_in_full`, `Format::annotate_readouts_in_full`), from the classes'
+results as they were kept.
+
+**What a sync works out once.** The formats as an event has them and its readiness checks
+read the event and its collections and nothing else; every organiser's page asked for both
+after every change. They are worked out once for a state of the race and a role
+(`sync_http::worked_out`), behind a lock that makes the organisers arriving together wait for
+the one working-out rather than each do their own. A page opening loads the race's
+collections side by side.
+
+**What a server holds of a card.** Its formats are handed the reads with their punches
+packed (`steel_formats::helpers::PACKED`): the punches as JSON text with the start, the first
+punch and the finish beside it, because a punch as a JSON object is forty times its text and
+a race's reads are held all day. Everything reads a card through `helpers::punches`,
+`punch_time_of` and `started_of`, which take either form; a page's reads are never packed,
+and a format's answer holding one fails where tests run.
+
+**A board is made from the read log's classes.** The read log keeps each round's results by
+class and brings one class up to date per card (`reads::Kept`). The standings and a day's
+board are made from those (`stage::knowing`, `rows_without_legs`,
+`Format::compute_knowing`) rather than from every class worked out again, which on a race of
+several days was two fifths of a busy server's work. For a list of the reads a class keeps of
+its legs only the missed ones (`reads::missed_legs_only`), which is all a list says of them.
+
+**One answer, however many ask.** Whoever asks while an answer is being worked out waits for
+it as a task (`Snapshot::answer_shared`). And when more than a thousand documents of a
+collection changed at once a sync sends the whole collection, which is shared between
+everybody sent it, rather than each page its own copies (`sync_http::UPSERTS_AT_MOST`).
+
+**When changes come faster than answers.** A mass finish is ten cards a second, and four
+things that are harmless at one a second each made it worse the longer it went on
+(`snapshot.rs`):
+
+- *A copy of a namespace is patched, not read again* — up to a thousand changed documents
+  (`PATCH_AT_MOST`), and the check that makes patching safe (as many new entries as the log
+  grew by) is asked of the store as one instant (`Database::keys_from_with_count`). Asked as
+  two calls it failed whenever a write landed between them, and with a second server writing
+  that was always.
+- *A whole read takes its trail first* (`trail_before`). Taken after, a change landing in
+  between was "seen" and not in the data, so the next look read everything again — and
+  another landed meanwhile. Sixteen whole reads of a race's cards a second, each stopping
+  Redis for sixty milliseconds.
+- *The read log is reused from the last snapshot that has one*, not from the one just
+  replaced if nobody had asked it anything: that handed on nothing, and the next read log
+  was the whole race worked out again.
+- *A snapshot stands for twice what it cost* (`Snapshot::stands_for`, a second and a half at
+  most). Whoever asks for a newer one meanwhile waits for that moment and all share one made
+  from the race as it is by then — waits, rather than being handed the old one, because the
+  page was told of a change and nothing would tell it again. A quiet race's answers cost
+  milliseconds and it never notices.
+
+- *And is not replaced while it is being worked on.* What working on it costs is not known
+  until it is done, and a server that was behind made the next, and the one after, each with
+  its own copy of the race, until there was no memory left.
+- *The card reads are shared between copies* (`Reads::typed`, one `Arc` a read), and a sync
+  does its waiting before it takes its copy, not after.
+- *The public is handed the board before* while a newer one is made
+  (`public_answers::whole`, thirty seconds old at most) rather than queueing for it.
+
+Found with the heap profile (`docs/BENCHMARK.md`, *Looking inside*): two dozen copies of a
+race's reads at once, each held by a request waiting for something else.
+
+A long computation also says so (`snapshot::heavy`): a server on one core has one worker
+thread, and a board being made on it was time added to every card read waiting behind. Two
+at a time in the whole server; the rest wait as tasks.
+
+**Tried and not kept: a faster JSON parser.** `sonic-rs` in place of `serde_json` where a
+Redis reply is parsed (2026-12-20, profiled under the three-day benchmark): the same share of
+the server's time to within noise, because what costs is building the tree of `Value`s, not
+reading the text. What did help there needed no crate — a reply is parsed straight into the
+type asked for rather than into a `Value` first (`redis_backend::parse_jsonpath_result`).
+Typed punches were not made either: once the boards stopped being worked out whole, reading
+packed punches was one percent.
+
+**A change no result reads.** A runner ticked off at the start changes who is still out and
+nothing else, so the snapshot after it takes the annotated reads and the boards of the one
+before (`Format::results_unmoved`, `ByClass::unmoved`): only an absence or a start time given
+at the start is a result.
+
 **The revision.** A snapshot is current while each of its namespaces' change logs is the same
 length. Every write to event data is a tracked write; a tracked write appends its log entry in
 the same transaction as the data; so the lengths grow on every write, by any path, on any
@@ -92,6 +184,35 @@ several times that parsed.
 **The change queue** (`steel_event/src/kept.rs`) is cached the same way, without the runtime
 the snapshot needs: a borrowed race queues every write the venue makes, and every open tab and
 the borrower poll the whole list.
+
+## A crowd at the results
+
+What a few thousand spectators cost is not working the results out — that is once per change —
+but handing them over: every board asked for the whole table again on every card read.
+
+- **A large board comes a class at a time** (`steel_formats::board`, `FunctionSpec::by_class`).
+  The table is worked out whole and kept; a board that says it reads by class (`class` in its
+  question, empty for "none chosen yet") is sent one class's rows and `only_class`, once the
+  table is past `WHOLE_UP_TO` rows. A sheet or a hall's screen, which say no class, still get
+  everybody; so does a competition between teams. The page narrows its own answer the same way.
+- **Said once for everybody asking in the same moment** (`steel_event::public_answers`). What
+  somebody with no role is sent is kept as the bytes that go out, for a second and a half; a
+  board handed out by class is cut from a whole one kept as long, so a busy finish is one
+  working-out of the results every second or two on each server, not one a card. By the
+  clock, not by the change — dropped on every change, nothing was ever kept on a race
+  morning — so the public is up to about three seconds behind an organiser. A caller with no
+  account and no password is answered from it before the race is looked up at all.
+- **A board already held is one line.** Each answer carries a `tag`; handed back as `known`,
+  an unchanged answer is `{ "unchanged": true }` — which is most of them, since a card read
+  changes one class.
+- **A results page follows the clock, not the stream** (`LiveKind` in `api/raceLive.ts`). It
+  holds no connection and reloads on its refresh interval; an organiser may switch live on
+  for it, per device, for a screen left showing. The screens a race is run from and a hall's
+  screen stay live.
+
+Tried on a board of 750 in three classes: 57 kB for a class in place of the whole, forty bytes
+for a reload with nothing new in the class on screen. **Not tried
+under load** — how many spectators one server then carries is still an estimate.
 
 ## Smaller answers
 

@@ -422,6 +422,7 @@ async fn import_event(
     axum::extract::Query(query): axum::extract::Query<ImportQuery>,
     Json(mut file): Json<EventImport>,
 ) -> ApiResult<(StatusCode, Json<Imported>)> {
+    crate::rate_limit::IMPORTS.spend(&claims.sub)?;
     let mut event = read_file(&mut file)?;
 
     // Is it already here? That is the whole difference between the two things this route

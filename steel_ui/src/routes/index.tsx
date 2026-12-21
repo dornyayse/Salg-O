@@ -1,6 +1,6 @@
 import { ExternalLink } from "@/components/ExternalLink";
 import { SOURCE_CODE_URL } from "@/lib/sourceCode";
-import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import type * as React from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CheckIcon } from "lucide-react";
@@ -13,12 +13,10 @@ import { onAMachine } from "@/lib/environment";
 import { usePageTitle } from "@/lib/windowTitle";
 import { isMachine, useLocalOperator } from "@/api/me";
 import { Boundary } from "@/components/Boundary";
-import { CreateEventButton } from "@/components/CreateEventButton";
 import { DownloadApp } from "@/components/DownloadApp";
 import { ChangeHistoryDiagram } from "@/components/ChangeHistoryDiagram";
 import { FeatureCards } from "@/components/FeatureCards";
 import { DataFlowCarousel } from "@/components/DataFlowCarousel";
-import { LocalEvents } from "@/components/LocalEvents";
 import { PublicEventBoard } from "@/components/PublicEventBoard";
 import { APP_NAME } from "@/lib/brand";
 
@@ -36,48 +34,13 @@ export const Route = createFileRoute("/")({
 });
 
 /**
- * The desktop app's front page: the races this machine is holding.
- *
- * Read from the **local** database rather than the cloud, which is the whole point — the
- * app keeps its own copy so a venue with no signal still has the race, and a front page
- * that could only answer when the internet did would be answering a different question.
+ * **The app's front page is its races**: the events page, whose top part is the reader's own
+ * and everything this machine holds (`routes/events.index.tsx`, `MyEvents`). It was a list of
+ * its own here — "On this machine" — beside a calendar that did not show what was offline,
+ * and somebody looking for a race had two places to look.
  */
 function AppHome() {
-  return (
-    <div className="page-width py-10">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">
-          <FormattedMessage
-            defaultMessage="On this machine"
-            description="Heading of the desktop app's front page listing local events"
-          />
-        </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <CreateEventButton />
-          <Link
-            to="/events"
-            className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          >
-            <FormattedMessage
-              defaultMessage="Events in the cloud"
-              description="Link from the app's front page to the cloud's event list"
-            />
-          </Link>
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        <FormattedMessage
-          defaultMessage="Races this app is holding a copy of. These open and keep working with no signal."
-          description="Subheading of the desktop app's local event list"
-        />
-      </p>
-      <div className="mt-6">
-        <Boundary>
-          <LocalEvents />
-        </Boundary>
-      </div>
-    </div>
-  );
+  return <Navigate to="/events" replace />;
 }
 
 /**
@@ -269,7 +232,7 @@ function Landing() {
             <ClientOnly fallback={null}>
               <DownloadApp
                 centered
-                className="w-full max-w-sm"
+                className="w-full max-w-md"
                 heading={{
                   title: (
                     <FormattedMessage

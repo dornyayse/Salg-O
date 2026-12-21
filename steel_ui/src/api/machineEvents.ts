@@ -89,6 +89,8 @@ export function useMachineEvents(
       // way to run a race — so it is an empty cloud rather than a failed query.
       if (!base) return [];
       const { data } = await apis.online.get<unknown>(`${base}${EVENTS_PATH}`, {
+        // Answered or not, it ends: the machine's own races are listed either way.
+        timeout: 8_000,
         params: eventsQueryParams(params),
       });
       // A cloud a release behind still answers with a bare array — see `asAPage`. The app

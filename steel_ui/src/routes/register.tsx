@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { register, signInWithGoogle, useAuthUser } from "@/auth/useAuth";
+import { signInWithApple } from "@/auth/apple";
 import { AuthError } from "@/components/AuthError";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ function RegisterPage() {
   // No retry, for the reason on the sign-in page.
   const create = useMutation({ mutationFn: () => register(email, password, name.trim()), retry: false });
   const google = useMutation({ mutationFn: signInWithGoogle, retry: false });
+  const apple = useMutation({ mutationFn: signInWithApple, retry: false });
 
   // Firebase signs a new account in immediately, so this covers both paths.
   useEffect(() => {
@@ -47,7 +49,7 @@ function RegisterPage() {
     }
   }, [user, navigate]);
 
-  const busy = create.isPending || google.isPending;
+  const busy = create.isPending || google.isPending || apple.isPending;
   const passwordTooShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
 
   return (
@@ -70,7 +72,7 @@ function RegisterPage() {
 
         <CardContent className="grid gap-6">
           {/* Google has no separate sign-up: Firebase creates the account on first use. */}
-          <GoogleSignIn onClick={() => google.mutate()} disabled={busy}>
+          <GoogleSignIn onClick={() => google.mutate()} onApple={() => apple.mutate()} disabled={busy}>
             <FormattedMessage
               defaultMessage="Continue with Google"
               description="Google sign-in button label"
@@ -165,6 +167,7 @@ function RegisterPage() {
 
           {create.isError ? <AuthError error={create.error} /> : null}
           {google.isError ? <AuthError error={google.error} /> : null}
+        {apple.isError ? <AuthError error={apple.error} /> : null}
 
           <p className="text-center text-sm text-muted-foreground">
             <FormattedMessage

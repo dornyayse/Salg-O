@@ -243,6 +243,25 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
         }));
     }
 
+    // **A card put together by hand** (the composer, `formats/AddReadout.tsx`): exactly these
+    // punches on exactly this card, so that what was typed goes through the reader as a card
+    // does — the host puts the card's memory beside it, as for any run made up here.
+    if let Some(exact) = input.get("exact") {
+        let card = exact.get("card_number").map(text).unwrap_or_default();
+        if card.trim().is_empty() {
+            bail!("say which card these punches are on (card_number)");
+        }
+        return Ok(json!({
+            "readout": {
+                "card_number": card,
+                "stage_id": stage_id,
+                "punches": exact.get("punches").cloned().unwrap_or_else(|| json!([])),
+            },
+            "note": "a card put together by hand",
+            "competitor_id": Value::Null,
+        }));
+    }
+
     let competitors = request.data.get("competitors");
     let start_list = drawn_for(request, &stage_id);
     // **Only runners who have gone**: ticked off at the start (started, or a late start) and
@@ -265,7 +284,17 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
         .filter(|id| !text(id).is_empty())
         .and_then(|id| find_by_id(competitors, id));
 
-    let chosen: Option<&Value> = match named {
+    // Nobody in particular, asked for outright: a course's run with no entry behind it.
+    let nobody = named.is_none() && input.get("nobody").and_then(Value::as_bool).unwrap_or(false);
+    // A course named outright, whoever runs it.
+    let asked_course: Option<Vec<String>> = input
+        .get("course_id")
+        .map(text)
+        .filter(|id| !id.trim().is_empty())
+        .and_then(|id| courses_here.iter().find(|c| field(c, "id") == id).cloned())
+        .and_then(|course| course.get("controls").and_then(Value::as_array).map(|list| list.iter().map(text).collect()));
+
+    let chosen: Option<&Value> = if nobody { None } else { match named {
         Some(chosen) => Some(chosen),
         None => {
             // Who has not been read **into this stage**. Read across the whole event it would
@@ -380,7 +409,7 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
             Some(shuffle(waiting, seed)[0])
             }
         }
-    };
+    } };
 
     // A card the caller names instead of the one they were issued: somebody who ran on a
     // borrowed stick. The run is theirs and the card is not, which is exactly the case the
@@ -392,6 +421,9 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
         given_card
     } else if let (true, Some(chosen)) = (tied, chosen) {
         field(chosen, "si_card")
+    } else if nobody {
+        // A number no entry was given, as `unknown_card` makes one.
+        (8_000_000 + (seed.unsigned_abs() % 999_999)).to_string()
     } else {
         bail!("cards here are not tied to entries: say which card the run was on (card_number)");
     };
@@ -436,7 +468,9 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
                 }
                 None => own.clone(),
             };
-            let Some(controls) = course_for(&courses_here, &stage_id, &class)
+            let Some(controls) = asked_course
+                .clone()
+                .or_else(|| course_for(&courses_here, &stage_id, &class))
                 .filter(|controls| !controls.is_empty())
             else {
                 bail!("that class has no course for this stage, so there is nothing to run");
@@ -472,8 +506,15 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
             if courses.is_empty() {
                 bail!("this stage has no course with controls, so there is nothing to run");
             }
+            // The course asked for, or a class's; else any of the round's.
+            let of_class = input
+                .get("category_id")
+                .map(text)
+                .filter(|id| !id.trim().is_empty())
+                .and_then(|class| course_for(&courses_here, &stage_id, &class));
             let pick = seed.unsigned_abs() as usize % courses.len();
-            (courses[pick].clone(), free_start(zero, seed))
+            let controls = asked_course.clone().or(of_class).filter(|c| !c.is_empty()).unwrap_or_else(|| courses[pick].clone());
+            (controls, free_start(zero, seed))
         }
     };
     let start_at = start_at + input.get("late_seconds").and_then(integer).unwrap_or(0);
@@ -484,7 +525,7 @@ pub fn invent_readout(request: &Request<'_>) -> Result<Value> {
             .readouts
             .iter()
             .filter(|r| field(r, "card_number") == card)
-            .filter_map(|r| r.get("punches").and_then(Value::as_array).and_then(|p| crate::helpers::punch_time(p, "FINISH")))
+            .filter_map(|r| crate::helpers::punch_time_of(r, "FINISH"))
             .max();
         over.map_or(start_at, |over| start_at.max(over + 600))
     } else {

@@ -17,7 +17,7 @@
  * loopback flow Android falls back to (`googleLoopback.ts`) share none of it.
  */
 
-import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
+import { GoogleAuthProvider, signInWithCredential, signInWithCustomToken } from "firebase/auth";
 
 import { requireAuth } from "@/auth/useAuth";
 import { openExternally } from "@/lib/openExternally";
@@ -47,14 +47,18 @@ async function deployment(): Promise<string> {
   return base.replace(/\/+$/, "");
 }
 
-/** Open the default browser at the deployment's page. Returns as soon as it is open. */
-export async function startDesktopSignIn(): Promise<void> {
+/**
+ * Open the default browser at the deployment's page. Returns as soon as it is open.
+ * `provider` is which button the page offers: Google, or Apple (`auth/apple.ts`).
+ */
+export async function startDesktopSignIn(provider: "google" | "apple" = "google"): Promise<void> {
   const base = await deployment();
   const state = randomState();
   sessionStorage.setItem(PENDING, state);
   const url = new URL(`${base}${DESKTOP_SIGN_IN_PATH}`);
   url.searchParams.set("state", state);
   url.searchParams.set("return", `${window.location.origin}${DESKTOP_CALLBACK_PATH}`);
+  if (provider !== "google") url.searchParams.set("provider", provider);
   await openExternally(url.toString());
 }
 
@@ -70,7 +74,9 @@ export async function collectDesktopSignIn(): Promise<void> {
         throw new Error("That sign-in did not belong to this window; nothing was changed.");
       }
       sessionStorage.removeItem(PENDING);
-      await signInWithCredential(requireAuth(), GoogleAuthProvider.credential(handoff.id_token));
+      // Apple's comes back as a session the deployment minted; Google's as its own token.
+      if (handoff.custom_token) await signInWithCustomToken(requireAuth(), handoff.custom_token);
+      else await signInWithCredential(requireAuth(), GoogleAuthProvider.credential(handoff.id_token ?? ""));
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
@@ -79,22 +85,28 @@ export async function collectDesktopSignIn(): Promise<void> {
   throw new Error("The browser did not come back. Try again, or sign in with an email address.");
 }
 
-async function collectOnce(): Promise<{ state: string; id_token: string } | null> {
+interface Handoff {
+  state: string;
+  id_token?: string;
+  custom_token?: string;
+}
+
+async function collectOnce(): Promise<Handoff | null> {
   try {
     const res = await fetch(HANDOFF_PATH, { cache: "no-store" });
     if (!res.ok) return null;
-    return (await res.json()) as { state: string; id_token: string } | null;
+    return (await res.json()) as Handoff | null;
   } catch {
     return null;
   }
 }
 
 /** Step 3: the browser, back on this machine, posts what the deployment's page sent. */
-export async function handOverToTheDesktop(state: string, idToken: string): Promise<void> {
+export async function handOverToTheDesktop(state: string, carried: { idToken?: string; customToken?: string }): Promise<void> {
   const res = await fetch(HANDOFF_PATH, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ state, id_token: idToken }),
+    body: JSON.stringify({ state, id_token: carried.idToken, custom_token: carried.customToken }),
   });
   if (!res.ok) throw new Error((await res.text()) || `the app answered ${res.status}`);
 }

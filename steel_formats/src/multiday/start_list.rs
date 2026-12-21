@@ -410,6 +410,20 @@ fn usual_interval(request: &Request<'_>, stage_id: &str, class: &str, count: usi
 
 /// The shortest interval the race's rules allow a class of `count` starters on a stage.
 fn shortest_interval(request: &Request<'_>, stage_id: &str, class: &str, count: usize) -> Option<i64> {
+    let rules = request.setting_str("rules", super::rules::CLUB);
+    shortest_interval_under(request, stage_id, class, count, &rules, "")
+}
+
+/// The same under a rule set named, for the planner of start rows, which may be asked to plan
+/// by another than the race's own; `unsaid` is the distance a round that says none is taken as.
+pub(super) fn shortest_interval_under(
+    request: &Request<'_>,
+    stage_id: &str,
+    class: &str,
+    count: usize,
+    rules: &str,
+    unsaid: &str,
+) -> Option<i64> {
     let none = Value::Null;
     let stage = request.data.get("stages").iter().find(|s| field(s, "id") == stage_id).unwrap_or(&none);
     let category = request.data.get("categories").iter().find(|c| field(c, "id") == class);
@@ -421,10 +435,12 @@ fn shortest_interval(request: &Request<'_>, stage_id: &str, class: &str, count: 
         },
         _ => super::rules::Part::Whole,
     };
-    let rules = request.setting_str("rules", super::rules::CLUB);
-    let distance = super::stage::option_str(request, stage, "distance", "");
+    let distance = match super::stage::option_str(request, stage, "distance", "").as_str() {
+        "" | "none" => unsaid.to_owned(),
+        said => said.to_owned(),
+    };
     let name = category.map(|c| field(c, "name")).unwrap_or_default();
-    teams::minimum_interval(request).or_else(|| super::rules::minimum_interval(&rules, &distance, part, &name, count))
+    teams::minimum_interval(request).or_else(|| super::rules::minimum_interval(rules, &distance, part, &name, count))
 }
 
 /// A race whose teams go off as one is drawn by team, one runner standing for each: the others

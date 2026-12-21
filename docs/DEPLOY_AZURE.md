@@ -45,6 +45,47 @@ from (`cloud_choice::RENAMED`) is answered with a permanent redirect to the same
 one — pages, `/api`, downloads alike (`moved` in `steel_online/src/main.rs`). The old name's DNS
 record and certificate have to stay for that to be reached.
 
+## The proxy
+
+Since 2026-12-21 `salg-o.hu` is proxied by Cloudflare, on its free plan: a flood is turned
+away there rather than by a server of half a core, and the server's own address is not what
+the name resolves to. Three things hold that together, and each fails quietly without the
+others.
+
+(**The deployment's first name, `steel.dornyayse.hu`, is gone** — taken off the container app
+the same day, with its certificate. Its zone could not be put on *Full* for the other things
+it serves, and on *Flexible* the name only looped. An app that was pointed at it switches
+itself to the new name without asking the old one, `cloud_choice::RENAMED`; a bookmark to
+it is sent on by a redirect rule in that zone, at Cloudflare's edge, which never reaches
+Azure.)
+
+- **The server takes connections from Cloudflare alone.** The container app's ingress allows
+  Cloudflare's published ranges (`cloudflare.com/ips-v4`, fifteen rules named `cloudflare-NN`)
+  and so refuses everybody else, this build machine included: its own
+  `…azurecontainerapps.io` address answers 403. Without this the proxy protects nothing —
+  the address is public — and the header below could be written by anybody. When Cloudflare
+  changes its ranges (rarely, announced), the rules are replaced as one change: read the
+  app's `ingress`, set `ipSecurityRestrictions`, and `PATCH` it back whole (`az rest`), so
+  there is no moment with half of them.
+- **Whose request it is comes from Cloudflare's header.** `STEEL_CLIENT_ADDRESS_HEADER=
+  cf-connecting-ip`, set by `deploy.yml`: behind the proxy the address Azure sees is
+  Cloudflare's, the same for everybody at one of its sites, and a limit counted by it would
+  shut out a city for one person's guesses (`docs/RATE_LIMITS.md`).
+- **A deployment is checked through the front door** (`deploy.yml`, `PUBLIC_URL`), waiting
+  for the build it just made to be the one that answers.
+
+On Cloudflare's side, and not in this repository: SSL mode **Full (strict)** (on *Flexible* it
+asks the server over plain HTTP, the server redirects to HTTPS, and the name loops for ever);
+**Bot Fight
+Mode off** and no challenge on `/api`, ever — the apps and a tent are not browsers and cannot
+answer one; Rocket Loader and email obfuscation off, which rewrite the pages. What the app
+needs fits the free plan: its largest upload is 64 MB (100 allowed), a held request is 25 s
+and a live stream says something every 20 s (100 s allowed).
+
+**The certificate is Azure's managed one, valid to 2027-05-30.** Whether Azure can renew it
+with the name proxied has not been seen yet. If it cannot, a Cloudflare origin certificate
+uploaded to the environment replaces it; look in April.
+
 ## What it costs
 
 Monthly, West Europe — **what was billed**, September to November 2026 (Cost Management), not

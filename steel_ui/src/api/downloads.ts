@@ -4,8 +4,8 @@ import { API_BASE_URLS, type Backend, apis } from "./client";
 
 /** One build of the desktop app — mirrors `steel_event::AppDownload`. */
 export interface AppDownload {
-  /** `windows` today. The interface keys off this rather than off the label, which is
-   * prose. */
+  /** `windows`, `android`, `macos`, `linux`, `ios`. The interface keys off this rather than
+   * off the label, which is prose. */
   platform: string;
   label: string;
   /** An absolute URL, or a path on the server that answered — see {@link downloadHref}. */
@@ -22,6 +22,11 @@ export interface AppDownload {
   channel?: string | null;
   size_bytes?: number | null;
   sha256?: string | null;
+  /**
+   * `google_play`, `microsoft_store`, `app_store`, `mac_app_store` where this is the app's
+   * page in a shop rather than a file. Absent for a file.
+   */
+  store?: string | null;
 }
 
 /**

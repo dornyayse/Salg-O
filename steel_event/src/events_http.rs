@@ -658,6 +658,7 @@ async fn list_events(
     // page as wide as the list. The narrowing below is all absent by construction, so this
     // is the old answer exactly, at the old cost.
     let asked_for_a_page = params.asks_for_a_page();
+    let involved = params.involved == Some(true);
     let mut query = params.into_query(favourites);
     query.q_orgs = orgs_named(&services, &query.q, Some(caller.uid)).await?;
     if !asked_for_a_page {
@@ -667,6 +668,17 @@ async fn list_events(
     // the testers (`crate::testers`).
     let testers = crate::testers::Testers::load(&services.orgs).await?;
     let page = crate::event_index::page(core, &query, |entry| {
+        // **Theirs**, where that is what was asked: a role of their own, one through an
+        // organisation they are in, or a race such an organisation organises. Not "may
+        // see" — an administrator may see everything and a signed-in person every public
+        // race, and neither is what "my races" means.
+        if involved
+            && !(entry.members.contains_key(caller.uid)
+                || entry.org_grants.iter().any(|grant| memberships.role_in(&grant.org_id).is_some())
+                || entry.organisers.iter().any(|org| memberships.role_in(org).is_some()))
+        {
+            return None;
+        }
         let unlisted = testers.hides_parts(&entry.members, &entry.org_grants, &entry.organisers, Some(caller.uid));
         crate::access::role_from_parts(
             &entry.id,
@@ -754,6 +766,7 @@ async fn create_event(
     if name.is_empty() {
         return Err(ApiError::BadRequest("event name must not be empty".into()));
     }
+    crate::rate_limit::RACES_MADE.spend(&claims.sub)?;
 
     // A preset fills in the settings the form did not answer; the form's own answers win.
     // Every event has one: the empty preset where nobody chose.
@@ -2355,6 +2368,7 @@ mod tests {
                 picture: None,
                 exp: 0,
                 iat: 0,
+                auth_time: None,
                 key: None,
                 acting: None,
             })
@@ -2686,6 +2700,47 @@ mod tests {
 
         // The smaller shape: a directory carries no membership roll.
         assert!(rows[0].get("members").is_none(), "{}", rows[0]);
+    }
+
+    /// **"My races" is the races somebody has a part in**, not every one they may see: their
+    /// own, and their organisations' — a public race of strangers is in the calendar and not
+    /// in this list.
+    #[tokio::test]
+    async fn involved_narrows_the_list_to_ones_own_and_ones_organisations() {
+        let (store, _dir) = store();
+        let public = async |who: &str, name: &str| {
+            let (_, made) = call(&store, "POST", EVENTS_PATH, Some(who), Some(new_event(name))).await;
+            let id = made["id"].as_str().unwrap().to_owned();
+            call(&store, "PUT", &format!("{EVENTS_PATH}/{id}/visibility"), Some(who), Some(json!({ "visibility": "public" }))).await;
+            id
+        };
+        public("alice", "Alice's Cup").await;
+        let clubs = public("carol", "The club's race").await;
+        public("dave", "A stranger's race").await;
+        // Bob is in Carol's club, which holds a grant on her race.
+        let club = store.orgs.create("Carol's club", crate::org::Visibility::Public, "carol").await.unwrap();
+        store.orgs.set_member(&club.id, "bob", crate::org::OrgRole::Member).await.unwrap();
+        let (status, _) = call(
+            &store,
+            "PUT",
+            &format!("{EVENTS_PATH}/{clubs}/org_grants"),
+            Some("carol"),
+            Some(json!({ "org_id": club.id, "min_org_role": "member", "event_role": "viewer" })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "the grant");
+        let names = async |who: &str, path: &str| -> Vec<String> {
+            let (_, listed) = call(&store, "GET", path, Some(who), None).await;
+            let mut names: Vec<String> = listed["items"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap().to_owned()).collect();
+            names.sort();
+            names
+        };
+        let all = format!("{EVENTS_PATH}?limit=50");
+        let mine = format!("{EVENTS_PATH}?limit=50&involved=true");
+        assert_eq!(names("bob", &all).await.len(), 3, "every public race is his to see");
+        assert_eq!(names("bob", &mine).await, ["The club's race"], "his club's alone is his");
+        assert_eq!(names("alice", &mine).await, ["Alice's Cup"]);
+        assert_eq!(names("erin", &mine).await, Vec::<String>::new(), "somebody with no part in any");
     }
 
     /// **A testers' race is in no list but theirs** (`crate::testers`), whatever its visibility,

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useMyOrgs } from "@/api/acting";
-import { onCloud, PUBLIC_ORGS_PATH, type PublicOrgSummary } from "@/api/orgs";
+import { fetchPublicOrgs } from "@/api/orgs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,7 +22,7 @@ export function useOrganiserChoices(): Choice[] {
   const mine = useMyOrgs(true);
   const known = useQuery({
     queryKey: ["public-orgs"] as const,
-    queryFn: async () => (await (await onCloud()).get<PublicOrgSummary[]>(PUBLIC_ORGS_PATH)).data,
+    queryFn: fetchPublicOrgs,
   });
   return useMemo<Choice[]>(() => {
     const own = (mine.data ?? []).map((o) => ({ id: o.id, name: o.name, short_name: o.short_name, mine: true }));

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { type Blocker, deleteAccount, deletionCheck } from "@/api/account";
-import { signOutUser } from "@/auth/useAuth";
+import { appleFlow, revokeApple, usesApple } from "@/auth/apple";
+import { requireAuth, signOutUser } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -23,8 +24,16 @@ export function DeleteAccount({ email }: { email: string | null }) {
   const [typed, setTyped] = useState("");
 
   const check = useQuery({ queryKey: ["account-deletion"], queryFn: deletionCheck, retry: false });
+  // An account that signs in with Apple has its Apple sign-in revoked first, as Apple requires
+  // (`auth/apple.ts`); that needs Apple's popup, which only a browser on the website has.
+  const apple = usesApple(requireAuth().currentUser);
+  const appleHere = apple && appleFlow().kind === "popup";
   const remove = useMutation({
-    mutationFn: deleteAccount,
+    mutationFn: async () => {
+      const user = requireAuth().currentUser;
+      if (user && apple) await revokeApple(user);
+      return deleteAccount();
+    },
     onSuccess: async () => {
       // The token in hand stays valid for up to an hour; nothing should keep using it.
       await signOutUser().catch(() => undefined);
@@ -108,13 +117,29 @@ export function DeleteAccount({ email }: { email: string | null }) {
           <Button
             variant="destructive"
             className="justify-self-start"
-            disabled={!matches || remove.isPending}
+            disabled={!matches || remove.isPending || (apple && !appleHere)}
             onClick={() => remove.mutate()}
           >
             {remove.isPending
               ? intl.formatMessage({ defaultMessage: "Deleting…", description: "Account deletion in progress" })
               : intl.formatMessage({ defaultMessage: "Delete my account", description: "Button that deletes the signed-in account" })}
           </Button>
+          {apple ? (
+            <p className="text-sm text-muted-foreground">
+              {appleHere ? (
+                <FormattedMessage
+                  defaultMessage="You sign in with Apple: Apple asks you to confirm once more, and your Apple sign-in for Salg-O is ended with the account."
+                  description="Account deletion, for an account that signs in with Apple, on the website"
+                />
+              ) : (
+                <FormattedMessage
+                  defaultMessage="You sign in with Apple, and Apple asks for its sign-in to be ended with the account — which only a web browser can do. Delete your account at {site}."
+                  description="Account deletion, for an account that signs in with Apple, inside an app"
+                  values={{ site: <span className="font-mono">salg-o.hu/profile</span> }}
+                />
+              )}
+            </p>
+          ) : null}
           {remove.isError ? (
             <p className="text-sm text-destructive">
               <FormattedMessage

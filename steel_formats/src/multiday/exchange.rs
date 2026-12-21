@@ -1334,15 +1334,14 @@ pub fn unknown_cards(request: &Request<'_>) -> Vec<Value> {
             if card.trim().is_empty() || (tied && claimed.contains(card.trim())) {
                 return None;
             }
-            let empty = Vec::new();
-            let punches = readout.get("punches").and_then(Value::as_array).unwrap_or(&empty);
-            let visited = visited_controls(punches);
+            let punches = crate::helpers::punches(readout);
+            let visited = visited_controls(&punches);
             Some(json!({
                 "readout_id": readout.get("id").cloned().unwrap_or(Value::Null),
                 "card_number": card,
                 "stage_id": field(readout, "stage_id"),
-                "start_time": punch_time(punches, "START").map(|t| json!(t)).unwrap_or(Value::Null),
-                "finish_time": punch_time(punches, "FINISH").map(|t| json!(t)).unwrap_or(Value::Null),
+                "start_time": punch_time(&punches, "START").map(|t| json!(t)).unwrap_or(Value::Null),
+                "finish_time": punch_time(&punches, "FINISH").map(|t| json!(t)).unwrap_or(Value::Null),
                 "control_count": visited.len(),
                 "controls": visited,
             }))

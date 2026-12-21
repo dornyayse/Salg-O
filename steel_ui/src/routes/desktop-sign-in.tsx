@@ -13,6 +13,8 @@ import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { isDesktopReturn } from "@/auth/googleDesktop";
+import { appleProvider } from "@/auth/apple";
+import { AppleButton } from "@/components/AppleButton";
 import { GoogleButton } from "@/components/GoogleButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { firebaseConfig } from "@/firebase";
@@ -50,13 +52,27 @@ function isolatedAuth(): Auth {
   return isolated;
 }
 
-function readRequest(): { state: string; back: string } | null {
+function readRequest(): { state: string; back: string; provider: "google" | "apple" } | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   const state = params.get("state");
   const back = params.get("return");
   if (!state || !back || !/^[0-9a-f]{16,64}$/.test(state) || !isDesktopReturn(back)) return null;
-  return { state, back };
+  return { state, back, provider: params.get("provider") === "apple" ? "apple" : "google" };
+}
+
+/**
+ * Apple: signed in here, then a session minted for that person to carry back
+ * (`steel_event::handoff_token`) — Apple's own token cannot be replayed in the app.
+ */
+async function appleSession(auth: Auth): Promise<string> {
+  const result = await signInWithPopup(auth, appleProvider());
+  const idToken = await result.user.getIdToken();
+  const res = await fetch("/api/auth/handoff-token", { method: "POST", headers: { Authorization: `Bearer ${idToken}` } });
+  if (!res.ok) throw new Error((await res.text()) || `the deployment answered ${res.status}`);
+  const { custom_token } = (await res.json()) as { custom_token?: string };
+  if (!custom_token) throw new Error("The deployment returned no session.");
+  return custom_token;
 }
 
 function DesktopSignIn() {
@@ -72,14 +88,20 @@ function DesktopSignIn() {
     setPhase("working");
     try {
       const auth = isolatedAuth();
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const result = await signInWithPopup(auth, provider);
-      const idToken = GoogleAuthProvider.credentialFromResult(result)?.idToken;
-      await signOut(auth);
-      if (!idToken) throw new Error("Google returned no token.");
+      let fragment: URLSearchParams;
+      if (request.provider === "apple") {
+        const customToken = await appleSession(auth).finally(() => signOut(auth));
+        fragment = new URLSearchParams({ state: request.state, custom_token: customToken });
+      } else {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await signInWithPopup(auth, provider);
+        const idToken = GoogleAuthProvider.credentialFromResult(result)?.idToken;
+        await signOut(auth);
+        if (!idToken) throw new Error("Google returned no token.");
+        fragment = new URLSearchParams({ state: request.state, id_token: idToken });
+      }
       setPhase("sent");
-      const fragment = new URLSearchParams({ state: request.state, id_token: idToken });
       window.location.replace(`${request.back}#${fragment}`);
     } catch (error) {
       const code = (error as { code?: string }).code;
@@ -102,7 +124,7 @@ function DesktopSignIn() {
             <CardDescription>
               {request ? (
                 <FormattedMessage
-                  defaultMessage="The <app>Salg-O</app> app on this computer asked to sign in. Continue with Google, and the app gets the sign-in."
+                  defaultMessage="The <app>Salg-O</app> app on this device asked to sign in. Continue, and the app gets the sign-in."
                   description="Under the title of the desktop app's sign-in page"
                 />
               ) : (
@@ -123,9 +145,15 @@ function DesktopSignIn() {
                   />
                 </p>
               ) : (
-                <GoogleButton onClick={() => void go()} disabled={phase === "working"}>
-                  <FormattedMessage defaultMessage="Continue with Google" description="Google sign-in button on the desktop app's sign-in page" />
-                </GoogleButton>
+                request.provider === "apple" ? (
+                  <AppleButton onClick={() => void go()} disabled={phase === "working"}>
+                    <FormattedMessage defaultMessage="Continue with Apple" description="Apple sign-in button label" />
+                  </AppleButton>
+                ) : (
+                  <GoogleButton onClick={() => void go()} disabled={phase === "working"}>
+                    <FormattedMessage defaultMessage="Continue with Google" description="Google sign-in button on the desktop app's sign-in page" />
+                  </GoogleButton>
+                )
               )}
               {typeof phase === "object" ? <p className="text-sm text-destructive">{phase.failed}</p> : null}
             </CardContent>

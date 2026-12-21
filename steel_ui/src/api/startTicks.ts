@@ -21,6 +21,8 @@ import {
   secondsIntoRound,
 } from "@/formats/multiday/startClock";
 import { decideTick, tickDoc } from "@/formats/multiday/startDesk";
+import { classIn } from "@/formats/multiday/stageClasses";
+import { laneOf, lanesOn, rememberedLane, type StartLane } from "@/formats/multiday/laneClasses";
 
 /**
  * A card held to the reader at the start, ticked off on the Start check screen.
@@ -77,12 +79,20 @@ export interface EarlyArrival {
   calledAt: string;
   /** What the start check already says about them, so a comment is added to, not replaced. */
   comment: string;
+  /**
+   * Set when the question is not the clock but the lane: this device serves `served`, and
+   * their class is in `theirs` (empty: in no lane). Asked the same way — tick them here, or
+   * send them over and change nothing.
+   */
+  lane?: { theirs: string; served: string };
 }
 
 interface Entry {
   id?: string;
   name?: string;
   si_card?: string | number | null;
+  category_id?: string;
+  round_classes?: Record<string, string>;
 }
 interface Check {
   id?: string;
@@ -225,11 +235,11 @@ function useStartData(eventId: string) {
     [list, configZero, raceDate],
   );
 
-  return { runs, api, list, roundNow, startTimes };
+  return { runs, api, list, roundNow, startTimes, id: event.id };
 }
 
 export function useStartTicks(eventId: string) {
-  const { runs, api, list, roundNow, startTimes } = useStartData(eventId);
+  const { runs, api, list, roundNow, startTimes, id: eventKey } = useStartData(eventId);
   return React.useCallback(
     async (card: string): Promise<StartTick | null> => {
       if (!runs) return null;
@@ -277,6 +287,30 @@ export function useStartTicks(eventId: string) {
       // The day as well when it is not today: "14:40" a fortnight early is not "14:40".
       const date = roundDateIfNotToday(times.midnight);
       const when = (seconds: number) => (date ? `${date} ${clockText(seconds)}` : clockText(seconds));
+      // **Another lane's runner** at a device serving one lane: not ticked, asked about —
+      // they may be at the wrong table, or the tables may be helping each other out.
+      const servedId = rememberedLane(eventKey, stageId);
+      if (servedId) {
+        const lanes = lanesOn(await list<StartLane>("start_lanes", 30_000), stageId);
+        const served = lanes.find((lane) => lane.id === servedId);
+        const classId = classIn(entry, stageId);
+        if (served && !(served.category_ids ?? []).includes(classId)) {
+          const startsAt = "startsAt" in decided && decided.startsAt !== null ? when(decided.startsAt) : "";
+          return {
+            kind: "early",
+            eventId,
+            card: number,
+            name,
+            competitorId: entry.id,
+            stageId,
+            zero: times.zero,
+            startsAt,
+            calledAt: decided.kind === "early" ? clockText(decided.calledAt) : "",
+            comment: typeof before?.comment === "string" ? before.comment : "",
+            lane: { theirs: String(laneOf(lanes, classId)?.name ?? ""), served: String(served.name ?? "") },
+          };
+        }
+      }
       if (decided.kind === "early") {
         return {
           kind: "early",
@@ -305,7 +339,7 @@ export function useStartTicks(eventId: string) {
         startsAt: decided.startsAt === null ? null : clockText(decided.startsAt),
       };
     },
-    [runs, list, roundNow, api, startTimes, eventId],
+    [runs, list, roundNow, api, startTimes, eventId, eventKey],
   );
 }
 
@@ -542,15 +576,16 @@ export function useAnswerStranger(eventId: string) {
  * one would hear it. `null` when everybody drawn into the round has been dealt with.
  */
 export function useNextStarter(eventId: string) {
-  const { runs, list, roundNow, startTimes } = useStartData(eventId);
+  const { runs, list, roundNow, startTimes, id: eventKey } = useStartData(eventId);
   return React.useCallback(
     /**
      * The earliest runner already called and not yet dealt with. `early` asks instead for
      * somebody not called for at least another minute — the demo bringing a runner too soon.
      * `left` is everybody still to come, called or not, so a caller can tell "nobody due yet"
-     * from "nobody left".
+     * from "nobody left". `otherLane` asks for somebody whose class is not in the lane this
+     * device serves — the demo bringing a runner to the wrong table — called or not.
      */
-    async (options: { early?: boolean } = {}): Promise<{ card: string | null; left: number }> => {
+    async (options: { early?: boolean; otherLane?: boolean } = {}): Promise<{ card: string | null; left: number }> => {
       if (!runs) return { card: null, left: 0 };
       const stageId = await roundNow();
       if (!stageId) return { card: null, left: 0 };
@@ -566,10 +601,26 @@ export function useNextStarter(eventId: string) {
       const waiting = [...times.entries()]
         .filter(([id]) => !dealtWith.has(id) && cardOf(id))
         .sort((a, b) => a[1] - b[1]);
+      if (options.otherLane) {
+        const served = lanesOn(await list<StartLane>("start_lanes", 0), stageId).find(
+          (lane) => lane.id === rememberedLane(eventKey, stageId),
+        );
+        if (!served) return { card: null, left: 0 };
+        const mine = new Set(served.category_ids ?? []);
+        // Everybody not ticked off, the free starters too: they have no minute and are in `entries`.
+        const others = entries.filter((e) => {
+          const id = String(e.id ?? "");
+          return id && !dealtWith.has(id) && cardOf(id) && !mine.has(classIn(e, stageId));
+        });
+        // Somebody already called first, so the question is the lane and not the clock.
+        const called = others.find((e) => (times.get(String(e.id)) ?? -Infinity) - lead <= now);
+        const pick = called ?? others[0];
+        return { card: pick ? cardOf(String(pick.id)) : null, left: others.length };
+      }
       const pick = waiting.find(([, at]) => (options.early ? at - lead > now + 60 : at - lead <= now));
       return { card: pick ? cardOf(pick[0]) : null, left: waiting.length };
     },
-    [runs, list, roundNow, startTimes],
+    [runs, list, roundNow, startTimes, eventKey],
   );
 }
 

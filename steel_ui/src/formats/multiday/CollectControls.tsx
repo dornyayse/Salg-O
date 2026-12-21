@@ -5,7 +5,7 @@ import { useOnRefresh } from "@/lib/autoRefresh";
 import { useNow } from "@/lib/now";
 import { cn } from "@/lib/utils";
 
-import { Section, useCollection } from "../common";
+import { Strip, useCollection } from "../common";
 import { useFormatHost } from "../context";
 import { timeOfDay } from "../table";
 
@@ -60,7 +60,7 @@ const clock = (seconds: number) => timeOfDay(Math.ceil(seconds / 60) * 60).slice
  * not free but somebody to look for, and is said apart.
  */
 export function CollectControls({ stageId }: { stageId: string }) {
-  const { t, can } = useFormatHost();
+  const { t } = useFormatHost();
   const plan = useControlPlan(stageId).data;
   const stages = useCollection<{ id?: string; date?: string }>("stages");
   const categories = useCollection<{ id?: string; name?: string }>("categories");
@@ -68,13 +68,8 @@ export function CollectControls({ stageId }: { stageId: string }) {
   const d = new Date(useNow(60_000));
   if (!plan) return null;
   const { controls, last, unknown = 0, out = 0 } = plan;
-  if (plan.limit_seconds === null) {
-    return can.manage ? (
-      <p className="text-sm text-muted-foreground">
-        {t("With a time limit in the stage's settings, this page says when each control can be collected.")}
-      </p>
-    ) : null;
-  }
+  // No time limit, nothing to say: the stage's settings are where one is given, and say so.
+  if (plan.limit_seconds === null) return null;
   if (controls.length === 0) return null;
 
   // The clock means something on the day itself; on any other this is a plan.
@@ -96,7 +91,7 @@ export function CollectControls({ stageId }: { stageId: string }) {
     </div>
   );
   return (
-    <Section title={t("Collecting the controls")}>
+    <Strip title={t("Collecting the controls")} defaultOpen={false}>
       <p className="text-sm">
         {!last
           ? t("Nobody is out: every control can be collected.")
@@ -120,6 +115,6 @@ export function CollectControls({ stageId }: { stageId: string }) {
           {[...later].map(([when, list]) => row(when, when, list))}
         </dl>
       ) : null}
-    </Section>
+    </Strip>
   );
 }

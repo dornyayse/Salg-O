@@ -369,6 +369,28 @@ impl Database {
         Ok(self.keys_in(range).await?.len())
     }
 
+    /// The keys under `prefix` from `from` on, and how many keys `counted` has, **as of one
+    /// instant**: one `MULTI`, where the namespace's index is complete. Both prefixes are of
+    /// one namespace. Without an index the two are read one after the other.
+    pub(crate) async fn keys_from_with_count(&self, prefix: &str, from: &str, counted: &str) -> Result<(Vec<String>, usize)> {
+        if let Some(index) = crate::redis_index::index_of(prefix)
+            && crate::redis_index::index_of(counted).as_deref() == Some(index.as_str())
+            && self.index_is_complete(&index).await?
+        {
+            let (_, max) = crate::redis_index::lex_range(prefix);
+            let (count_min, count_max) = crate::redis_index::lex_range(counted);
+            let mut conn = self.conn.clone();
+            let mut pipe = redis::pipe();
+            pipe.atomic();
+            pipe.cmd("ZRANGEBYLEX").arg(&index).arg(format!("[{from}")).arg(max);
+            pipe.cmd("ZLEXCOUNT").arg(&index).arg(count_min).arg(count_max);
+            let (keys, count): (Vec<String>, usize) = pipe.query_async(&mut conn).await?;
+            return Ok((keys.into_iter().filter(|k| !crate::redis_index::is_index(k)).collect(), count));
+        }
+        let keys = self.keys_in(crate::database::Range::new(prefix)).await?.into_iter().filter(|k| k.as_str() >= from).collect();
+        Ok((keys, self.count(crate::database::Range::new(counted)).await?))
+    }
+
     /// [`count`](Self::count) for several ranges, the index counts of all of them in one
     /// pipeline. A range with no complete index, or a `without` that is not a sub-prefix,
     /// is counted on its own as before.
@@ -913,8 +935,10 @@ fn parse_jsonpath_result<T: DeserializeOwned>(raw: Option<String>) -> Result<Opt
         None => return Ok(None),
         Some(s) => s,
     };
-    let arr: Vec<serde_json::Value> = serde_json::from_str(&s)?;
-    arr.into_iter().next().map(|v| serde_json::from_value(v)).transpose().map_err(Into::into)
+    // Straight into what was asked for: through a tree of `Value`s first, every document read
+    // was built twice — and a card read, or a document wanted as a `Value`, three times over.
+    let arr: Vec<T> = serde_json::from_str(&s)?;
+    Ok(arr.into_iter().next())
 }
 
 // Extracts Vec<String> from Array([Array([BulkString, ...])]) (JSONPath obj_keys format).

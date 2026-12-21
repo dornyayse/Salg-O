@@ -21,6 +21,7 @@ import { EventWindowButton } from "@/components/EventWindows";
 import { JobQueueButton } from "@/components/JobQueueButton";
 import { ChooseRoundOnCardRead } from "@/components/ChooseRoundOnCardRead";
 import { PrinterPill } from "@/components/PrinterPill";
+import { ReportDialog, ReportProblemButton, ReportProblemRow } from "@/components/ReportProblemButton";
 import { StationPill } from "@/components/StationPill";
 import { SyncPill } from "@/components/SyncPill";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function EventBar({
   const intl = useIntl();
   const confirm = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const navigate = useNavigate();
   const { data: event } = useEvent(eventId);
   const barRef = useBarHeightRef();
@@ -186,6 +188,12 @@ export function EventBar({
                 by accident. Down here it is deliberate: past every section, under a rule,
                 and it still asks before it goes. */}
             <div className="shrink-0 border-t pt-3">
+              <ReportProblemRow
+                onPress={() => {
+                  setMenuOpen(false);
+                  setReporting(true);
+                }}
+              />
               <Button
                 variant="ghost"
                 className="w-full justify-start text-muted-foreground"
@@ -273,6 +281,9 @@ export function EventBar({
             bar on a phone is already carrying the event's name, its station and a way
             out, and a language picker and a light switch are not what anybody is
             reaching for while standing at a finish. */}
+        {/* In the bar with room for it, in the menu on a phone (above the way out). */}
+        <ReportProblemButton className="hidden sm:inline-flex" />
+        <ReportDialog open={reporting} onOpenChange={setReporting} />
         <span className="hidden shrink-0 items-center gap-2 lg:flex">
           {children}
         </span>

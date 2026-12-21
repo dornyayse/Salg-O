@@ -102,7 +102,10 @@ pub fn answer(json: &[u8]) -> String {
         if call.function == READ_ROWS {
             return read_rows(*format, &request);
         }
-        format.compute(&call.function, &request).map_err(|e| format!("{e:#}"))
+        let answer = format.compute(&call.function, &request).map_err(|e| format!("{e:#}"))?;
+        // A large board a class at a time, as the server hands it out (`steel_formats::board`).
+        let by_class = format.functions().iter().any(|f| f.name == call.function && f.by_class);
+        Ok(if by_class { steel_formats::board::narrow(&call.input, &answer) } else { answer })
     };
     let out = match run() {
         Ok(value) => json!({ "ok": value }),

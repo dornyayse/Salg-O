@@ -203,6 +203,7 @@ mod tests {
             picture: None,
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         }

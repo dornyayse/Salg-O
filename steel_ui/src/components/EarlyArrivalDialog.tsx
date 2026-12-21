@@ -80,18 +80,42 @@ function Decide({ arrival }: { arrival: EarlyArrival }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlarmClockIcon className="size-5 text-amber-600" aria-hidden />
-            <FormattedMessage
-              defaultMessage="Early: {name}"
-              description="Title of the dialog about a runner at the start before being called"
-              values={{ name: arrival.name }}
-            />
+            {arrival.lane ? (
+              <FormattedMessage
+                defaultMessage="Another lane: {name}"
+                description="Title of the dialog about a runner whose card was read at a start lane their class is not in"
+                values={{ name: arrival.name }}
+              />
+            ) : (
+              <FormattedMessage
+                defaultMessage="Early: {name}"
+                description="Title of the dialog about a runner at the start before being called"
+                values={{ name: arrival.name }}
+              />
+            )}
           </DialogTitle>
           <DialogDescription>
-            <FormattedMessage
-              defaultMessage="Card {card}. Starts at {start}, called at {call}; it is {now}."
-              description="What the early-arrival dialog knows about the runner"
-              values={{ card: arrival.card, start: arrival.startsAt, call: arrival.calledAt, now }}
-            />
+            {arrival.lane ? (
+              <FormattedMessage
+                defaultMessage="Card {card}. {hasLane, select, yes {Their class is in the lane “{theirs}”} other {Their class is in no lane}}; this device serves “{served}”. {hasStart, select, yes {Starts at {start}; it is {now}.} other {}}"
+                description="What the dialog knows about a runner read at a start lane that is not theirs"
+                values={{
+                  card: arrival.card,
+                  hasLane: arrival.lane.theirs ? "yes" : "no",
+                  theirs: arrival.lane.theirs,
+                  served: arrival.lane.served,
+                  hasStart: arrival.startsAt ? "yes" : "no",
+                  start: arrival.startsAt,
+                  now,
+                }}
+              />
+            ) : (
+              <FormattedMessage
+                defaultMessage="Card {card}. Starts at {start}, called at {call}; it is {now}."
+                description="What the early-arrival dialog knows about the runner"
+                values={{ card: arrival.card, start: arrival.startsAt, call: arrival.calledAt, now }}
+              />
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -143,10 +167,17 @@ function Decide({ arrival }: { arrival: EarlyArrival }) {
 
         <DialogFooter className="gap-2 sm:justify-between">
           <Button variant="outline" disabled={busy} onClick={deny}>
-            <FormattedMessage
-              defaultMessage="Send back — change nothing"
-              description="Button refusing an early runner entry to the start"
-            />
+            {arrival.lane ? (
+              <FormattedMessage
+                defaultMessage="Not here — change nothing"
+                description="Button declining to tick off a runner read at a start lane that is not theirs"
+              />
+            ) : (
+              <FormattedMessage
+                defaultMessage="Send back — change nothing"
+                description="Button refusing an early runner entry to the start"
+              />
+            )}
           </Button>
           <Button disabled={busy || !valid} onClick={() => void letIn()}>
             {moving ? (
@@ -155,10 +186,17 @@ function Decide({ arrival }: { arrival: EarlyArrival }) {
                 description="Button letting an early runner in at a new start time"
               />
             ) : (
-              <FormattedMessage
-                defaultMessage="Let in"
-                description="Button letting an early runner in at their own start time"
-              />
+              arrival.lane ? (
+                <FormattedMessage
+                  defaultMessage="Tick as started"
+                  description="Button ticking off a runner read at a start lane that is not theirs"
+                />
+              ) : (
+                <FormattedMessage
+                  defaultMessage="Let in"
+                  description="Button letting an early runner in at their own start time"
+                />
+              )
             )}
           </Button>
         </DialogFooter>

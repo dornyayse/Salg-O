@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { onAMachine } from "@/lib/environment";
+
 /**
  * How long a load may take before it is worth telling the user about.
  *
@@ -38,6 +40,9 @@ function Spinner({ label }: { label?: string }) {
  *
  * Used as a Suspense fallback so a fast resolve produces no visible transition at all.
  */
+/** How long a machine's page waits before it says so and offers the way out. */
+const LONG_WAIT_MS = 10_000;
+
 export function DelayedFallback({
   delayMs = SPINNER_DELAY_MS,
   className,
@@ -49,16 +54,43 @@ export function DelayedFallback({
   label?: string;
 }) {
   const [show, setShow] = useState(false);
+  // **On a machine, a wait this long is said, with a way out.** The app keeps its races on its
+  // own disk and has to open with no internet; a spinner that outlasts this is something
+  // waiting on a network that neither answers nor fails, and the person in front of it needs
+  // the list of what is here and the switch that stops the app asking.
+  const [long, setLong] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setShow(true), delayMs);
-    return () => clearTimeout(timer);
+    const slow = onAMachine() ? setTimeout(() => setLong(true), LONG_WAIT_MS) : undefined;
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(slow);
+    };
   }, [delayMs]);
 
   if (!show) return null;
   return (
     <div className={className ?? "px-6 py-16"}>
       <Spinner label={label} />
+      {long ? (
+        <div className="mx-auto mt-4 grid max-w-md gap-2 text-center text-sm text-muted-foreground">
+          <p>
+            <FormattedMessage
+              defaultMessage="This is taking long — the internet here may not be answering. The races on this machine work without it."
+              description="Shown in the app under a spinner that has turned for a long time"
+            />
+          </p>
+          <p className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+            <a href="/events" className="font-medium text-foreground underline underline-offset-4">
+              <FormattedMessage defaultMessage="Races on this machine" description="Link under a long wait in the app: back to the list of races" />
+            </a>
+            <a href="/settings" className="font-medium text-foreground underline underline-offset-4">
+              <FormattedMessage defaultMessage="Work offline" description="Button taking the machine off the network" />
+            </a>
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

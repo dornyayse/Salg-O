@@ -21,6 +21,33 @@ export function WindowsLogo(props: LogoProps) {
   );
 }
 
+/**
+ * An apple, for the things Apple makes: drawn here as a plain fruit with a leaf, not Apple's
+ * own mark, which is theirs to hand out with their badge.
+ */
+export function AppleLogo(props: LogoProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden {...props}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 7.5c-1.6-1.2-4.2-1.4-5.9.4-2 2.200-1.600 6.300.4 9.300 1.200 1.800 2.800 2.800 4.300 2.100.8-.4 1.600-.4 2.400 0 1.500.7 3.100-.3 4.300-2.100 2-3 2.400-7.100.4-9.300-1.700-1.800-4.300-1.600-5.900-.4z" />
+        <path d="M12 7.5c0-2 1-3.500 2.800-4.300" />
+      </g>
+    </svg>
+  );
+}
+
+/** A window with a prompt in it, for Linux: its penguin is a drawing, not a logo to redraw. */
+export function LinuxLogo(props: LogoProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden {...props}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2.5" y="4" width="19" height="16" rx="2.5" />
+        <path d="M6.500 9.500l3 2.500-3 2.500M12 15h5" />
+      </g>
+    </svg>
+  );
+}
+
 /** The Android head: a half disc, two antennae, two eyes. */
 export function AndroidLogo(props: LogoProps) {
   return (

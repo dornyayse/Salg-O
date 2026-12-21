@@ -16,6 +16,7 @@ import { orderedStages } from "@/lib/stageOrder";
 import { useCollection } from "../common";
 import { ALL_STAGES, useDay } from "../day";
 import type { FormatDefinition } from "../index";
+import { ComposeCardHost } from "../ComposeCardHost";
 import { AssignReads } from "../AssignReads";
 import type { PublicStage } from "../ResultsBoard";
 import { ScreenSuspense, lazyScreen } from "../lazy";
@@ -173,6 +174,7 @@ function operating(stageId: string | null): ComponentType {
       // `AssignReads`. It draws nothing until there is a card to ask about.
       <AssignReads>
         <div className="grid gap-4">
+          <ComposeCardHost />
           {PER_DAY.has(id) ? <DayPicker /> : null}
           {id === "home" ? null : (
             <div className="flex justify-end">

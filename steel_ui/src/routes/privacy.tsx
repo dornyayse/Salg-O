@@ -271,7 +271,7 @@ function PrivacyPage() {
           A napló technikai sorokat tartalmaz (kérések, szinkronizálás, hibák, a dugókaolvasó
           eseményei), benne fiók-azonosítókat és versenyneveket; jelszót és belépési tokent nem,
           ezeket elküldés előtt kitakarjuk. 30 napig őrizzük, és csak a rendszergazdák látják.
-          Az alkalmazás „Helyi hálózat” oldalán kikapcsolható.
+          Az alkalmazás „Beállítások” oldalán kikapcsolható.
         </p>
         <p>
           A böngésző helyi tárolójában a beállításait őrizzük — nyelv, világos vagy sötét
@@ -523,7 +523,7 @@ function PrivacyPage() {
           (requests, syncing, errors, the card station’s events), including account identifiers
           and race names; not passwords or sign-in tokens, which are masked before it is sent. It
           is kept for 30 days and only administrators can see it. It can be switched off on the
-          app’s “Local network” page.
+          app’s “Settings” page.
         </p>
         <p>
           Your browser’s local storage holds your preferences — language, light or dark

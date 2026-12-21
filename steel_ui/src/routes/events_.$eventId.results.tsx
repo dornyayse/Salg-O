@@ -5,7 +5,7 @@ import { InfoIcon, MonitorIcon } from "lucide-react";
 import { type ReactNode } from "react";
 import { EventPasswordGate } from "@/components/EventPasswordGate";
 
-import { type EventSummary } from "@/api/events";
+import { type EventSummary, canRecord } from "@/api/events";
 import { useEventPlugins, type PluginSummary } from "@/api/plugins";
 import { usePublicEvent, type PublicEvent } from "@/api/publicEvents";
 import { Boundary } from "@/components/Boundary";
@@ -298,6 +298,7 @@ function PublicFormat({
         plugin={plugin}
         stage={stage}
         isPublic
+        organises={Boolean(event.role) && canRecord(event.role!)}
         openStage={onOpenStage}
       />
     </Boundary>

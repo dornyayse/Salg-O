@@ -115,14 +115,19 @@ pub fn attach_google_handoff(router: Router, slot: Arc<HandoffSlot<GoogleHandoff
 /// Mounted by the desktop app only.
 pub const GOOGLE_DESKTOP_HANDOFF_PATH: &str = "/api/auth/google/desktop-handoff";
 
-/// What the deployment's page hands the desktop window: Google's ID token, which the window
-/// gives Firebase (`signInWithCredential`). Worth an identity for the hour it lives, so the same
-/// four bounds as a code apply, `state` above all — a token planted here signs nobody in unless
-/// it carries the value this window generated.
+/// What the deployment's page hands the app's window: Google's ID token, which the window
+/// gives Firebase (`signInWithCredential`), or — for a provider whose token cannot be replayed,
+/// Apple's — a Firebase custom token minted for the person who just signed in there
+/// (`handoff_token`, `signInWithCustomToken`). Either is worth an identity, so the same four
+/// bounds as a code apply, `state` above all — a token planted here signs nobody in unless it
+/// carries the value this window generated.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DesktopHandoff {
     pub state: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id_token: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_token: Option<String>,
 }
 
 /// Adds `POST` and `GET {GOOGLE_DESKTOP_HANDOFF_PATH}`. Mount **before** `attach_auth`.
@@ -146,11 +151,12 @@ async fn hand_over_desktop(
         .map_err(|_| ApiError::BadRequest("that is not a handoff".into()))?;
     let handoff: DesktopHandoff = serde_json::from_slice(&bytes)
         .map_err(|e| ApiError::BadRequest(format!("that is not a handoff: {e}")))?;
-    if handoff.state.trim().is_empty() || handoff.id_token.trim().is_empty() {
+    let carried = !handoff.id_token.trim().is_empty() || handoff.custom_token.as_deref().is_some_and(|t| !t.trim().is_empty());
+    if handoff.state.trim().is_empty() || !carried {
         return Err(ApiError::BadRequest("a handoff needs both a state and a token".into()));
     }
     slot.fill(handoff);
-    tracing::info!("a Google sign-in was handed to this machine's window by a browser");
+    tracing::info!("a sign-in was handed to this machine's window by a browser");
     Ok(Json(serde_json::json!({ "held": true })))
 }
 

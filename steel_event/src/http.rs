@@ -388,6 +388,8 @@ pub async fn serve_router_for(
     let app = app.layer(axum::middleware::from_fn(crate::event_password::scope));
     let app = accept_compressed_bodies(app);
     let app = app.layer(axum::middleware::from_fn(mark_long_polls));
+    // A client too old for this server is told so, inside CORS so a page can read the answer.
+    let app = crate::compat::guard(app);
     let app = app.layer(CorsLayer::permissive()).layer(
         tower_http::trace::TraceLayer::new_for_http()
             .make_span_with(|request: &axum::http::Request<_>| {

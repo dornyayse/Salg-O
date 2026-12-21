@@ -124,6 +124,10 @@ export interface GridRowProps {
   /** Lit because it just changed — see `flash.ts`. */
   flash?: Flash;
   onToggle: (id: string) => void;
+  /** Narrow: several are being ticked, so a press on a card ticks it and does not open it. */
+  picking?: boolean;
+  /** A finger held on the row: ticks it, which on a card starts the ticking of several. */
+  onLongPress?: (id: string) => void;
   onOpen: (row: Record<string, unknown>) => void;
   onEdit: (id: string, field: string) => void;
   onCommit: (id: string, column: ColumnSpec, value: unknown) => void;
@@ -149,6 +153,8 @@ function GridRowInner({
   onCard,
   can,
   selectable,
+  picking = false,
+  onLongPress,
   selected,
   editingField,
   labels,
@@ -185,7 +191,7 @@ function GridRowInner({
     .map((column) => ({ column, custom: renderCell?.(column, row) }))
     .filter(({ column, custom }) => custom !== undefined || hasValue(row[column.field]))
     .slice(0, CARD_LINES);
-  const hasHidden = onCard.length - (companion && onCard.some((c) => c.field === companion) ? 1 : 0) > shown.length;
+  const headCustom = heading ? renderCell?.(heading, row) : undefined;
   const modified = showModified
     ? (row[MODIFIED_AT] as string | undefined)
     : undefined;
@@ -222,10 +228,68 @@ function GridRowInner({
     </DropdownMenu>
   );
 
+  // **A finger held on a row ticks it** — what a held finger does to a list everywhere on a
+  // phone — and the row's menu stays on its ⋯. A mouse keeps its right button. The context
+  // menu's own trigger would open on the same hold, so it is switched off while a finger is
+  // what is pointing: from the pointer going down, well before anything is held long enough.
+  const holds = Boolean(selectable && onLongPress);
+  const [byFinger, setByFinger] = React.useState(false);
+  const hold = React.useRef<{ timer: number; x: number; y: number } | null>(null);
+  // The press that ends a hold is not a press on the row: it would untick what was ticked.
+  const swallow = React.useRef(false);
+  const letGo = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
+  const held = () => {
+    letGo();
+    swallow.current = true;
+    // A tick under the finger, where the phone can give one.
+    navigator.vibrate?.(12);
+    onLongPress?.(id);
+  };
+  React.useEffect(() => letGo, []);
+  const finger: React.HTMLAttributes<HTMLElement> = holds
+    ? {
+        onPointerDown: (e) => {
+          const touch = e.pointerType !== "mouse";
+          if (touch !== byFinger) setByFinger(touch);
+          swallow.current = false;
+          letGo();
+          // Holding a field is how its text is selected and its caret moved.
+          if (!touch || (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
+          hold.current = { timer: window.setTimeout(held, HOLD_MS), x: e.clientX, y: e.clientY };
+        },
+        onPointerMove: (e) => {
+          const at = hold.current;
+          if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > HOLD_SLOP) letGo();
+        },
+        onPointerUp: letGo,
+        onPointerCancel: letGo,
+        onPointerLeave: letGo,
+        // Android says a hold this way, sooner than the timer where its own is shorter; and
+        // what it would raise for one — the page's menu, a selection — is not wanted here.
+        onContextMenu: (e) => {
+          if (!byFinger) return;
+          e.preventDefault();
+          if (hold.current) held();
+        },
+        onClickCapture: (e) => {
+          if (!swallow.current) return;
+          swallow.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        },
+      }
+    : {};
+
   const body = (
     <li
       className={cn(
-        "px-3 py-2 hover:bg-muted/40",
+        "px-3 py-1.5 hover:bg-muted/40 @2xl:py-1",
+        picking && selected && "bg-primary/5",
+        // Held, a row's text is not what is being selected.
+        holds && byFinger && "select-none [-webkit-touch-callout:none]",
         flash === "direct" && "grid-flash-direct",
         flash === "implicit" && "grid-flash-implicit",
       )}
@@ -317,14 +381,16 @@ function GridRowInner({
         {menu}
       </div>
 
-      {/* Narrow: a card. The heading column, then a few label/value pairs, then
-          everything else behind the dialog. */}
-      <div className="grid gap-1 @2xl:hidden">
+      {/* Narrow: a card, for looking somebody up and opening them. The heading, and under it
+          on one line what the first columns say — no labels, the values are their own: a
+          class, a club, a card number. A press anywhere on it opens the record, where the
+          rest is; ticking several is a table's work, and there is no tick box here. */}
+      <div className="grid gap-0.5 @2xl:hidden">
         <div className="flex items-center gap-2">
-          {selectable ? (
+          {picking && selectable ? (
             <input
               type="checkbox"
-              className="size-4 shrink-0 accent-primary"
+              className="size-5 shrink-0 accent-primary"
               checked={selected}
               onChange={() => onToggle(id)}
               aria-label={intl.formatMessage({
@@ -333,60 +399,64 @@ function GridRowInner({
               })}
             />
           ) : null}
-          <button
-            type="button"
-            className="min-w-0 flex-1 truncate text-left font-medium"
-            onClick={() => onOpen(row)}
-          >
-            {heading ? (
-              <>
-                <CellValue
-                  column={heading}
-                  value={row[heading.field]}
-                  labels={labels?.[heading.field]}
-                />
-                {companion ? <> {String(row[companion])}</> : null}
-              </>
-            ) : null}
-          </button>
+          {headCustom !== undefined ? (
+            // The screen's own cell where the heading would be — an Assign on a read nobody
+            // holds — is pressed for itself.
+            <div className="min-w-0 flex-1">{headCustom}</div>
+          ) : (
+            <button
+              type="button"
+              className="min-w-0 flex-1 truncate text-left font-medium"
+              onClick={() => (picking && selectable ? onToggle(id) : onOpen(row))}
+            >
+              {heading ? (
+                <>
+                  <CellValue
+                    column={heading}
+                    value={row[heading.field]}
+                    labels={labels?.[heading.field]}
+                  />
+                  {companion ? <> {String(row[companion])}</> : null}
+                </>
+              ) : null}
+            </button>
+          )}
           {extra}
           {menu}
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 pl-6 text-xs">
-          {shown.map(({ column, custom }) => (
-            <React.Fragment key={column.field}>
-              <dt className="text-muted-foreground">{column.label}</dt>
-              {/* The screen's own cell where it draws one — the class order's arrows, a read's
-                  Assign — so a phone is offered what the wide row offers. */}
-              <dd className="min-w-0 truncate">
-                {custom ?? renderValue?.(column, row) ?? (
-                  <CellValue
-                    column={column}
-                    value={row[column.field]}
-                    labels={labels?.[column.field]}
-                    original={originalOf(column, row)}
-                  />
-                )}
-              </dd>
-            </React.Fragment>
-          ))}
-        </dl>
-        {showModified ? (
-          <p className="pl-6 text-xs text-muted-foreground">
-            <RelativeTime at={modified} />
-          </p>
-        ) : null}
-        {hasHidden ? (
-          <button
-            type="button"
-            className="pl-6 text-left text-xs text-muted-foreground underline"
-            onClick={() => onOpen(row)}
+        {shown.length > 0 || showModified ? (
+          <div
+            className={cn("flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground", picking && selectable && "pl-7")}
+            onClick={() => (picking && selectable ? onToggle(id) : onOpen(row))}
           >
-            <FormattedMessage
-              defaultMessage="Details"
-              description="Opens the rest of a record on a narrow screen"
-            />
-          </button>
+            {shown.map(({ column, custom }, at) => (
+              <React.Fragment key={column.field}>
+                {at > 0 ? <span aria-hidden>·</span> : null}
+                {custom !== undefined ? (
+                  // The screen's own cell — the class order's arrows, a read's Assign — is
+                  // pressed for itself, not for the record.
+                  <span onClick={(e) => e.stopPropagation()}>{custom}</span>
+                ) : (
+                  <span className="max-w-full truncate" title={column.label}>
+                    {renderValue?.(column, row) ?? (
+                      <CellValue
+                        column={column}
+                        value={row[column.field]}
+                        labels={labels?.[column.field]}
+                        original={originalOf(column, row)}
+                      />
+                    )}
+                  </span>
+                )}
+              </React.Fragment>
+            ))}
+            {showModified ? (
+              <>
+                {shown.length > 0 ? <span aria-hidden>·</span> : null}
+                <RelativeTime at={modified} />
+              </>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </li>
@@ -397,7 +467,9 @@ function GridRowInner({
   // learning it both. On a phone there is no right button and the ⋯ is the whole answer.
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{body}</ContextMenuTrigger>
+      <ContextMenuTrigger asChild disabled={holds && byFinger} {...finger}>
+        {body}
+      </ContextMenuTrigger>
       <ContextMenuContent>
         <RowItems
           row={row}
@@ -476,5 +548,9 @@ function RowItems({
     </>
   );
 }
+
+/** How long a finger rests on a row before it counts as held, and how far it may wander. */
+const HOLD_MS = 480;
+const HOLD_SLOP = 10;
 
 export const GridRow = React.memo(GridRowInner);

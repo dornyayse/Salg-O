@@ -20,11 +20,12 @@ import { useFormatHost } from "../context";
 import { orderedStages } from "@/lib/stageOrder";
 
 import { useEvent } from "@/api/events";
-import { ErrorLine, Section, useCollection } from "../common";
+import { ErrorLine, Strip, useCollection } from "../common";
 import { RoundReads } from "../RoundReads";
 import { useAcceptControls } from "./AcceptControls";
 import { type AskedDecision, StageDecisionDialog, useStageDecisions } from "./StageDecision";
-import { NotEnteredReads, useEnterForRound, useMoveToLikelyRound, WrongRoundReads } from "./NotEnteredReads";
+import { NotEnteredReads, OtherCourseReads, useEnterForRound, useMoveToLikelyRound, WrongRoundReads } from "./NotEnteredReads";
+import { ClassMoveDialog, type MoveRequest } from "./ClassMove";
 import { timeOfDay } from "../table";
 import { CollectControls, useControlPlan, useSecondsOfDay } from "./CollectControls";
 import { TeamsMissing } from "./TeamsMissing";
@@ -98,9 +99,7 @@ function StillOut({ stageId }: { stageId: string }) {
   const limit = useControlPlan(stageId).data?.limit_seconds ?? null;
 
   return (
-    <Section
-      title={`${t("Still out")} (${total})`}
-    >
+    <Strip title={t("Still out")} count={total} tone={total > 0 ? "warn" : undefined}>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Everybody drawn has been read.")}</p>
       ) : (
@@ -125,7 +124,7 @@ function StillOut({ stageId }: { stageId: string }) {
       )}
       <ErrorLine error={error} />
       {asked ? <StageDecisionDialog asked={asked} close={() => setAsked(null)} /> : null}
-    </Section>
+    </Strip>
   );
 }
 
@@ -238,7 +237,7 @@ function StillOutChip({ row, className, now, limit, onDecide }: {
  * fix is offered where the read is — entering them for this round, after which the read
  * counts like anybody's. Whoever may record reads may do it, as they may change a card.
  */
-function useEnterForRoundActions(): (row: Record<string, unknown>) => RowAction[] {
+function useEnterForRoundActions(countIn: (row: Record<string, unknown>) => void): (row: Record<string, unknown>) => RowAction[] {
   const { t, can } = useFormatHost();
   const enter = useEnterForRound();
   const move = useMoveToLikelyRound();
@@ -261,9 +260,17 @@ function useEnterForRoundActions(): (row: Record<string, unknown>) => RowAction[
           run: move,
         });
       }
+      // A clean run of another class's course (`OtherCourseReads`).
+      if (row.likely_class && can.manage) {
+        out.push({
+          key: "count-in-likely-class",
+          label: t("Count this round in {class}…", { class: String(row.likely_class_name ?? "") }),
+          run: countIn,
+        });
+      }
       return out;
     },
-    [t, can.record, enter, move],
+    [t, can.record, can.manage, enter, move, countIn],
   );
 }
 
@@ -278,7 +285,15 @@ export function Readouts() {
   const [chosen, setChosen] = useState(ALL);
   const round = only || (chosen === ALL ? null : chosen);
   const accept = useAcceptControls();
-  const enter = useEnterForRoundActions();
+  // Somebody whose run fits another class's course: the rounds' dialog, on this round.
+  const [moving, setMoving] = useState<MoveRequest | null>(null);
+  const countIn = (row: Record<string, unknown>) =>
+    setMoving({
+      entry: { id: String(row.competitor_id ?? ""), name: String(row.competitor ?? "") },
+      to: String(row.likely_class ?? "") || undefined,
+      rounds: row.stage_id ? [String(row.stage_id)] : undefined,
+    });
+  const enter = useEnterForRoundActions(countIn);
   const decide = useStageDecisions();
   const decideActions = decide.rowActions;
   const acceptActions = accept.rowActions;
@@ -316,6 +331,7 @@ export function Readouts() {
           list of who has not come back is the thing somebody walks to this screen to read.
           Only for one round — "still out" across a whole series is everybody who has not run
           tomorrow yet, which is not a question anybody is asking. */}
+      {moving ? <ClassMoveDialog request={moving} onClose={() => setMoving(null)} /> : null}
       {round ? <StillOut stageId={round} /> : null}
       {round ? <CollectControls stageId={round} /> : null}
       {round && teamForm === "collect" ? <TeamsMissing stageId={round} /> : null}
@@ -333,6 +349,7 @@ export function Readouts() {
           <>
             <NotEnteredReads round={round} />
             <WrongRoundReads round={round} />
+            <OtherCourseReads round={round} onCount={countIn} />
             {picker}
           </>
         }

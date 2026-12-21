@@ -438,18 +438,66 @@ fn a_class_change_keeps_the_day_already_run() {
     assert_eq!(anna["place"], json!(1), "and won there, against Bea");
     let day_two = event.rows("compute_stage", json!({ "stage_id": "d2" }));
     assert_eq!(field(day_two.iter().find(|r| field(r, "competitor_id") == "anna").unwrap(), "category_id"), "c2");
-    // In the standings: listed in each class she ran in, with that class's day alone, no total
-    // and nothing said about the change.
+    // In the standings: listed in each class she ran in, with that class's day alone, no
+    // total, the reason said, and the other day naming the class it was run in.
     let board = event.call("public_view", json!({ "stage": "overall" }));
     let hers: Vec<&Value> = board["rows"].as_array().unwrap().iter().filter(|r| field(r, "competitor_id") == "anna").collect();
     let days = |class: &str| -> Vec<Value> {
         let row = hers.iter().find(|r| field(r, "class_id") == class).unwrap_or_else(|| panic!("listed in {class}: {hers:?}"));
         assert_eq!(row["time_seconds"], Value::Null, "no total");
-        assert_eq!(field(row, "status"), "INCOMPLETE", "no word about the change");
+        assert_eq!(field(row, "status"), "CLASS_CHANGED", "the reason there is no total");
         row["splits"].as_array().unwrap().iter().map(|d| d["split_seconds"].clone()).collect()
     };
+    let elsewhere = |class: &str| -> Vec<String> {
+        let row = hers.iter().find(|r| field(r, "class_id") == class).unwrap();
+        row["splits"].as_array().unwrap().iter().map(|d| field(d, "class_name")).collect()
+    };
+    let name = |id: &str| field(event.data.get("categories").iter().find(|c| field(c, "id") == id).unwrap(), "name");
+    assert_eq!(elsewhere("c1"), vec![String::new(), name("c2")], "F21's row says Sunday was F35");
+    assert_eq!(elsewhere("c2"), vec![name("c1"), String::new()], "F35's row says Saturday was F21");
     assert_eq!(days("c1"), vec![json!(600), Value::Null], "F21: Saturday alone");
     assert_eq!(days("c2"), vec![Value::Null, json!(650)], "F35: Sunday alone");
+}
+
+/// **Somebody who ran another class's course without telling anybody**: a mispunch on their
+/// own, a clean run of the other — said on the read, with the class to count the round in,
+/// and nothing changed until the desk does it.
+#[test]
+fn a_run_that_fits_another_classs_course_says_so() {
+    let mut event = set_up();
+    let mut classes = event.data.get("categories").to_vec();
+    classes.push(json!({ "id": "c2", "name": "F35" }));
+    event.data.insert("categories", classes);
+    let mut courses = event.data.get("courses").to_vec();
+    courses.push(json!({ "id": "k3", "stage_id": "d2", "name": "C", "controls": ["81", "82", "83"], "category_ids": ["c2"] }));
+    event.data.insert("courses", courses);
+    event.readouts = vec![
+        // Anna, F21, runs F35's course on day two; Bea runs her own.
+        read("a2", "1001", "d2", clean(DAY_TWO, &["81", "82", "83"], 900)),
+        read("b2", "1002", "d2", clean(DAY_TWO + 60, &["71", "72"], 700)),
+        // Éva misses a control of her own course: a mispunch, and no other course's run.
+        read("e2", "1005", "d2", clean(DAY_TWO + 120, &["71"], 500)),
+    ];
+    let log = event.log();
+    let of = |id: &str| log.iter().find(|r| field(r, "id") == id).unwrap().clone();
+    assert_eq!(field(&of("a2"), "result"), "MP", "on her own course it is a mispunch");
+    assert_eq!(field(&of("a2"), "likely_class"), "c2");
+    assert_eq!(field(&of("a2"), "likely_class_name"), "F35");
+    assert_eq!(field(&of("b2"), "likely_class"), "", "a clean run of her own course says nothing");
+    assert_eq!(field(&of("e2"), "likely_class"), "", "nor does an ordinary mispunch");
+
+    // The desk counts the round in F35: clean there, placed, and nothing more is said.
+    let mut people = event.data.get("competitors").to_vec();
+    people.iter_mut().find(|c| field(c, "id") == "anna").unwrap()["round_classes"] = json!({ "d2": "c2" });
+    event.data.insert("competitors", people);
+    let log = event.log();
+    let hers = log.iter().find(|r| field(r, "id") == "a2").unwrap();
+    assert_eq!(field(hers, "result"), "OK");
+    assert_eq!(field(hers, "likely_class"), "");
+    let day_two = event.rows("compute_stage", json!({ "stage_id": "d2" }));
+    let anna = day_two.iter().find(|r| field(r, "competitor_id") == "anna").unwrap();
+    assert_eq!(field(anna, "category_id"), "c2");
+    assert_eq!(anna["place"], json!(1));
 }
 
 /// **A round somebody runs alone cannot be removed** until their rounds are changed; removing a
