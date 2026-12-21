@@ -15,7 +15,7 @@
 //! answers with the whole collection, so a cursor can be early but never skip anything.
 //! `docs/SYNC.md`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -64,10 +64,48 @@ pub struct SyncRequest {
     pub master_tag: Option<String>,
 }
 
-fn shared<S: serde::Serializer>(docs: &Option<Arc<Vec<Value>>>, s: S) -> Result<S::Ok, S::Error> {
+fn shared<S: serde::Serializer>(docs: &Option<Docs>, s: S) -> Result<S::Ok, S::Error> {
     match docs {
-        Some(docs) => docs.as_slice().serialize(s),
+        Some(Docs::Plain(docs)) => docs.as_slice().serialize(s),
+        // Straight from the typed reads to the response: no tree of every punch in between.
+        Some(Docs::Reads(reads)) => s.collect_seq(reads.typed.iter().map(|read| read.as_run())),
         None => s.serialize_none(),
+    }
+}
+
+/// Every document of a collection, shared with whoever else is being sent it.
+#[derive(Clone)]
+pub enum Docs {
+    Plain(Arc<Vec<Value>>),
+    /// The card reads, sent as a page holds them ([`crate::snapshot::as_a_browser_has_it`]).
+    Reads(Arc<crate::snapshot::Reads>),
+}
+
+impl std::fmt::Debug for Docs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} documents", self.len())
+    }
+}
+
+impl Docs {
+    /// How many documents.
+    pub fn len(&self) -> usize {
+        match self {
+            Docs::Plain(docs) => docs.len(),
+            Docs::Reads(reads) => reads.typed.len(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The documents as JSON values, made for the asking — for a test, or a small collection.
+    pub fn to_values(&self) -> Vec<Value> {
+        match self {
+            Docs::Plain(docs) => docs.to_vec(),
+            Docs::Reads(reads) => reads.typed.iter().map(|read| crate::snapshot::as_a_browser_has_it(read)).collect(),
+        }
     }
 }
 
@@ -77,7 +115,7 @@ pub struct CollectionChange {
     pub cursor: Cursor,
     /// Every document, replacing what the client holds.
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "shared")]
-    pub full: Option<Arc<Vec<Value>>>,
+    pub full: Option<Docs>,
     /// Documents written since the cursor, whole.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub upserts: Vec<Value>,
@@ -140,21 +178,66 @@ async fn sync(
     }
     wanted.push((READOUTS.to_owned(), crate::readout::SiReadoutStore::namespace(&event.slug)));
 
-    for (name, ns) in wanted {
+    // Every log counted in one storage call: a page asks about twenty of them each time, and
+    // on most of them nothing has moved.
+    let logs: Vec<(&str, &str)> = wanted.iter().map(|(_, ns)| (ns.as_str(), CHANGE_LOG)).collect();
+    let sizes = services.events.core().count_many(&logs).await.map_err(ApiError::Internal)?;
+    // **What is worked out comes first, the documents last.** Working out can wait — for the
+    // race's answers to be made, on a server that is behind — and a sync that had already
+    // taken its copy of the card reads held on to it for as long: with every organiser's page
+    // doing so through a mass finish, two dozen copies of the race at once.
+    let mut summary = crate::events_http::summarise(event.clone(), role);
+    summary.as_super_admin = crate::events_http::reached_only_as_admin(&services, &event, &claims).await?;
+    // **What the race's state decides is worked out once for that state**, not once a sync:
+    // the formats as this event has them and the readiness checks read the event and its
+    // collections and nothing else, and every organiser's page asks after every change —
+    // the checks alone were a dozen questions of the store each time.
+    //
+    // Held while it is worked out: after a change every organiser's page syncs in the same
+    // instant, and without the wait each of them found nothing kept and worked it out for
+    // itself — which is to say the keeping kept nothing.
+    let state = format!("{}|{role:?}|{sizes:?}", crate::snapshot::event_key(&event));
+    let slot = {
+        let mut held = worked_out().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if held.len() >= 64 && !held.contains_key(&event.id) {
+            held.clear();
+        }
+        held.entry(event.id.clone()).or_default().clone()
+    };
+    let worked = {
+        let mut held = slot.lock().await;
+        match held.as_ref().filter(|w| w.state == state) {
+            Some(worked) => worked.clone(),
+            None => {
+                let worked = Arc::new(WorkedOut {
+                    state,
+                    plugins: crate::plugin_http::event_plugins(&services, &event).await?,
+                    readiness: crate::readiness::evaluate(&services, &event, role).await?,
+                });
+                *held = Some(worked.clone());
+                worked
+            }
+        }
+    };
+    // Side by side: a page opening asks for every collection whole, and one after another
+    // was twenty waits on the store in a row — two seconds for the first organiser of a
+    // morning. Each is its own namespace and its own slot, so nothing is shared between them.
+    let deltas = futures_util::future::try_join_all(wanted.iter().zip(&sizes).map(|((name, ns), size)| {
         let reads = (name == READOUTS).then_some(&event);
-        if let Some(change) = delta(&services, &ns, reads, body.cursors.get(&name)).await? {
-            out.collections.insert(name, change);
+        delta(&services, ns, reads, body.cursors.get(name), *size)
+    }))
+    .await?;
+    for ((name, _), change) in wanted.iter().zip(deltas) {
+        if let Some(change) = change {
+            out.collections.insert(name.clone(), change);
         }
     }
 
-    let mut summary = crate::events_http::summarise(event.clone(), role);
-    summary.as_super_admin = crate::events_http::reached_only_as_admin(&services, &event, &claims).await?;
-    let plugins = crate::plugin_http::event_plugins(&services, &event).await?;
-    out.event_tag = tag(&(&summary, &plugins));
+    out.event_tag = tag(&(&summary, &worked.plugins));
     let event_moved = body.event_tag.as_deref() != Some(out.event_tag.as_str());
     if event_moved {
         out.event = Some(summary);
-        out.plugins = Some(plugins);
+        out.plugins = Some(worked.plugins.clone());
     }
     let lease = services.master.live(&event.slug).await?;
     let master = crate::master_http::master_state(&services, &event, lease).await?;
@@ -166,10 +249,26 @@ async fn sync(
     let jobs: Vec<_> = services.jobs.list(&event.slug).await?.into_iter().map(crate::jobs_http::for_the_browser).collect();
     out.tags.insert("jobs", tag(&jobs));
     if event_moved || !out.collections.is_empty() {
-        out.readiness = Some(crate::readiness::evaluate(&services, &event, role).await?);
+        out.readiness = Some(worked.readiness.clone());
     }
     Ok(Json(out))
 }
+
+/// What one state of a race decides, for one role: see `sync`.
+struct WorkedOut {
+    state: String,
+    plugins: Vec<crate::format_host::FormatSummary>,
+    readiness: Vec<crate::readiness::ReadinessItem>,
+}
+
+/// The last state worked out for each race, by its id. One a race: a different role or a
+/// change replaces it, which on a race morning is the change every organiser then shares.
+fn worked_out() -> &'static std::sync::Mutex<std::collections::HashMap<String, WorkedSlot>> {
+    static HELD: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, WorkedSlot>>> = std::sync::OnceLock::new();
+    HELD.get_or_init(Default::default)
+}
+
+type WorkedSlot = Arc<tokio::sync::Mutex<Option<Arc<WorkedOut>>>>;
 
 /// A short fingerprint of a value's JSON.
 fn tag<T: Serialize>(value: &T) -> String {
@@ -186,24 +285,25 @@ async fn delta(
     ns: &str,
     event: Option<&crate::event::Event>,
     cursor: Option<&Cursor>,
+    size: usize,
 ) -> ApiResult<Option<CollectionChange>> {
     let core = services.events.core();
-    let size = core.count(ns, CHANGE_LOG).await.map_err(ApiError::Internal)?;
     if cursor.is_some_and(|c| c.n == size) {
         return Ok(None);
     }
-    // The card reads as a format is handed them (typed, then serialised), not as stored.
+    // The card reads as a page holds them — the run, from the typed read — not as stored, and
+    // not as the server holds them for its own formats (packed).
     let docs = match event {
-        Some(event) => Arc::new(crate::snapshot::reads_of(services, event).await.map_err(ApiError::Internal)?.1.values.clone()),
-        None => crate::snapshot::collection(services, ns).await.map_err(ApiError::Internal)?.1,
+        Some(event) => Docs::Reads(crate::snapshot::reads_of(services, event).await.map_err(ApiError::Internal)?.1),
+        None => Docs::Plain(crate::snapshot::collection(services, ns).await.map_err(ApiError::Internal)?.1),
     };
     // Newest first through the namespace's time index, back to the cursor and no further —
     // not the whole log, which for the card reads grows by one every few seconds all day.
     core.ensure_time_index(ns).await.map_err(ApiError::Internal)?;
-    let newest = core
-        .newest_changes(ns, None, 1)
-        .await
-        .map_err(ApiError::Internal)?
+    // The newest page of the index, read once for a state of the log and shared: after a
+    // change every organiser's page asks what moved, and each read the same entries.
+    let latest = newest_page(core, ns, size).await?;
+    let newest = latest
         .first()
         .and_then(|(_, summary)| summary.get("ts").and_then(Value::as_str).map(str::to_owned))
         .unwrap_or_default();
@@ -217,9 +317,12 @@ async fn delta(
     let mut since: Vec<(String, String)> = Vec::new();
     let mut before: Option<String> = None;
     'pages: loop {
-        let page = core.newest_changes(ns, before.as_deref(), SINCE_PAGE).await.map_err(ApiError::Internal)?;
+        let page = match &before {
+            None => latest.clone(),
+            Some(before) => Arc::new(core.newest_changes(ns, Some(before), SINCE_PAGE).await.map_err(ApiError::Internal)?),
+        };
         let full = page.len() == SINCE_PAGE;
-        for (key, summary) in &page {
+        for (key, summary) in page.iter() {
             let (Some(doc), Some(ts)) = (
                 summary.get("target").and_then(Value::as_str),
                 summary.get("ts").and_then(Value::as_str),
@@ -242,18 +345,59 @@ async fn delta(
         return Ok(Some(whole()));
     }
     let changed: HashSet<&str> = since.iter().map(|(doc, _)| doc.as_str()).collect();
+    // **Many at once is the whole collection.** The whole is shared between everybody being
+    // sent it and written straight out; changed documents are made one by one for each
+    // asker. After thousands arrive together — a tent's push, an import — every open page
+    // asked for those thousands, each its own copy: over a gigabyte for a moment, with
+    // fifteen pages open on a large race.
+    if changed.len() > UPSERTS_AT_MOST {
+        return Ok(Some(whole()));
+    }
     let mut upserts = Vec::new();
     let mut present = HashSet::new();
-    for doc in docs.iter() {
-        let id = doc.get("id").and_then(Value::as_str).unwrap_or_default();
-        if changed.contains(id) {
-            present.insert(id.to_owned());
-            upserts.push(doc.clone());
+    match &docs {
+        Docs::Plain(docs) => {
+            for doc in docs.iter() {
+                let id = doc.get("id").and_then(Value::as_str).unwrap_or_default();
+                if changed.contains(id) {
+                    present.insert(id.to_owned());
+                    upserts.push(doc.clone());
+                }
+            }
+        }
+        Docs::Reads(reads) => {
+            for read in reads.typed.iter().filter(|read| changed.contains(read.id.as_str())) {
+                present.insert(read.id.clone());
+                upserts.push(crate::snapshot::as_a_browser_has_it(read));
+            }
         }
     }
     let deletes = changed.iter().filter(|id| !present.contains(**id)).map(|id| (*id).to_owned()).collect();
     Ok(Some(CollectionChange { cursor: next, full: None, upserts, deletes }))
 }
+
+type Page = Arc<Vec<(String, Value)>>;
+
+/// The newest [`SINCE_PAGE`] entries of a namespace's time index, kept for the log's size.
+async fn newest_page(core: &steel_core::Core, ns: &str, size: usize) -> ApiResult<Page> {
+    static PAGES: std::sync::OnceLock<std::sync::Mutex<HashMap<String, (usize, Page)>>> = std::sync::OnceLock::new();
+    let pages = PAGES.get_or_init(Default::default);
+    if let Some(page) = pages.lock().ok().and_then(|held| held.get(ns).filter(|(at, _)| *at == size).map(|(_, page)| page.clone())) {
+        return Ok(page);
+    }
+    let page: Page = Arc::new(core.newest_changes(ns, None, SINCE_PAGE).await.map_err(ApiError::Internal)?);
+    if let Ok(mut held) = pages.lock() {
+        // Bounded by forgetting: a deployment's namespaces come and go with its races.
+        if held.len() >= 4_096 {
+            held.clear();
+        }
+        held.insert(ns.to_owned(), (size, page.clone()));
+    }
+    Ok(page)
+}
+
+/// More changed documents than this are sent as the whole collection.
+const UPSERTS_AT_MOST: usize = 1_000;
 
 /// How many changes one step back through the time index reads.
 const SINCE_PAGE: usize = 256;

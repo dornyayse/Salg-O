@@ -117,12 +117,17 @@ export function DuplicateEntries() {
         }
         const all = stages.items.map((s) => s.id);
         const union = all.filter((id) => rounds(keep).includes(id) || rounds(gone).includes(id));
+        // Entered in another class for their round: that round stays in it.
+        const classes = { ...(gone.round_classes ?? {}), ...(keep.round_classes ?? {}) };
+        if (gone.category_id && gone.category_id !== keep.category_id) {
+          for (const id of rounds(gone)) if (!rounds(keep).includes(id)) classes[id] ??= String(gone.category_id);
+        }
         await api.update("competitors", keep.id, {
           ...keep,
           stage_ids: union.length === all.length ? [] : union,
           si_card: keep.si_card || gone.si_card || "",
           ooc_stage_ids: [...new Set([...(keep.ooc_stage_ids ?? []), ...(gone.ooc_stage_ids ?? [])])],
-          round_classes: { ...(gone.round_classes ?? {}), ...(keep.round_classes ?? {}) },
+          round_classes: classes,
         });
         await api.remove("competitors", gone.id);
       });

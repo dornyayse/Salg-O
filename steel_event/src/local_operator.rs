@@ -92,6 +92,7 @@ impl LocalOperator {
             picture: None,
             exp: u64::MAX,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         }

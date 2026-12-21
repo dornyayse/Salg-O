@@ -53,16 +53,20 @@ before testing through a page rather than the app's own webview.
 | Microsoft Store: its installer variant, and submitting | `docs/MICROSOFT_STORE.md` |
 | Formats, and what replaced Rhai | `docs/DROPPING_RHAI.md` |
 | Event versions, automatic migrations, settings, and the migration changelog | `docs/EVENT_VERSIONS.md` |
+| Which app works with which server: the semver rule, the handshake, what tries it | `docs/VERSIONS.md` |
 | Slip printing | `docs/PRINTING.md` |
 | Files an organisation hosts for others (drivers), and their storage | `docs/ORG_FILES.md` |
 | A slip's layout, and its editor | `docs/PRINT_TEMPLATES.md` |
 | Keeping an event in the browser — the sync request, local computing, the request budget | `docs/SYNC.md` |
 | Deployment | `docs/DEPLOY_AZURE.md` |
 | API keys, MCP, OpenAPI — steel driven by an assistant or a script | `docs/AI_ACCESS.md` |
+| Bug reports and requests | `docs/FEEDBACK.md` |
+| Rate limits | `docs/RATE_LIMITS.md` |
 | Usage and load statistics | `docs/STATISTICS.md` |
 | Recording a race day to replay it | `docs/REPLAYING_AN_EVENT.md` |
 | Caching an event's data, and the rules that keep it safe | `docs/PERFORMANCE.md` |
-| The name Salg-O, its pronunciation, the wordmark (for the about page) | `docs/BRAND.md` |
+| What size of server a race needs, and how it is measured | `docs/BENCHMARK.md` |
+| The name Salg-O, pronunciation, wordmark | `docs/BRAND.md` |
 | A rule that looks arbitrary | `docs/HISTORY.md` — the incident behind it |
 | A crate | `steel_db/`, `steel_core/`, `steel_event/` each carry their own `CLAUDE.md` |
 
@@ -168,7 +172,10 @@ single-use, `state`-checked). Needs no deployment chosen on the machine — prod
 in when none is. Android: `auth/googleNative.ts` uses Credential Manager through
 `tauri-plugin-google-auth`, with `auth/googleLoopback.ts` behind it for a phone with no Play
 Services — PKCE to `/auth/callback`, the code exchanged by the deployment (`google_oauth.rs`),
-which holds the client **secret**. All end in `signInWithCredential`.
+which holds the client **secret**. All end in `signInWithCredential`. **Apple** (`auth/apple.ts`)
+takes the same routes — popup on the web, the deployment's page for both apps — but carries a
+Firebase custom token back, minted for a sign-in at most five minutes old (`handoff_token.rs`),
+because Apple's ID token cannot be replayed.
 
 Two mistakes that each cost a working sign-in, and one that cost it on Windows —
 `docs/HISTORY.md`, *Signing in*.

@@ -51,7 +51,7 @@ server:
 
 The last row is what the APK visibly *lost* when it stopped being a cloud client: `/api` is
 now its own server, which holds one machine's fragment of the world and does not carry those
-routes. It gained "Local network", the trade every steel_app makes.
+routes. It gained the machine's own "Settings" (the offline switch, the local network), the trade every steel_app makes.
 
 Signing in on Android is still its own case — Google refuses a webview whatever origin it is
 on, and a server behind that webview does not change it. See

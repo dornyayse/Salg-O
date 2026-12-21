@@ -282,8 +282,12 @@ pub struct SignInRequest {
 async fn sign_in(
     State(services): State<Arc<Services>>,
     Path(eid): Path<String>,
+    parts: axum::http::request::Parts,
     Json(body): Json<SignInRequest>,
 ) -> ApiResult<Json<IssuedSession>> {
+    // Ten wrong phrases from one device and it is out for ten minutes, whatever it then says.
+    let who = crate::rate_limit::address_of(&parts.headers, &parts.extensions);
+    crate::rate_limit::VENUE_PASSPHRASE.admit(&who)?;
     // Deliberately not `authorize`: there is no caller yet. The event is looked up
     // directly, and a missing one is answered exactly like a wrong phrase.
     let Some(event) = services.events.get(&eid).await? else {
@@ -302,7 +306,11 @@ async fn sign_in(
             &Actor::system(),
         )
         .await
-        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
+        .map_err(|e| {
+            crate::rate_limit::VENUE_PASSPHRASE.strike(&who, &format!("{eid}|{}", body.passphrase));
+            ApiError::BadRequest(e.to_string())
+        })?;
+    crate::rate_limit::VENUE_PASSPHRASE.cleared(&who);
 
     // The role is carried by ordinary event membership, so every check downstream — who
     // may write, who may see a collection, what the audit trail records — works on a

@@ -1,3 +1,4 @@
+import { onAMachine } from "@/lib/environment";
 import {
   keepPreviousData,
   useMutation,
@@ -7,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 
 import { apis } from "./client";
+import { statusOf } from "./retry";
 import { cloudBase } from "./pairing";
 
 /**
@@ -36,8 +38,22 @@ export async function onCloud() {
   const base = await cloudBase();
   const at = (path: string) => (base ? `${base}${path}` : path);
   return {
-    get: <T,>(path: string, params?: Record<string, string | number>) =>
-      apis.online.get<T>(at(path), { params }),
+    // From a machine a read of the cloud ends, answered or not: a network that neither
+    // answers nor refuses would otherwise hold a page that is waiting on it for ever.
+    get: async <T,>(path: string, params?: Record<string, string | number>) => {
+      if (!onAMachine()) return apis.online.get<T>(at(path), { params });
+      // It did not answer a moment ago: said at once, not waited for again by every list
+      // that names an organisation — which were one wait after another.
+      if (Date.now() < cloudSilentUntil) throw new Error("the cloud is not answering");
+      try {
+        const answer = await apis.online.get<T>(at(path), { params, timeout: CLOUD_READ_MS });
+        cloudSilentUntil = 0;
+        return answer;
+      } catch (error) {
+        if (statusOf(error) === undefined) cloudSilentUntil = Date.now() + CLOUD_SILENT_MS;
+        throw error;
+      }
+    },
     post: <T,>(path: string, body?: unknown, config?: Parameters<typeof apis.online.post>[2]) =>
       apis.online.post<T>(at(path), body, config),
     patch: <T,>(path: string, body?: unknown) => apis.online.patch<T>(at(path), body),
@@ -46,6 +62,12 @@ export async function onCloud() {
     delete: <T,>(path: string) => apis.online.delete<T>(at(path)),
   };
 }
+
+/** How long a machine's page waits for the cloud to answer a read. */
+const CLOUD_READ_MS = 6_000;
+/** After a read with no answer at all, how long the cloud is taken to be silent. */
+const CLOUD_SILENT_MS = 30_000;
+let cloudSilentUntil = 0;
 
 /** Mirrors `steel_event::ORGS_PATH` and friends. */
 export const ORGS_PATH = "/api/organisations";
@@ -186,18 +208,34 @@ function useOrgMutation<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) {
   });
 }
 
+/**
+ * On a machine the organisations are the cloud's, and a page listing the machine's own races
+ * must not wait on them or fail with them: unreachable, there are none to name.
+ */
+async function orNoneOnAMachine<T>(ask: () => Promise<T[]>): Promise<T[]> {
+  if (!onAMachine()) return ask();
+  try {
+    return await ask();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The reader's organisations, and the public ones — **one function each for every query that
+ * shares their key** (`["orgs"]`, `["public-orgs"]`): whichever is mounted first is the one
+ * that runs, and a second copy without the machine's allowance was the one that hung.
+ */
+export const fetchOrgs = () => orNoneOnAMachine(async () => (await (await onCloud()).get<OrgSummary[]>(ORGS_PATH)).data);
+export const fetchPublicOrgs = () =>
+  orNoneOnAMachine(async () => (await (await onCloud()).get<PublicOrgSummary[]>(PUBLIC_ORGS_PATH)).data);
+
 export function useOrgs() {
-  return useSuspenseQuery({
-    queryKey: ["orgs"] as const,
-    queryFn: async () => (await (await onCloud()).get<OrgSummary[]>(ORGS_PATH)).data,
-  });
+  return useSuspenseQuery({ queryKey: ["orgs"] as const, queryFn: fetchOrgs });
 }
 
 export function usePublicOrgs() {
-  return useSuspenseQuery({
-    queryKey: ["public-orgs"] as const,
-    queryFn: async () => (await (await onCloud()).get<PublicOrgSummary[]>(PUBLIC_ORGS_PATH)).data,
-  });
+  return useSuspenseQuery({ queryKey: ["public-orgs"] as const, queryFn: fetchPublicOrgs });
 }
 
 /**

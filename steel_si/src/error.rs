@@ -12,7 +12,11 @@ pub enum Error {
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
 
-    /// A failure of the device's own link: USB for the HID transport, the radio for a Reader BT.
+    /// A Reader BT over Bluetooth: the sentence is the whole message, for a person to read.
+    #[error("{0}")]
+    Bluetooth(String),
+
+    /// A failure of the device's own USB link (the HID transport).
     #[error("usb error: {0}")]
     #[cfg(any(feature = "hid", feature = "ble"))]
     Usb(String),

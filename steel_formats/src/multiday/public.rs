@@ -300,7 +300,7 @@ fn public_overall(request: &Request<'_>) -> Vec<Value> {
                 ("OK", Some(percent), Some(best)) => json!(((percent - best) * 100.0).round() / 100.0),
                 _ => Value::Null,
             },
-            "splits": public_days(&stages, &results, &id, row.get("ran_in").map(text).as_deref()),
+            "splits": public_days(&stages, &results, &id, row.get("ran_in").map(text).as_deref(), request.data.get("categories")),
         }));
     }
     out
@@ -311,20 +311,45 @@ fn public_overall(request: &Request<'_>) -> Vec<Value> {
 /// `seconds` is the running total after that day and `split_seconds` the day itself — the
 /// same pair a course split carries, so one table renders both.
 ///
-/// `ran_in`: only the days run in that class, for somebody who changed class mid-series and is
-/// listed in each class's standings with that class's days (`overall`); the others are blank.
+/// `ran_in`: only the days run in that class, for somebody who ran a round in another and is
+/// listed in each class's standings with that class's days (`overall`); the others carry no
+/// time and the name of the class they were run in (`class_name`), so the gap explains itself.
 fn public_days(
     stages: &[&Value],
     results: &std::collections::HashMap<String, Value>,
     competitor_id: &str,
     ran_in: Option<&str>,
+    categories: &[Value],
 ) -> Vec<Value> {
     let mut running = 0i64;
+    // A heat or a final is its category's day.
+    let base = |class: String| {
+        categories
+            .iter()
+            .find(|c| field(c, "id") == class && super::splits::is_split(c))
+            .map(|c| field(c, "base"))
+            .unwrap_or(class)
+    };
     stages
         .iter()
         .map(|stage| {
-            let result = stage_result_for(results, &field(stage, "id"), competitor_id)
-                .filter(|r| ran_in.is_none_or(|class| class_of_result(r).as_deref().is_none_or(|own| own == class)));
+            let any = stage_result_for(results, &field(stage, "id"), competitor_id);
+            let elsewhere = any
+                .and_then(class_of_result)
+                .map(&base)
+                .filter(|own| ran_in.is_some_and(|class| own != class));
+            if let Some(other) = elsewhere {
+                let name = categories.iter().find(|c| field(c, "id") == other).map(|c| field(c, "name")).unwrap_or(other);
+                return json!({
+                    "stage_name": stage_label(stage),
+                    "status": "",
+                    "place": Value::Null,
+                    "seconds": Value::Null,
+                    "split_seconds": Value::Null,
+                    "class_name": name,
+                });
+            }
+            let result = any;
             let status = result
                 .map(|r| match field(r, "status") {
                     s if s.is_empty() => "OK".to_owned(),
@@ -378,7 +403,13 @@ fn public_stage_times(request: &Request<'_>) -> Vec<Value> {
             _ => false,
         }
     };
-    let ranked = super::stage::compute_stage_rows_splitting(request, stage, &splits_for);
+    // Nobody's legs asked for: the round as it is already known, where it is.
+    let no_legs = only.is_none() && !matches!(&asked, Value::Bool(true)) && !matches!(&asked, Value::String(class) if !class.is_empty());
+    let ranked = if no_legs {
+        super::stage::rows_without_legs(request, stage)
+    } else {
+        super::stage::compute_stage_rows_splitting(request, stage, &splits_for)
+    };
     let ranked: Vec<Value> = match &only {
         Some(id) => ranked.into_iter().filter(|r| field(r, "competitor_id") == *id).collect(),
         None => ranked,

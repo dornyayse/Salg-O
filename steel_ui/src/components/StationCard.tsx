@@ -1,3 +1,5 @@
+import { DeviceFault } from "@/components/DeviceFault";
+import { DeviceBlock } from "@/components/DeviceBlock";
 import type * as React from "react";
 import { useHasStartDesk } from "@/api/plugins";
 import { can, onAMachine } from "@/lib/environment";
@@ -14,6 +16,7 @@ import {
   useSetStationTime,
   useStationDevices,
   useStationStatus,
+  type StationStatus,
 } from "@/api/station";
 import { useConfirm } from "@/components/Confirm";
 import { InventedStationSettings, useInventedStation } from "@/components/InventedStation";
@@ -140,6 +143,8 @@ export function StationCard(props: {
   };
 
   const held = status.data;
+  // The machine's station is a Reader BT when its device is a Bluetooth one (`bt:…`).
+  const heldOverBt = Boolean(held?.connected && held.device?.startsWith("bt:"));
   const candidates = devices.data?.devices ?? [];
   // A platform with no way to reach a station at all. Said once, in place of the list and
   // the picker: on a phone every one of those controls leads nowhere, and an empty list
@@ -226,40 +231,50 @@ export function StationCard(props: {
       <CardContent className={cn("grid gap-3", bare && "px-0")}>
         {transport === "demo" && eventId ? <DemoPanel eventId={eventId} /> : null}
         {transport === "bluetooth" ? (
-          <BluetoothPanel app={Boolean(app)} usbHeld={Boolean(held?.connected)} eventId={eventId} />
+          <BluetoothPanel
+            app={Boolean(app)}
+            usbHeld={Boolean(held?.connected) && !heldOverBt}
+            readerBt={heldOverBt ? held : null}
+            onDisconnect={() => disconnect.mutate()}
+            disconnecting={disconnect.isPending}
+            eventId={eventId}
+          />
         ) : null}
         {transport !== "usb" ? null : (
           <>
-        {!app ? null : held?.connected ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{held.label ?? held.device}</span>
-            <span className="font-mono text-xs text-muted-foreground">{held.device}</span>
-            <div className="ml-auto flex gap-2">
-              <Button size="sm" variant="outline" disabled={setTime.isPending} loading={setTime.isPending} onClick={syncClock}>
-                <FormattedMessage
-                  defaultMessage="Set the clock"
-                  description="Button setting the station clock"
-                />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={disconnect.isPending}
-                loading={disconnect.isPending}
-                onClick={() => disconnect.mutate()}
-              >
-                <FormattedMessage
-                  defaultMessage="Disconnect"
-                  description="Button releasing the station"
-                />
-              </Button>
-            </div>
-          </div>
+        {/* A Reader BT the machine holds is its station too, but it is shown — and let go —
+            under Bluetooth, where it was connected. */}
+        {app && heldOverBt ? (
+          <p className="text-sm text-muted-foreground">
+            <FormattedMessage
+              defaultMessage="A Reader BT is connected. Disconnect it under Bluetooth to use a station on a cable instead."
+              description="USB panel of the station card while a Reader BT is held"
+            />
+          </p>
+        ) : !app ? null : held?.connected ? (
+          <DeviceBlock
+            icon={<UsbIcon aria-hidden />}
+            connected
+            name={held.label ?? held.device}
+            status={
+              <>
+                <FormattedMessage defaultMessage="Connected" description="The station is open on this machine" />
+                <span className="ml-2 font-mono text-muted-foreground">{held.device}</span>
+              </>
+            }
+          >
+            <Button size="sm" variant="outline" disabled={setTime.isPending} loading={setTime.isPending} onClick={syncClock}>
+              <FormattedMessage defaultMessage="Set the clock" description="Button setting the station clock" />
+            </Button>
+            <Button size="sm" variant="outline" disabled={disconnect.isPending} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
+              <FormattedMessage defaultMessage="Disconnect" description="Button releasing the station" />
+            </Button>
+          </DeviceBlock>
         ) : (
           // `min-w-0` down the chain: a device's name ("SPORTident USB to UART Bridge Controller
           // (597675)") would otherwise size the column, and the dialog, past a phone's width.
-          <div className="flex min-w-0 flex-wrap items-end gap-2">
-            <div className="grid min-w-0 flex-1 basis-56 gap-2">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="grid min-w-0 flex-1 gap-2">
               <Label htmlFor="station-device">
                 <FormattedMessage
                   defaultMessage="Plugged in"
@@ -295,6 +310,7 @@ export function StationCard(props: {
               </Select>
             </div>
             <Button
+              className="w-full sm:w-auto"
               disabled={!chosen || connect.isPending}
               loading={connect.isPending}
               onClick={() => connect.mutate({ device: chosen })}
@@ -369,7 +385,8 @@ export function StationCard(props: {
           </p>
         ) : null}
         {setTime.isError ? <RequestError error={setTime.error} /> : null}
-        {held?.error && !held.connected ? (
+        {/* Not a Reader BT's failure: that is said on its own tab, and a cable is not at fault. */}
+        {held?.error && !held.connected && !/^opening bt:/.test(held.error) ? (
           <p role="alert" className="text-sm break-words text-destructive [overflow-wrap:anywhere]">
             {held.error}
           </p>
@@ -458,60 +475,44 @@ function BrowserStationSection({ station }: { station: BrowserStation }) {
 
   return (
     <div className="grid gap-3 border-t pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <UsbIcon className="size-4" aria-hidden />
-        <span className="font-medium">
-          <FormattedMessage
-            defaultMessage="A station on this computer"
-            description="Heading of the browser-driven station section"
-          />
-        </span>
-        <div className="ml-auto flex gap-2">
-          {station.connected ? (
-            <>
-              <Button size="sm" variant="outline" onClick={syncClock}>
-                <FormattedMessage
-                  defaultMessage="Set the clock"
-                  description="Button setting the station clock"
-                />
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => void station.disconnect()}>
-                <FormattedMessage
-                  defaultMessage="Disconnect"
-                  description="Button releasing the station"
-                />
-              </Button>
-            </>
+      <DeviceBlock
+        icon={<UsbIcon aria-hidden />}
+        connected={station.connected}
+        name={<FormattedMessage defaultMessage="A station on this computer" description="Heading of the browser-driven station section" />}
+        status={
+          station.connected ? (
+            <FormattedMessage defaultMessage="Connected" description="The station is open on this machine" />
+          ) : station.remembered ? (
+            <FormattedMessage defaultMessage="Not connected; this browser knows a cable from before" description="Station dialog: the browser's station is not open, and a port was granted earlier" />
           ) : (
-            <>
-              {station.remembered ? (
-                <Button size="sm" onClick={() => void station.connect()}>
-                  <FormattedMessage
-                    defaultMessage="Connect"
-                    description="Button opening the station this browser already knows"
-                  />
-                </Button>
-              ) : null}
-              <Button
-                size="sm"
-                variant={station.remembered ? "outline" : "default"}
-                onClick={() => void station.connect({ pick: true })}
-              >
-                <FormattedMessage
-                  defaultMessage="Choose a cable"
-                  description="Button opening the browser's serial port picker"
-                />
+            <FormattedMessage defaultMessage="No station connected yet" description="Station dialog: the browser's station was never connected" />
+          )
+        }
+      >
+        {station.connected ? (
+          <>
+            <Button size="sm" variant="outline" onClick={syncClock}>
+              <FormattedMessage defaultMessage="Set the clock" description="Button setting the station clock" />
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void station.disconnect()}>
+              <FormattedMessage defaultMessage="Disconnect" description="Button releasing the station" />
+            </Button>
+          </>
+        ) : (
+          <>
+            {station.remembered ? (
+              <Button onClick={() => void station.connect()}>
+                <FormattedMessage defaultMessage="Connect" description="Button opening the station this browser already knows" />
               </Button>
-            </>
-          )}
-        </div>
-      </div>
+            ) : null}
+            <Button variant={station.remembered ? "outline" : "default"} onClick={() => void station.connect({ pick: true })}>
+              <FormattedMessage defaultMessage="Choose a cable" description="Button opening the browser's serial port picker" />
+            </Button>
+          </>
+        )}
+      </DeviceBlock>
 
-      {station.error ? (
-        <p role="alert" className="text-sm break-words text-destructive [overflow-wrap:anywhere]">
-          {station.error}
-        </p>
-      ) : null}
+      <DeviceFault message={station.error} />
 
       {station.connected && station.station ? (
         <StationDescription station={station.station} problems={station.problems} baud={station.baud} />
@@ -702,7 +703,41 @@ function TransportToggle({
 }
 
 /** The Reader BT: searched for by the app, or paired from this browser; or why neither can. */
-function BluetoothPanel({ app, usbHeld, eventId }: { app: boolean; usbHeld: boolean; eventId?: string }) {
+function BluetoothPanel({
+  app,
+  usbHeld,
+  readerBt,
+  onDisconnect,
+  disconnecting,
+  eventId,
+}: {
+  app: boolean;
+  usbHeld: boolean;
+  /** The Reader BT this machine holds, when it holds one. */
+  readerBt?: StationStatus | null;
+  onDisconnect?: () => void;
+  disconnecting?: boolean;
+  eventId?: string;
+}) {
+  if (app && readerBt) {
+    return (
+      <DeviceBlock
+        icon={<BluetoothIcon aria-hidden />}
+        connected
+        name={readerBt.label ?? "Reader BT"}
+        status={
+          <>
+            <FormattedMessage defaultMessage="Connected" description="The station is open on this machine" />
+            <span className="ml-2 font-mono text-muted-foreground">{readerBt.device?.replace(/^bt:/, "")}</span>
+          </>
+        }
+      >
+        <Button size="sm" variant="outline" disabled={disconnecting} loading={disconnecting} onClick={onDisconnect}>
+          <FormattedMessage defaultMessage="Disconnect" description="Button releasing the station" />
+        </Button>
+      </DeviceBlock>
+    );
+  }
   if (app) {
     if (usbHeld) {
       return (

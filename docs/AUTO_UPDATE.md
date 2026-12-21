@@ -102,7 +102,7 @@ machine, and either build beside the gate stalled its emulator or its Linux wind
 
 **A machine chooses its line** (`steel_app/src/update_channel.rs`). The channel a build was made
 for — the folder its configured endpoint names — is only the default; the update card on the
-local-network page switches between *Stable — what production runs* and *Testing — the newest
+settings page switches between *Stable — what production runs* and *Testing — the newest
 build* (`alpha/`), the choice kept in a file in the application's configuration folder, which an
 update does not replace. Switching asks the chosen line at once and offers its newest build:
 **moving to stable may offer an older version** — production's, below the alpha running — and

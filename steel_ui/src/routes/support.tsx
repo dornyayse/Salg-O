@@ -56,10 +56,14 @@ function SupportPage() {
       <Part title={<FormattedMessage defaultMessage="Report a bug, or ask for something" description="Support page: heading over bug reports and requests" />}>
         <p>
           <FormattedMessage
-            defaultMessage="What has been reported and what is being worked on is on a public board. For now, send a report to {mail} and we put it there."
-            description="Support page: where bugs are tracked and how to report one"
-            values={{ mail }}
+            defaultMessage="What has been reported and what is being worked on is on a public board. A report sent through the form is read by us first; if we take it up, we write it up there ourselves, and what you wrote is not published."
+            description="Support page: where bugs are tracked and how a report gets there"
           />
+        </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <Link className={link} to="/support/report">
+            <FormattedMessage defaultMessage="Report a problem, or ask for something" description="Report form: page heading" />
+          </Link>
         </p>
         <p>
           <ExternalLink className={link} href={ISSUE_TRACKER_URL}>

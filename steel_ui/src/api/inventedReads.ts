@@ -5,7 +5,7 @@ import { type ReadFamily, cardNumberIn, familyFromNumber } from "@/lib/sportiden
 
 import { type CardMemory, readCardFrom } from "./browserStation";
 import { READOUTS, addReadsHere, isSynced, mirroredDocs, syncEvent } from "./eventSync";
-import { useSyncReadouts } from "./readouts";
+import { type SiReadout, useSyncReadouts } from "./readouts";
 import { readoutFromCard } from "./stationReads";
 import * as React from "react";
 
@@ -48,6 +48,11 @@ export type Outcome =
   | "wrong_order"
   /** The course completed in order, with a wrong post or two punched along the way. */
   | "extra_control"
+  /** Went out and never punched the finish. */
+  | "no_finish"
+  | "no_start_punch"
+  /** A card no entry holds, with a run nobody made. */
+  | "unknown_card"
   | "empty_card";
 
 export interface InventedRead {
@@ -125,6 +130,85 @@ export function displayName(entry: Entry | undefined): string | null {
     .join(" ")
     .trim();
   return composed || (typeof entry.name === "string" ? entry.name : null);
+}
+
+/** What `invent_readout` answers: the run, and the card's raw memory where a station reads such a card. */
+export interface InventedCard {
+  readout?: { card_number?: string; punches?: unknown[] };
+  memory?: CardMemory;
+}
+
+/**
+ * **Reads an invented card as a real one is read**, and says which read it became.
+ *
+ * With the card's memory it goes through the station's decoder (`readCardFrom`, the loop a
+ * card on the cable goes through), `readoutFromCard` and the station's own mutation (`store`)
+ * — the round gate, the page's copy, the outbox, the announcement that prints the slip — so a
+ * delay anywhere on the way from card to slip shows here too. A card no station reads (a
+ * tCard, a number in no range) has no memory and is posted as the read it is.
+ */
+export async function readInventedCard(
+  eventId: string,
+  backend: Backend,
+  data: InventedCard,
+  cardNumber: string,
+  store: (readouts: SiReadout[]) => Promise<unknown>,
+): Promise<string | null> {
+  if (!data.readout) return null;
+  let storedId: string | null = null;
+  if (data.memory) {
+    // **Read as a real card is.** The server sends the card's memory, not the read: it goes
+    // through the station's decoder (`readCardFrom`, the loop a card on the cable goes
+    // through), `readoutFromCard` and the station's own mutation — the round gate, the
+    // copy, the outbox, the announcement that prints the slip — so a delay anywhere on
+    // the way from card to slip shows here too. Timed into the journal.
+    const asked = performance.now();
+    const card = await readCardFrom(data.memory);
+    const decoded = performance.now();
+    // Read a few seconds after the finish, as a runner would hand it in: an SI5 keeps a
+    // twelve-hour clock, and the readout places its punches by when it was read.
+    const finish = (data.readout.punches as { control?: string; timestamp?: number }[] | undefined)?.find(
+      (p) => p.control === "FINISH",
+    )?.timestamp;
+    const readAt = new Date();
+    if (typeof finish === "number") readAt.setHours(0, 0, finish % 86_400 + 5, 0);
+    const readout = readoutFromCard(card, readAt);
+    await store([readout]);
+    storedId = readout.id;
+    journal(
+      "station",
+      {
+        mode: "invented",
+        card: readout.card_number,
+        readout_id: readout.id,
+        decode_ms: Math.round(decoded - asked),
+        store_ms: Math.round(performance.now() - decoded),
+      },
+      eventId,
+    );
+  } else {
+    // A card no station reads (a tCard, a number in no range): the read as invented.
+    // An invented card is a card: if the event runs several rounds and none is chosen,
+    // this waits with the real ones rather than being filed under no round.
+    await whenCardReadsAllowed(eventId);
+    const stored = {
+      id: hexId(),
+      card_number: data.readout.card_number ?? cardNumber,
+      punches: data.readout.punches ?? [],
+    };
+    // Into the page's copy first, as a station's read goes (`api/eventSync`).
+    if (backend === "online") addReadsHere(eventId, [stored]);
+    await apis[backend].post(`/api/events/${eventId}/readouts`, {
+      readouts: [stored],
+    });
+    storedId = stored.id;
+    // And the server's copy back, which is what everything still asking the server waits for.
+    if (backend === "online") void syncEvent(eventId);
+    // An invented card is a card. The screen that produced it is the one that gets asked
+    // whose run it was, exactly as it would be for a real one.
+    announceRead({ eventId, id: stored.id, cardNumber: stored.card_number });
+  }
+  return storedId;
 }
 
 /**
@@ -334,7 +418,9 @@ export function useInventedReads(
       // Cards not tied and nobody entered left (or nobody entered at all): the format runs one
       // of the round's courses by nobody in particular, and the desk adds whoever it was.
       const nobodyLeft = waiting.length === 0 && !tied && !options.competitorId;
-      if (waiting.length === 0 && !nobodyLeft) return null;
+      // A card nobody entered is nobody's run: it can be read with nobody left to read.
+      const stranger = options.outcome === "unknown_card";
+      if (waiting.length === 0 && !nobodyLeft && !stranger) return null;
 
       // Which run this is. Somebody named is read for whatever they have left; otherwise the
       // draw is between the two queues — cards yet to start, and cards back for their second
@@ -358,8 +444,8 @@ export function useInventedReads(
       const drawn = options.competitorId
         ? waiting.find((w) => w.entry.id === options.competitorId)
         : pool[Math.floor(Math.random() * pool.length)];
-      if (!drawn && !nobodyLeft) return null;
-      let chosen: Entry | null = drawn?.entry ?? null;
+      if (!drawn && !nobodyLeft && !stranger) return null;
+      let chosen: Entry | null = stranger ? null : (drawn?.entry ?? null);
       const round = rounds.length
         ? (rounds[Math.min(drawn?.run ?? 0, rounds.length - 1)] ?? null)
         : (options.round ?? null);
@@ -429,59 +515,9 @@ export function useInventedReads(
         if (picked) chosen = picked;
       }
 
-      let storedId: string | null = null;
-      if (data.memory) {
-        // **Read as a real card is.** The server sends the card's memory, not the read: it goes
-        // through the station's decoder (`readCardFrom`, the loop a card on the cable goes
-        // through), `readoutFromCard` and the station's own mutation — the round gate, the
-        // copy, the outbox, the announcement that prints the slip — so a delay anywhere on
-        // the way from card to slip shows here too. Timed into the journal.
-        const asked = performance.now();
-        const card = await readCardFrom(data.memory);
-        const decoded = performance.now();
-        // Read a few seconds after the finish, as a runner would hand it in: an SI5 keeps a
-        // twelve-hour clock, and the readout places its punches by when it was read.
-        const finish = (data.readout.punches as { control?: string; timestamp?: number }[] | undefined)?.find(
-          (p) => p.control === "FINISH",
-        )?.timestamp;
-        const readAt = new Date();
-        if (typeof finish === "number") readAt.setHours(0, 0, finish % 86_400 + 5, 0);
-        const readout = readoutFromCard(card, readAt);
-        await syncRef.current.mutateAsync({ eventId, readouts: [readout] });
-        storedId = readout.id;
-        journal(
-          "station",
-          {
-            mode: "invented",
-            card: readout.card_number,
-            readout_id: readout.id,
-            decode_ms: Math.round(decoded - asked),
-            store_ms: Math.round(performance.now() - decoded),
-          },
-          eventId,
-        );
-      } else {
-        // A card no station reads (a tCard, a number in no range): the read as invented.
-        // An invented card is a card: if the event runs several rounds and none is chosen,
-        // this waits with the real ones rather than being filed under no round.
-        await whenCardReadsAllowed(eventId);
-        const stored = {
-          id: hexId(),
-          card_number: data.readout.card_number ?? cardNumber,
-          punches: data.readout.punches ?? [],
-        };
-        // Into the page's copy first, as a station's read goes (`api/eventSync`).
-        if (backend === "online") addReadsHere(eventId, [stored]);
-        await apis[backend].post(`/api/events/${eventId}/readouts`, {
-          readouts: [stored],
-        });
-        storedId = stored.id;
-        // And the server's copy back, which is what everything still asking the server waits for.
-        if (backend === "online") void syncEvent(eventId);
-        // An invented card is a card. The screen that produced it is the one that gets asked
-        // whose run it was, exactly as it would be for a real one.
-        announceRead({ eventId, id: stored.id, cardNumber: stored.card_number });
-      }
+      const storedId: string | null = await readInventedCard(eventId, backend, data, cardNumber, (readouts) =>
+        syncRef.current.mutateAsync({ eventId, readouts }),
+      );
       // **The desk's answer**, where asked for and the card says nobody's name: the same
       // assignment the finish's dialog makes. A dialog the read raised finds it answered.
       if (deskRef.current.assign && !tied && chosen && storedId) {

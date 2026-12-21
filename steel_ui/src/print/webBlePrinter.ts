@@ -1,3 +1,4 @@
+import { chooserWasClosed } from "@/lib/deviceFaults";
 import { bluetoothPrinterState, setBluetoothPrinterState as set } from "./bluetoothPrinterState";
 
 /**
@@ -127,7 +128,7 @@ export async function connectBluetoothPrinter(): Promise<string> {
     return bluetoothPrinterState().name ?? "Bluetooth printer";
   } catch (err) {
     const message = (err as Error).message;
-    if (!/cancel/i.test(message)) set({ error: message });
+    if (!chooserWasClosed(err)) set({ error: message });
     throw err;
   } finally {
     set({ connecting: false });

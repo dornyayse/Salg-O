@@ -22,9 +22,12 @@ export function EventSync({ eventId, slug }: { eventId: string; slug: string }) 
   useRaceChanges(eventId, () => void syncEvent(eventId));
   useEffect(
     () =>
-      onEventDataChanged(eventId, (_moved, local) => {
+      onEventDataChanged(eventId, (_moved, local, first) => {
         // The server has not got it yet: asking it now would fetch the old answer twice.
         if (local) return;
+        // The copy arriving is not the race moving: the list on screen asked the server for
+        // its rows as the page opened, and asking again now was the same rows twice.
+        if (first) return;
         void queryClient.invalidateQueries({
           predicate: ({ queryKey }) => {
             const head = queryKey[0];

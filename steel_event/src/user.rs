@@ -334,6 +334,7 @@ mod tests {
             picture: None,
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         }
@@ -396,6 +397,7 @@ mod tests {
             picture: None,
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         };
@@ -415,6 +417,7 @@ mod tests {
             picture: None,
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         };
@@ -434,6 +437,7 @@ mod tests {
             picture: Some("https://example.com/g.png".into()),
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         };

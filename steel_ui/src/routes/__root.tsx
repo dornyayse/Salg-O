@@ -1,3 +1,4 @@
+import { ReportProblemButton } from "@/components/ReportProblemButton";
 import { builtFor, can, environment } from "@/lib/environment";
 import * as React from "react";
 
@@ -30,19 +31,22 @@ import { useNativeWindowTitle } from "@/lib/windowTitle";
 import { EventBar } from "@/components/EventBar";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { useSignedIn } from "@/auth/signedIn";
-import { Building2Icon, CalendarDaysIcon, ChevronLeftIcon, HouseIcon, LogInIcon, MenuIcon, NetworkIcon, ShieldIcon } from "lucide-react";
+import { Building2Icon, CalendarDaysIcon, ChevronLeftIcon, HouseIcon, LogInIcon, MenuIcon, SettingsIcon, ShieldIcon } from "lucide-react";
 import { SectionNav } from "@/components/SectionShell";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { setSectionDrawerOpener, useCurrentSection } from "@/lib/sectionNav";
 
 import { AccountMenu } from "@/components/AccountMenu";
 import { CloudKindBadge } from "@/components/CloudKindBadge";
+import { ConnectionPill } from "@/components/ConnectionPill";
+import { rememberOpened } from "@/lib/recentEvents";
 import { useCloudKind } from "@/api/cloudChoice";
 import { Logo } from "@/components/Logo";
 import { Boundary } from "@/components/Boundary";
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { Banner, BannerSlotProvider, BannerStack } from "@/components/BannerStack";
+import { UpdateRequiredBanner } from "@/components/UpdateRequiredBanner";
 import { FooterSlotProvider, PlacedFooter } from "@/components/FooterSlot";
 import { useBarHeightRef } from "@/lib/barHeight";
 import { NetworkThrottleBanner } from "@/components/NetworkThrottle";
@@ -344,6 +348,12 @@ function RootComponent() {
                 {/* Every warning under the header shares one place, one shown at a time; a
                     race's own banners join these from its layout (`BannerStack`). */}
                 <BannerStack>
+                {/* First, because nothing else on the page will work until it is dealt with. */}
+                {hydrated ? (
+                  <Banner>
+                    <UpdateRequiredBanner />
+                  </Banner>
+                ) : null}
                 {/* Whatever the page, an event's too: a machine left slowed down after a test
                     looks like a bad uplink on race day (`lib/throttle`). */}
                 {hydrated ? (
@@ -508,6 +518,10 @@ function BarLink({
 function SiteHeader() {
   const barRef = useBarHeightRef();
   const openEvent = useOpenEventId();
+  // Remembered on this device, for the events page's "opened lately" (`lib/recentEvents`).
+  React.useEffect(() => {
+    if (openEvent) rememberOpened(openEvent);
+  }, [openEvent]);
   const confirm = useConfirm();
   const intl = useIntl();
 
@@ -585,6 +599,14 @@ function SiteHeader() {
   const acting = useActingOrgId();
   const asked = `${openEvent}|${acting ?? ""}`;
   const [unreadable, setUnreadable] = React.useState<string | null>(null);
+  // **Asked again after a while.** What made it unreadable is as often a moment as a fact — a
+  // token that could not be refreshed, a machine still starting — and a bar that gave up for
+  // good left a race under the application's bar until the app was restarted.
+  React.useEffect(() => {
+    if (unreadable === null) return;
+    const timer = setTimeout(() => setUnreadable(null), 10_000);
+    return () => clearTimeout(timer);
+  }, [unreadable]);
   if (openEvent && hydrated && signedIn && unreadable !== asked) {
     return (
       // Nothing passed in any more: the language picker and the light switch both live in
@@ -630,7 +652,15 @@ function SiteHeader() {
         {/* On a phone the bar is a name and a way in, nothing else. Six controls across a
             390px screen left every one of them too small to hit and the wordmark squeezed
             into a corner; behind one button they are a drawer with room to tap. */}
+        {/* Online or offline, on every page outside a race, a phone's included (the icon
+            alone there): the mode the machine is in is not a thing to go looking for. */}
+        {/* On every page and every size: a problem is reported from the screen it is on. */}
+        <ReportProblemButton />
+        <div className="md:hidden">
+          <ConnectionPill compact />
+        </div>
         <div className="hidden items-center gap-2 md:flex">
+          <ConnectionPill />
           <SiteNav superAdmin={me.data?.super_admin} loading={loading} user={user} venue={venue} onSignOut={signOut} />
         </div>
         {/* Who is signed in, on a phone too: the picture on the right and the same menu as on
@@ -765,6 +795,17 @@ function SiteNav({
     </BarLink>
   );
 
+  // **The app's settings**, only where there is a machine they are the settings of — signed
+  // in or not: the offline switch and which cloud are what a machine with no account yet
+  // needs first. On the cloud every answer on that page would be about a machine that is
+  // not there.
+  const machine = can.administerTheMachine() ? (
+    <BarLink to="/settings" className={link} onClick={onNavigate}>
+      {stacked ? <SettingsIcon className="size-4 text-muted-foreground" aria-hidden /> : null}
+      <FormattedMessage defaultMessage="Settings" description="Nav link to the app's settings page" />
+    </BarLink>
+  ) : null;
+
   const signedIn = (
     <>
       {/* The deployment's own administration, on the deployment only: a steel_app does
@@ -787,17 +828,7 @@ function SiteNav({
         />
       </BarLink>
       {results}
-      {/* Only where there is a machine whose network this is. On the cloud every answer on
-          that page would be about a machine that is not there. */}
-      {can.administerTheMachine() ? (
-        <BarLink to="/local-network" className={link} onClick={onNavigate}>
-          {stacked ? <NetworkIcon className="size-4 text-muted-foreground" aria-hidden /> : null}
-      <FormattedMessage
-            defaultMessage="Local network"
-            description="Nav link to the local network page"
-          />
-        </BarLink>
-      ) : null}
+      {machine}
       {/* Who is signed in, where a sign-out button used to be. Behind the picture: the
           address, the profile, and signing out. On a phone the bar is already one button
           deep, so the same three are rows rather than a menu inside a menu. */}
@@ -817,6 +848,7 @@ function SiteNav({
   const signedOut = (
     <>
       {results}
+      {machine}
       <BarLink to="/login" className={link} onClick={onNavigate}>
         {stacked ? <LogInIcon className="size-4 text-muted-foreground" aria-hidden /> : null}
       <FormattedMessage defaultMessage="Sign in" description="Nav link to sign-in" />

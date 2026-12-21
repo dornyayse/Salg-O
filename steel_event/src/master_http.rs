@@ -53,7 +53,15 @@ pub fn attach_master(router: Router, services: Arc<Services>) -> Router {
         .route(&format!("{ev}/{{eid}}/{MASTER_SUFFIX}/cloud_changes"), post(set_cloud_changes))
         // The master's periodic push: the applied documents, and what became of the
         // intents that produced them.
-        .route(&format!("{ev}/{{eid}}/{MASTER_SUFFIX}/sync"), post(master_sync))
+        // **A whole race in one body.** A machine that has just taken a race sends all of it
+        // once, to be sure the cloud holds what it does (`master_agent::collect_local`); the
+        // extractor's two megabytes is a race of about two thousand, and past it every push
+        // was refused, so nothing read at the finish reached the cloud for as long as the
+        // machine held the race. As much as an imported file may be.
+        .route(
+            &format!("{ev}/{{eid}}/{MASTER_SUFFIX}/sync"),
+            post(master_sync).layer(axum::extract::DefaultBodyLimit::max(crate::export_http::MAX_IMPORT_BYTES)),
+        )
         // What a follower on the venue network calls: the changes it has not seen, the
         // whole state when its cursor is no good, and what it has stored.
         .route(&format!("{ev}/{{eid}}/{MASTER_SUFFIX}/log"), get(read_log))
@@ -3252,6 +3260,29 @@ pub(crate) mod tests {
         assert_eq!(state["master"]["instance_id"], "laptop-b");
     }
 
+    /// **A machine that has just taken a large race sends all of it in one push**, which is
+    /// megabytes: past the extractor's two, every push was refused with 413 for as long as the
+    /// machine held the race, and nothing read at the finish reached the cloud.
+    #[tokio::test]
+    async fn a_whole_large_race_fits_in_one_push() {
+        let (services, _dir) = services_named("cloud");
+        let eid = ready_event(&services).await;
+        let master = format!("{EVENTS_PATH}/{eid}/master");
+        borrow(&services, &master, "alice", claim_body("laptop-a")).await;
+        let documents: Vec<serde_json::Value> = (0..4000)
+            .map(|n| {
+                json!({
+                    "plugin_id": "multiday", "collection": "competitors", "doc_id": format!("c-{n}"),
+                    "doc": { "id": format!("c-{n}"), "name": format!("Runner {n}"), "category_id": "cat-1", "club": "x".repeat(700) },
+                })
+            })
+            .collect();
+        let push = json!({ "instance_id": "laptop-a", "epoch": 1, "documents": documents, "outcomes": [] });
+        assert!(push.to_string().len() > 3 * 1024 * 1024, "larger than a request is by default");
+        let (status, report) = req(&services, "POST", &format!("{master}/sync"), Some("alice"), Some(push)).await;
+        assert_eq!((status, &report["written"]), (StatusCode::OK, &json!(4000)), "{report}");
+    }
+
     #[tokio::test]
     async fn the_masters_push_lands_in_the_cloud_copy_and_repeats_cost_nothing() {
         let (services, _dir) = services_named("cloud");
@@ -4313,6 +4344,7 @@ pub(crate) mod tests {
             picture: None,
             exp: 0,
             iat: 0,
+            auth_time: None,
             key: None,
             acting: None,
         })

@@ -56,7 +56,7 @@ function VenueBrowserBanner() {
           fact, not a download. */}
       <span className="text-muted-foreground">
         <FormattedMessage
-          defaultMessage="Update it from the application on that machine, under Local network."
+          defaultMessage="Update it from the application on that machine, under Settings."
           description="Where to actually perform the update a venue browser is reporting"
         />
       </span>

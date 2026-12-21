@@ -41,12 +41,12 @@
     "allow-list-printers",
     "allow-print-bytes",
     "allow-scan-ble-printers",
+    "allow-forget-ble-printer",
     "allow-keep-running-status",
     "allow-keep-running-allow-notifications",
     "allow-desktop-sign-in-cloud",
     "allow-play-update-check",
     "allow-play-update-start",
-    "allow-play-update-complete",
-    "google-auth:default"
+    "allow-play-update-complete"
   ]
 }

@@ -523,21 +523,23 @@ static COLLECTIONS: LazyLock<Vec<CollectionSpec>> = LazyLock::new(|| {
             .touched_by("finish_orders", "competitor_id")
             .touched_by("stage_decisions", "competitor_id")
             .columns(vec![
+                // **A person's name is one column**: made from the two below whenever either
+                // changes, stored, and what searches and exports read. The two it is made of
+                // are typed in the record's form, and are columns for whoever asks for them:
+                // shown beside it, they were the same name twice on every row.
+                ColumnSpec::new("name", "Name")
+                    .about("Made from the last and first name whenever either changes; not typed in.")
+                    .sortable()
+                    .searchable()
+                    .priority(0),
                 ColumnSpec::new("last_name", "Last name")
                     .edit(Capability::Manage)
                     .sortable()
                     .searchable()
-                    .priority(0),
+                    .default_hidden()
+                    .priority(1),
                 ColumnSpec::new("first_name", "First name")
                     .edit(Capability::Manage)
-                    .sortable()
-                    .searchable()
-                    .priority(1),
-                // Made from the two above, so hidden unless asked for: shown, it was the same
-                // name twice on every row, and on a phone's card one of its three lines.
-                // Stored, not computed: it is what searches and exports read.
-                ColumnSpec::new("name", "Name")
-                    .about("Made from the last and first name whenever either changes; not typed in.")
                     .sortable()
                     .searchable()
                     .default_hidden()
@@ -1010,6 +1012,15 @@ static COLLECTIONS: LazyLock<Vec<CollectionSpec>> = LazyLock::new(|| {
         CollectionSpec::new("start_strangers")
             .write(Capability::Record)
             .delete(Capability::Record),
+        // **Who stands where at the start**: a round's classes shared out among the people
+        // ticking runners off — the women's line, the men's, the free starters — one document
+        // per lane (`stage_id`, `name`, `order`, `category_ids`). Each device remembers which
+        // lane it serves and shows that lane's runners; the race keeps the lanes, so every
+        // phone at the start is offered the same ones. Nothing to do with a start row, which is
+        // how minutes are drawn. Written by whoever may record: it is arranged at the start.
+        CollectionSpec::new("start_lanes")
+            .write(Capability::Record)
+            .delete(Capability::Record),
         // **A control accepted for one runner**, where the station did not record them and the
         // map or a pin punch shows they were there. One per runner, round and control
         // (`{stage}-{competitor}-{control}`), written from the finish's log by whoever may
@@ -1367,9 +1378,12 @@ static FUNCTIONS: LazyLock<Vec<FunctionSpec>> = LazyLock::new(|| {
             "missed",
             "excused",
             "stage_name",
+            // Which class a large board's rows are of (`board::narrow`).
+            "only_class",
             // Whether a day's legs come on request rather than with the board.
             "splits_on_request",
-        ]),
+        ])
+        .by_class(),
     ]
 });
 
@@ -2396,6 +2410,29 @@ impl Format for Multiday {
         Ok(Some(std::sync::Arc::new(kept)))
     }
 
+    /// The same, the rows kept being the very rows of last time ([`reads::annotate_shared`]).
+    fn annotate_readouts_shared(
+        &self,
+        request: &Request<'_>,
+        ids: &[String],
+        row: &dyn Fn(usize) -> Value,
+        previous: Option<(&Request<'_>, &crate::reuse::Memo)>,
+        detail: &[&str],
+    ) -> Result<(Vec<std::sync::Arc<Value>>, Option<crate::reuse::Memo>)> {
+        let (rows, kept) = reads::annotate_shared(request, ids, row, previous, detail)?;
+        Ok((rows, Some(std::sync::Arc::new(kept))))
+    }
+
+    /// From the classes' results as they were kept ([`reads::annotate_in_full`]).
+    fn annotate_readouts_in_full(&self, request: &Request<'_>, rows: &mut [Value], kept: Option<&crate::reuse::Memo>) -> Result<()> {
+        reads::annotate_in_full(request, rows, kept)
+    }
+
+    /// Nothing by which a class is ranked moved ([`reads::ByClass`]).
+    fn results_unmoved(&self, previous: &Request<'_>, current: &Request<'_>) -> bool {
+        matches!(crate::reuse::dirty(previous, current, &reads::ByClass), crate::reuse::Dirty::Groups(groups) if groups.is_empty())
+    }
+
     /// An entry's start, in the round the event is on — or its first, before anybody chose.
     fn annotate_rows(&self, collection: &str, request: &Request<'_>, rows: &mut [Value]) -> Result<()> {
         if collection != "competitors" {
@@ -2826,6 +2863,12 @@ impl Format for Multiday {
                 }
                 Ok(())
             }
+            "start_lanes" => {
+                if trimmed(doc, "stage_id").is_empty() || trimmed(doc, "name").is_empty() {
+                    return Err(crate::Invalid::at("name", "a start lane names its stage and has a name"));
+                }
+                Ok(())
+            }
             "start_strangers" => {
                 if trimmed(doc, "stage_id").is_empty() || trimmed(doc, "card").is_empty() {
                     return Err("a stray card at the start names its stage and its card".into());
@@ -2962,6 +3005,10 @@ impl Format for Multiday {
             }
             _ => Ok(()),
         }
+    }
+
+    fn compute_knowing(&self, function: &str, request: &Request<'_>, kept: Option<&crate::reuse::Memo>) -> Result<Value> {
+        stage::knowing(kept.and_then(reads::known_rounds), || self.compute(function, request))
     }
 
     fn compute(&self, function: &str, request: &Request<'_>) -> Result<Value> {

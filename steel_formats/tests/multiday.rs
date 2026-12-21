@@ -366,11 +366,11 @@ fn days_run_in_two_classes_are_not_added_together() {
 
     let data = series(vec![day_one.clone(), day_two.clone(), day_three.clone()]);
     // No total, and a row in each class run in — the standings of each show the days run
-    // there — with nothing said about the change.
+    // there — with the reason said.
     let rows = call("compute_overall", data.clone(), json!({}));
     let hers: Vec<&serde_json::Value> = rows.iter().filter(|r| r["competitor_id"] == "a").collect();
     assert_eq!(hers.len(), 2);
-    assert!(hers.iter().all(|r| r["status"] == "INCOMPLETE" && r["total_seconds"].is_null()));
+    assert!(hers.iter().all(|r| r["status"] == "CLASS_CHANGED" && r["total_seconds"].is_null()));
     let mut classes: Vec<&str> = hers.iter().map(|r| r["category_id"].as_str().unwrap()).collect();
     classes.sort();
     assert_eq!(classes, ["c1", "c2"]);

@@ -50,18 +50,26 @@ export function RefreshControls({
    * a race appearing a minute late misleads no one. It still refreshes on the clock.
    */
   bare = false,
+  /**
+   * For a results page (`LiveKind` in `api/raceLive`): live is off unless chosen, and
+   * `mayChoose` — the person organises the race — is who is offered the choice.
+   */
+  results,
 }: {
   className?: string;
   compact?: boolean;
   bare?: boolean;
+  results?: { mayChoose: boolean };
 }) {
   const intl = useIntl();
   const { intervalSeconds, setIntervalSeconds, nextAt, refreshNow, paused } = useRefreshClock();
   const remaining = useCountdown(nextAt);
   // A race's changes pushed to this page (`api/raceLive`): nothing to count down to.
-  const live = useAnyRaceLive();
+  const kind = results ? "results" : "work";
+  const live = useAnyRaceLive(kind);
   // Live can be switched off: the page then refreshes on the clock alone, as it always did.
-  const [liveOn, setLiveOn] = useLiveChoice();
+  const [liveOn, setLiveOn] = useLiveChoice(kind);
+  const offersLive = !results || results.mayChoose;
 
   const label = (seconds: RefreshInterval) =>
     seconds === 0
@@ -163,14 +171,18 @@ export function RefreshControls({
                 {label(seconds)}
               </SelectItem>
             ))}
-            <SelectSeparator />
-            {/* Not an interval: whether changes are also pushed. Chosen, it flips; the
-                interval stays what it was. */}
-            <SelectItem value={LIVE_TOGGLE}>
-              {liveOn
-                ? intl.formatMessage({ defaultMessage: "Live updates: on", description: "Refresh picker: live updates are on; choosing it switches them off" })
-                : intl.formatMessage({ defaultMessage: "Live updates: off", description: "Refresh picker: live updates are off; choosing it switches them on" })}
-            </SelectItem>
+            {offersLive ? (
+              <>
+                <SelectSeparator />
+                {/* Not an interval: whether changes are also pushed. Chosen, it flips; the
+                    interval stays what it was. */}
+                <SelectItem value={LIVE_TOGGLE}>
+                  {liveOn
+                    ? intl.formatMessage({ defaultMessage: "Live updates: on", description: "Refresh picker: live updates are on; choosing it switches them off" })
+                    : intl.formatMessage({ defaultMessage: "Live updates: off", description: "Refresh picker: live updates are off; choosing it switches them on" })}
+                </SelectItem>
+              </>
+            ) : null}
           </SelectContent>
         </Select>
       )}

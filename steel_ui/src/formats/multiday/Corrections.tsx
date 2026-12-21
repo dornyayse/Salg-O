@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useCollection } from "../common";
 import { useFormatHost } from "../context";
 import type { RoundDoc } from "../roundAnswers";
-import { CORRECTIONS } from "./corrections";
+import { CORRECTIONS } from "./correctionFields";
 
 const words = (value: string) => value.split(/[\s,;]+/).filter(Boolean);
 

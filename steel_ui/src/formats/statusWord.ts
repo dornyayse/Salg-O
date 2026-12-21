@@ -31,7 +31,27 @@ export function statusWord(status: string, t: (m: string) => string): string {
     // not ranked, and not a problem anybody has to solve.
     NOT_TAKING_PART: t("Not in every round"),
     INCOMPLETE: t("Incomplete"),
-    CLASS_CHANGED: t("Changed class"),
+    // Listed in each class they ran a round in, with no total: the reason, not a fault.
+    CLASS_CHANGED: t("Ran in several classes"),
   };
   return words[status] ?? status;
+}
+
+/**
+ * A card read's verdict in a word or two, for the mark on its row: the run's status where it
+ * has one (`statusWord`), and a short name for the states only a read has — whose it is, and
+ * which of two reads counts. The long form is the column's own label.
+ */
+export function readWord(status: string, t: (message: string) => string): string {
+  const waiting: Record<string, string> = {
+    UNCLAIMED: t("Nobody's card"),
+    UNASSIGNED: t("Nobody's run"),
+    UNCHOSEN: t("Whose?"),
+    UNDECIDED: t("Which read?"),
+    SUPERSEDED: t("Read again"),
+    IGNORED: t("Ignored"),
+    NO_ROUND: t("No round"),
+    NOT_ENTERED: t("Not entered"),
+  };
+  return waiting[status] ?? statusWord(status, t);
 }

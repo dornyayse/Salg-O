@@ -137,14 +137,7 @@ pub struct HireFields<'a> {
 /// order safe: a laptop syncing late or two stations answering out of turn cannot change
 /// which run began first, because it is recorded on the card rather than observed here.
 fn run_started(row: &Value) -> i64 {
-    let Some(punches) = row.get("punches").and_then(Value::as_array) else { return 0 };
-    let at = |p: &Value| p.get("timestamp").and_then(Value::as_i64);
-    punches
-        .iter()
-        .find(|p| field(p, "control") == "START")
-        .and_then(at)
-        .or_else(|| punches.first().and_then(at))
-        .unwrap_or(0)
+    crate::helpers::started_of(row).unwrap_or(0)
 }
 
 /// Gives each unstaged read the stage its position among that competitor's runs implies.
@@ -191,7 +184,7 @@ fn stage_by_run_order<'v>(rows: &mut [Value], reads: &Reads<'_>, owner_of: impl 
 pub fn as_run(read: &Value) -> Value {
     let added = read.get("added_punches").and_then(Value::as_array).filter(|a| !a.is_empty());
     let Some(added) = added else { return read.clone() };
-    let mut punches: Vec<Value> = read.get("punches").and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut punches: Vec<Value> = crate::helpers::punches(read).into_owned();
     for hand in added {
         let control = field(hand, "control");
         match control.as_str() {
@@ -224,15 +217,17 @@ pub fn as_run(read: &Value) -> Value {
         }
     }
     let mut run = read.clone();
+    if let Some(fields) = run.as_object_mut() {
+        fields.remove(crate::helpers::PACKED);
+    }
     run["punches"] = Value::Array(punches);
     run
 }
 
 /// The columns a card read gets, whatever the format.
 ///
-/// Priorities interleave with the host's (card 0, stage 1, punches 2, start/finish 3): the
-/// runner sits next to the card it was read from, and the result next to the times it was
-/// worked out from.
+/// Ahead of the host's (card 2, stage 3, start/finish 4): who it was and how it went are
+/// what a finish reads, so they are what a narrow table keeps.
 pub static COLUMNS: LazyLock<Vec<ColumnSpec>> = LazyLock::new(|| {
     vec![
         ColumnSpec::new("competitor", "Runner").sortable().searchable().priority(0),
@@ -263,10 +258,10 @@ pub static COLUMNS: LazyLock<Vec<ColumnSpec>> = LazyLock::new(|| {
             .sortable()
             .filterable()
             .groupable()
-            .priority(4),
-        ColumnSpec::new("result_seconds", "Time").kind(ColumnKind::Duration).sortable().priority(4),
+            .priority(0),
+        ColumnSpec::new("result_seconds", "Time").kind(ColumnKind::Duration).sortable().priority(1),
         ColumnSpec::new("penalties", "Penalties").kind(ColumnKind::Number).sortable().priority(5),
-        ColumnSpec::new("place", "Place").kind(ColumnKind::Number).sortable().priority(5),
+        ColumnSpec::new("place", "Place").kind(ColumnKind::Number).sortable().priority(2),
     ]
 });
 
@@ -515,6 +510,18 @@ pub fn annotate(
                             // against — recovering it downstream would be that rule
                             // written a second time.
                             "splits": result.get("splits").cloned(),
+                            // The controls the run still owes, in course order: what a
+                            // mispunch *is*, said on the row so the list can say it without
+                            // the legs — "Mispunch" alone sends somebody to open every one.
+                            "missing": result.get("splits").and_then(Value::as_array).map(|legs| {
+                                legs.iter()
+                                    .filter(|leg| {
+                                        leg.get("missed") == Some(&Value::Bool(true))
+                                            && leg.get("excused") != Some(&Value::Bool(true))
+                                    })
+                                    .filter_map(|leg| leg.get("control").cloned())
+                                    .collect::<Vec<Value>>()
+                            }),
                             // Which variation of the course it was read as, and which it
                             // really was where the runner took another's map.
                             "variation": result.get("variation").cloned(),

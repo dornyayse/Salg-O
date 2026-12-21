@@ -90,8 +90,9 @@ function behind(row: PublicRowData): string {
  */
 function statusOf(row: PublicRowData): string {
   const status = (row.status ?? "").trim();
-  // Out of competition has a time to print, and says so in the place column instead.
-  return status && status !== "OK" && status !== "OOC" ? status : "";
+  // Out of competition has a time to print, and says so in the place column instead; a round
+  // run in another class says so in that round's column, where the class is named.
+  return status && status !== "OK" && status !== "OOC" && status !== "CLASS_CHANGED" ? status : "";
 }
 
 /**
@@ -350,6 +351,8 @@ function Heading({ heading }: { heading: SheetHeading }) {
  * and none of that survives a second derivation from the totals.
  */
 function PartCell({ part }: { part: PublicSplit | undefined }) {
+  // Run in another class: its name where the time would be.
+  if (part?.class_name) return <td className="num muted">{part.class_name}</td>;
   if (!part || part.split_seconds == null) return <td className="num muted">—</td>;
   return (
     <td className="num">
@@ -427,6 +430,7 @@ export function printableColumns(
   const ranked = rows.some((r) => r.place != null || r.time_seconds != null || statusOf(r));
   const partText = (row: PublicRowData, part: string) => {
     const p = (row.splits ?? []).filter(isPart).find((s) => s.stage_name === part);
+    if (p?.class_name) return p.class_name;
     if (!p || p.split_seconds == null) return "—";
     return asDuration(p.split_seconds) + (p.place == null ? "" : ` (${p.place})`);
   };

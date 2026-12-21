@@ -34,10 +34,14 @@ test("its server is this build, pointed at the cloud it was given", async () => 
   assert.equal(answer.cloud, CLOUD);
 });
 
-test("it opens on the races kept on this machine, and there are none yet", async () => {
+test("it opens on the races page, and this machine keeps none yet", async () => {
+  // The page has no visible heading since the bar names it: its name is there for the window
+  // and for assistive technology, so it is read as text content, which a hidden element has.
   const heading = await app.browser.$("h1");
-  await heading.waitForDisplayed({ timeout: 15_000 });
-  assert.match(await heading.getText(), /^(Ezen a gépen|On this machine)$/);
+  await heading.waitForExist({ timeout: 15_000 });
+  const name = await app.browser.execute(() => document.querySelector("h1")?.textContent?.trim() ?? "");
+  assert.match(name, /^(Versenyek|Események|Events)$/);
+  assert.equal(new URL(await app.browser.getUrl()).pathname, "/events");
   const races = await app.browser.execute(async () => (await fetch("/api/events")).json());
   assert.equal(Array.isArray(races) ? races.length : races.events?.length, 0);
 });

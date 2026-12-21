@@ -36,6 +36,7 @@ export function ColumnChooser({
   changed,
   onChange,
   onReset,
+  bare = false,
 }: {
   /** Every column the server sent, in the plugin's own order. */
   columns: ChooserColumn[];
@@ -46,6 +47,8 @@ export function ColumnChooser({
   changed: boolean;
   onChange: (next: { order: string[]; hidden: string[] }) => void;
   onReset: () => void;
+  /** The list alone, with no button and popover of its own. */
+  bare?: boolean;
 }) {
   const intl = useIntl();
   // Every column in the reader's order, **including the ones they have unticked**: a column
@@ -74,23 +77,8 @@ export function ColumnChooser({
     });
   };
 
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className={cn("h-8", changed && "border-primary/50 text-primary")}
-          aria-label={intl.formatMessage({
-            defaultMessage: "Choose columns",
-            description: "Label of the column chooser button",
-          })}
-        >
-          <Columns3Icon className="size-4" aria-hidden />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-2">
+  const panel = (
+      <>
         <div className="flex items-center justify-between gap-2 border-b pb-1.5">
           <span className="text-sm font-medium">
             <FormattedMessage
@@ -173,6 +161,28 @@ export function ColumnChooser({
             );
           })}
         </div>
+      </>
+  );
+  // In a menu of the grid's own (its "View"): the list alone.
+  if (bare) return panel;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={cn("h-8", changed && "border-primary/50 text-primary")}
+          aria-label={intl.formatMessage({
+            defaultMessage: "Choose columns",
+            description: "Label of the column chooser button",
+          })}
+        >
+          <Columns3Icon className="size-4" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-2">
+        {panel}
       </PopoverContent>
     </Popover>
   );

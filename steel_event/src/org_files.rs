@@ -346,6 +346,7 @@ async fn upload(
     body: Bytes,
 ) -> ApiResult<(StatusCode, Json<OrgFile>)> {
     let (org, store) = uploader(&state, &handle, &claims).await?;
+    crate::rate_limit::UPLOADS.spend(&claims.sub)?;
     let name = checked_name(&query.name).map_err(|e| ApiError::BadRequest(e.to_string()))?;
     if body.is_empty() {
         return Err(ApiError::BadRequest("the file is empty".into()));

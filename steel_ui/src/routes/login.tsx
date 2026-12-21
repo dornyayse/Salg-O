@@ -14,6 +14,7 @@ import {
   useAuthUser,
 } from "@/auth/useAuth";
 import { somewhereHere } from "@/auth/afterSignIn";
+import { signInWithApple } from "@/auth/apple";
 import { AuthError } from "@/components/AuthError";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { Button } from "@/components/ui/button";
@@ -75,13 +76,14 @@ function SignInCard() {
   // a second browser tab, another five-minute wait — and the reason was never shown.
   const login = useMutation({ mutationFn: () => signIn(email, password), retry: false });
   const google = useMutation({ mutationFn: signInWithGoogle, retry: false });
+  const apple = useMutation({ mutationFn: signInWithApple, retry: false });
   const emailLink = useMutation({
     retry: false,
     // The link must land back on this page, on an authorized domain.
     mutationFn: () => sendEmailSignInLink(email, `${window.location.origin}/login`),
   });
 
-  const busy = login.isPending || google.isPending || emailLink.isPending;
+  const busy = login.isPending || google.isPending || emailLink.isPending || apple.isPending;
 
   if (emailLink.isSuccess) {
     return (
@@ -128,7 +130,7 @@ function SignInCard() {
       </CardHeader>
 
       <CardContent className="grid gap-6">
-        <GoogleSignIn onClick={() => google.mutate()} disabled={busy}>
+        <GoogleSignIn onClick={() => google.mutate()} onApple={() => apple.mutate()} disabled={busy}>
           <FormattedMessage
             defaultMessage="Continue with Google"
             description="Google sign-in button label"
@@ -205,6 +207,7 @@ function SignInCard() {
 
         {login.isError ? <AuthError error={login.error} /> : null}
         {google.isError ? <AuthError error={google.error} /> : null}
+        {apple.isError ? <AuthError error={apple.error} /> : null}
         {emailLink.isError ? <AuthError error={emailLink.error} /> : null}
 
         <p className="text-center text-sm text-muted-foreground">

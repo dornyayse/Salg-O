@@ -273,7 +273,7 @@ export function canAdminister(role: Role) {
  * mismatch here is a cosmetic bug, never a security hole.
  */
 /** One answer of the events list, remembered for the app's routing. */
-async function fetchEventsPage(
+export async function fetchEventsPage(
   backend: Backend,
   params: Record<string, string | number>,
   publicOnly = false,
@@ -281,7 +281,15 @@ async function fetchEventsPage(
   if (publicOnly) {
     // The published directory, for somebody not signed in: the same narrowing and order, and
     // rows shaped as the signed-in list's, read-only — nobody holds a role on them here.
-    const { data } = await apis[backend].get<unknown>(PUBLIC_EVENTS_PATH, { params });
+    // From a machine this is the cloud's directory: asked for a while, and done without when
+    // it does not answer — the machine's own races are listed above it either way.
+    let data: unknown;
+    try {
+      ({ data } = await apis[backend].get<unknown>(PUBLIC_EVENTS_PATH, { params, ...(onAMachine() ? { timeout: 6_000 } : {}) }));
+    } catch (error) {
+      if (!onAMachine()) throw error;
+      return { total: 0, items: [] };
+    }
     const page = asPublicPage(data);
     return {
       total: page.total,
@@ -403,6 +411,8 @@ export interface EventsQuery {
   perPage?: number;
   /** `false` leaves practice events out (`demo=false`); absent keeps them. */
   demo?: boolean;
+  /** Only the races the caller has a part in: their own and their organisations'. */
+  involved?: boolean;
 }
 
 /** The two questions a list of races gets asked — mirrors `event_index::EventSort`. */
@@ -466,6 +476,7 @@ export function eventsQueryParams(query: EventsQuery): Record<string, string | n
   if (query.orgs?.length) params.orgs = [...query.orgs].sort().join(",");
   if (query.formats?.length) params.formats = [...query.formats].sort().join(",");
   if (query.demo === false) params.demo = "false";
+  if (query.involved) params.involved = "true";
   return params;
 }
 
@@ -484,6 +495,9 @@ export function useEvent(eventId: string, backend: Backend = "online") {
   const queryClient = useQueryClient();
   return useSuspenseQuery({
     queryKey: ["events", backend, eventId],
+    // Long enough for the answer put under the race's other name (below) to be found there
+    // by the screens mounting in the same moment; a write or the sync still replaces it at once.
+    staleTime: 5_000,
     queryFn: async () => {
       // Asked again while already open — the refresh clock, a write — is not opening it, and
       // the server records an opening as a write of its own.
@@ -492,6 +506,14 @@ export function useEvent(eventId: string, backend: Backend = "online") {
         params: refresh ? { refresh: true } : undefined,
       });
       rememberEventPlacement(data.id, data.local_only);
+      // **One race, two names**: the address says its slug and the screens under it its id.
+      // The answer is put under the other name too, so the second asker finds it there
+      // instead of asking for the same race again.
+      for (const name of [data.id, data.slug]) {
+        if (name && name !== eventId && queryClient.getQueryData(["events", backend, name]) === undefined) {
+          queryClient.setQueryData(["events", backend, name], data);
+        }
+      }
       return data;
     },
   });

@@ -1,5 +1,5 @@
-import { mirroredDocs, settledDocs } from "./eventSync";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { isSynced, mirroredDocs, settledDocs } from "./eventSync";
+import { type QueryClient, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
 import { type Backend, apis } from "./client";
 import { orderedStages } from "@/lib/stageOrder";
@@ -175,15 +175,51 @@ export interface PluginSummary {
  * adding one.
  */
 export function useEventPlugins(eventId: string, backend: Backend = "online") {
+  const queryClient = useQueryClient();
   return useSuspenseQuery({
     queryKey: ["event-plugins", backend, eventId],
-    queryFn: async () =>
-      (
-        await apis[backend].get<PluginSummary[]>(
-          `/api/events/${eventId}/plugins`,
-        )
-      ).data,
+    queryFn: () => eventPlugins(queryClient, backend, eventId),
+    staleTime: () => whileSynced(eventId),
   });
+}
+
+/**
+ * How long a race's format description is taken as current: for good while the page keeps a
+ * copy of the race, because its sync brings a new one whenever the race's tag moves
+ * (`api/eventSync`) — asking on every screen opened was sixty kilobytes each time.
+ */
+const whileSynced = (handle: string) => (isSynced(handle) ? Infinity : 0);
+
+const asking = new Map<string, Promise<PluginSummary[]>>();
+
+/**
+ * A race's formats, asked **once whichever name the race goes by**. The address names a race
+ * by its slug and the screens under it by its id, which were two cache entries and two
+ * requests for one answer: a request under way for the other name is joined, and an answer it
+ * brought a moment ago is taken.
+ */
+async function eventPlugins(queryClient: QueryClient, backend: Backend, handle: string): Promise<PluginSummary[]> {
+  const names = new Set([handle]);
+  for (const [, event] of queryClient.getQueriesData<{ id?: string; slug?: string }>({ queryKey: ["events", backend] })) {
+    if (event && typeof event.id === "string" && (event.id === handle || event.slug === handle)) {
+      names.add(event.id);
+      if (event.slug) names.add(event.slug);
+    }
+  }
+  for (const name of names) {
+    const under = asking.get(`${backend}:${name}`);
+    if (under) return under;
+    if (name === handle) continue;
+    const other = queryClient.getQueryState<PluginSummary[]>(["event-plugins", backend, name]);
+    if (other?.data && Date.now() - other.dataUpdatedAt < 10_000) return other.data;
+  }
+  const key = `${backend}:${handle}`;
+  const answer = apis[backend]
+    .get<PluginSummary[]>(`/api/events/${handle}/plugins`)
+    .then((r) => r.data)
+    .finally(() => asking.delete(key));
+  asking.set(key, answer);
+  return answer;
 }
 
 /**
@@ -193,10 +229,12 @@ export function useEventPlugins(eventId: string, backend: Backend = "online") {
  * `undefined` until known, and outside an event.
  */
 export function useHasStartDesk(eventId: string | undefined, backend: Backend = "online"): boolean | undefined {
+  const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: ["event-plugins", backend, eventId],
     enabled: Boolean(eventId),
-    queryFn: async () => (await apis[backend].get<PluginSummary[]>(`/api/events/${eventId}/plugins`)).data,
+    queryFn: () => eventPlugins(queryClient, backend, eventId ?? ""),
+    staleTime: () => whileSynced(eventId ?? ""),
   });
   if (!eventId || !data) return undefined;
   return data.some((plugin) => plugin.manifest.stages?.some((stage) => stage.id === "start_check"));

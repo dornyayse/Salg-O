@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { cloudBase } from "@/api/client";
 import { forgetEveryCopy } from "@/api/eventSync";
 import { useMe } from "@/api/me";
-import { ORGS_PATH, onCloud, type OrgRole, type OrgSummary } from "@/api/orgs";
+import { fetchOrgs, onCloud, type OrgRole, type OrgSummary } from "@/api/orgs";
 import { ADMINISTRATOR, actingOrg, onActingOrgChange, setActingOrg } from "@/lib/actingOrg";
 
 const ACTING_PATH = "/api/me/acting-org";
@@ -14,7 +14,7 @@ export function useMyOrgs(enabled: boolean) {
   return useQuery({
     queryKey: ["orgs"] as const,
     enabled,
-    queryFn: async () => (await (await onCloud()).get<OrgSummary[]>(ORGS_PATH)).data,
+    queryFn: fetchOrgs,
   });
 }
 

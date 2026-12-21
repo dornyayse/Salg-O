@@ -52,6 +52,9 @@ import { RegisterLookup } from "../RegisterLookup";
 import { orderedCategories } from "./categoryOrder";
 import { LockedNotice, useLock } from "./lock";
 import { DuplicateEntries } from "./DuplicateEntries";
+import { ClassMoveDialog, type MoveRequest } from "./ClassMove";
+import { ClassMovers } from "./ClassMovers";
+import { otherClasses } from "./classMovePlan";
 import {
   type Category,
   type Course,
@@ -613,6 +616,7 @@ export function Entries() {
   if (event.demo && can.manage) {
     actions.push({
       key: "remove-all-entries",
+      removes: true,
       demo: true,
       label: t("Remove all entries"),
       description: t(
@@ -716,6 +720,56 @@ export function Entries() {
 
   const warnChange = useClassChangeWarning();
 
+  // **A class changed where it is more than one value** — several rounds, a draw, maps
+  // counted — is the rounds' dialog's to ask about and write (`ClassMove`), not a cell's.
+  const [moving, setMoving] = useState<MoveRequest | null>(null);
+  const useDocs = <T,>(name: string) => usePluginCollection<T>(event.id, formatId, name).data;
+  const stageDocs = useDocs<{ id?: string; name?: string; day?: number }>("stages");
+  const drawnRows = useDocs<Doc>("start_list");
+  const courseDocs = useDocs<Course>("courses");
+  const classDocs = useDocs<Category>("categories");
+  const byRound =
+    (stageDocs?.length ?? 0) > 1 ||
+    (drawnRows?.length ?? 0) > 0 ||
+    (courseDocs ?? []).some((c) => typeof c.maps_printed === "number");
+  const takeChange = useCallback(
+    (column: ColumnSpec, row: Record<string, unknown>, value: unknown) => {
+      if (column.field !== "category_id" || !byRound || row.vacant === true || !row.id) return false;
+      const from = String(row.category_id ?? "");
+      const to = value === null || value === undefined ? "" : String(value);
+      if (!from || !to || from === to) return false;
+      setMoving({ entry: row as Doc, to });
+      return true;
+    },
+    [byRound],
+  );
+  const rowActions = useCallback(
+    (row: Record<string, unknown>): RowAction[] =>
+      can.manage && byRound && row.vacant !== true
+        ? [{ key: "class-by-round", label: t("Another class for a round…"), run: () => setMoving({ entry: row as Doc }) }]
+        : [],
+    [byRound, can.manage, t],
+  );
+  // The class cell says where a round is run elsewhere: "F21A · 2. forduló: F21B".
+  const renderValue = useCallback(
+    (column: ColumnSpec, row: Record<string, unknown>) => {
+      if (column.field !== "category_id" || !row.round_classes) return undefined;
+      const rounds = orderedStages(stageDocs ?? []);
+      const others = otherClasses(row as Doc, rounds.map((s) => String(s.id)), classDocs ?? []);
+      if (others.length === 0) return undefined;
+      const className = (id: string) => String((classDocs ?? []).find((c) => c.id === id)?.name ?? id);
+      return (
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{className(String(row.category_id ?? ""))}</span>
+          <Badge variant="outline" className="shrink-0 border-sky-500/50 text-sky-700 dark:text-sky-300">
+            {others.map((o) => `${rounds.find((s) => s.id === o.stageId)?.name || t("Stage")}: ${className(o.classId)}`).join(", ")}
+          </Badge>
+        </span>
+      );
+    },
+    [stageDocs, classDocs, t],
+  );
+
   // One class or every class, as on the results board and in the address the same way —
   // `?class=` — so a link to "the M21 entries" is one somebody can send.
   const navigate = useNavigate();
@@ -745,10 +799,15 @@ export function Entries() {
   return (
     <>
     {run ? <RunDialog {...run} onClose={() => setRun(null)} /> : null}
+    {moving ? <ClassMoveDialog request={moving} onClose={() => setMoving(null)} /> : null}
     <DuplicateEntries />
+    <ClassMovers onOpen={(entry) => setMoving({ entry })} />
     <DataGrid
       {...grid("competitors")}
       title={t("Starters")}
+      takeChange={takeChange}
+      rowActions={rowActions}
+      renderValue={renderValue}
       dialogLayout={dialogLayout}
       // Grouped by class while there are several to tell apart.
       defaultGroup={chosen ? undefined : "category_id"}

@@ -21,7 +21,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLastPrint } from "@/print/lastPrint";
 import { usePrintingLevels } from "@/api/printing";
 import { DEMO_PRINTER, useDemoMirrored } from "@/print/demoPrinter";
-import { BLUETOOTH_PRINTER, BROWSER_PRINTER, rememberedPrinterName, useChosenPrinter } from "@/print/thermal";
+import { type PagePrinterKind, pagePrinterKind, reconnectPagePrinter } from "@/print/pagePrinter";
+import { BROWSER_PRINTER, rememberedPrinterName, useChosenPrinter } from "@/print/thermal";
 import { useBluetoothPrinter } from "@/print/bluetoothPrinterState";
 import { useSlipPrinter } from "@/print/useSlipPrinter";
 import { LightChip } from "@/components/LightChip";
@@ -62,8 +63,14 @@ export function PrinterPill({ eventId }: { eventId: string }) {
   const chosen = useChosenPrinter();
   const last = useLastPrint();
   const bluetooth = useBluetoothPrinter();
-  const bluetoothDown = chosen === BLUETOOTH_PRINTER && !bluetooth.connected;
-  useBluetoothReconnect(chosen === BLUETOOTH_PRINTER && !bluetooth.connected && !bluetooth.connecting);
+  // A printer the page drives itself, whichever way (`print/pagePrinter.ts`): one state for all.
+  const own = pagePrinterKind(chosen);
+  // **A way picked is not a printer**: USB or Bluetooth chosen with nothing ever connected is
+  // no printer yet, and is drawn as none. Amber is for one that was connected — on this page,
+  // or before a reload, when its name was kept — and is not now.
+  const awaited = Boolean(own) && !bluetooth.connected && !bluetooth.name && !rememberedPrinterName();
+  const bluetoothDown = Boolean(own) && !bluetooth.connected && !awaited;
+  useBluetoothReconnect(own && !bluetooth.connected && !bluetooth.connecting ? own : null);
   // Keeps this device's copy of the format's slip fresh while the competition is open, so a
   // card read prints at once rather than waiting on the network.
   const templateCache = useSlipTemplateCache(event.schema?.schema_id);
@@ -86,7 +93,7 @@ export function PrinterPill({ eventId }: { eventId: string }) {
         <LightChip
           // Tinted like the station's pill: green with a printer chosen, purple the demo one,
           // red after a print failed.
-          light={failed ? "failed" : chosen === DEMO_PRINTER ? "demo" : chosen ? "ok" : null}
+          light={failed ? "failed" : chosen === DEMO_PRINTER ? "demo" : chosen && !awaited ? "ok" : null}
           className="shrink-0 gap-2"
           title={
             failed
@@ -96,8 +103,8 @@ export function PrinterPill({ eventId }: { eventId: string }) {
                 })
               : bluetoothDown
                 ? intl.formatMessage({
-                    defaultMessage: "The Bluetooth printer is not connected",
-                    description: "Tooltip of the printer pill when the chosen Bluetooth printer is not connected",
+                    defaultMessage: "The printer is not connected",
+                    description: "Tooltip of the printer pill when the printer the page drives is not connected",
                   })
                 : intl.formatMessage({
                   defaultMessage: "Where slips print",
@@ -115,7 +122,7 @@ export function PrinterPill({ eventId }: { eventId: string }) {
                   ? "bg-amber-500"
                   : chosen === DEMO_PRINTER
                     ? "bg-demo"
-                    : chosen
+                    : chosen && !awaited
                       ? "bg-emerald-500"
                     : "bg-muted-foreground/40",
             )}
@@ -149,14 +156,13 @@ const BLUETOOTH_RETRY_MS = 20_000;
  * Connects the chosen Bluetooth printer again with no click — after a reload, or once it is
  * back in range — loading the Web Bluetooth code only when there is something to connect.
  */
-function useBluetoothReconnect(wanted: boolean) {
+function useBluetoothReconnect(wanted: PagePrinterKind | null) {
   React.useEffect(() => {
     if (!wanted) return;
     let stopped = false;
-    const attempt = () =>
-      void import("@/print/webBlePrinter").then(({ reconnectBluetoothPrinter }) => {
-        if (!stopped) void reconnectBluetoothPrinter(rememberedPrinterName());
-      });
+    const attempt = () => {
+      if (!stopped) void reconnectPagePrinter(wanted, rememberedPrinterName()).catch(() => false);
+    };
     attempt();
     const timer = window.setInterval(attempt, BLUETOOTH_RETRY_MS);
     return () => {
@@ -170,9 +176,11 @@ function useBluetoothReconnect(wanted: boolean) {
 export function PrinterLabel() {
   const chosen = useChosenPrinter();
   const mirrored = useDemoMirrored();
+  const page = useBluetoothPrinter();
   // A device's name in the station pill's type, so the two pills read alike; "No printer" is a
-  // sentence, as "No station" is.
-  if (!chosen) {
+  // sentence, as "No station" is. A way the page drives, with no printer ever connected on it,
+  // is no printer either.
+  if (!chosen || (pagePrinterKind(chosen) && !page.connected && !page.name && !rememberedPrinterName())) {
     return (
       <FormattedMessage
         defaultMessage="No printer"

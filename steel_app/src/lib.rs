@@ -57,6 +57,9 @@ mod window_state;
 // The print spooler, which is how a receipt printer is reached on Windows.
 #[cfg(windows)]
 mod windows_printers;
+// A printer on a cable, driven from here: Linux and macOS (`usb_printer.rs`).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod usb_printer;
 // Wherever btleplug reaches the radio: the desktops, and an iPhone or iPad (CoreBluetooth).
 // Android has its own plugin.
 #[cfg(not(target_os = "android"))]
@@ -604,7 +607,27 @@ async fn list_printers(
     #[cfg(not(windows))]
     let printers = {
         use tauri_plugin_bt_print::BtPrintExt as _;
-        app.bt_print().printers().map_err(|e| e.to_string())?
+        use tauri_plugin_si_usb::SiUsbExt as _;
+        // A printer on the phone's cable (`tauri-plugin-si-usb`, Android; none elsewhere),
+        // first: whoever plugged one in means to use it. Bluetooth refusing — switched off,
+        // not permitted — is only an error where there is no such printer to offer instead.
+        #[allow(unused_mut)]
+        let mut printers: Vec<tauri_plugin_bt_print::Printer> = app
+            .si_usb()
+            .printers()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| tauri_plugin_bt_print::Printer { address: p.address, name: format!("{} (USB)", p.name), sportident: false })
+            .collect();
+        // And on a Linux or macOS desktop, driven from here (`usb_printer.rs`).
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        printers.extend(usb_printer::list().await);
+        match app.bt_print().printers() {
+            Ok(paired) => printers.extend(paired),
+            Err(_) if !printers.is_empty() => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        printers
     };
     Ok(printers)
 }
@@ -638,6 +661,16 @@ async fn scan_ble_printers(app: tauri::AppHandle) -> std::result::Result<Vec<tau
     }
 }
 
+/// `invoke("forget_ble_printer", { address })` — let go of a Bluetooth LE printer somebody
+/// stopped using. Android's plugin holds none between slips, so there it is nothing.
+#[tauri::command]
+async fn forget_ble_printer(address: String) {
+    #[cfg(not(target_os = "android"))]
+    ble_printer::forget(&address).await;
+    #[cfg(target_os = "android")]
+    let _ = address;
+}
+
 /// `invoke("print_bytes", { address, data })` — send ESC/POS to one of them. Answers the paper's
 /// state where the printer reports one (`ok`, `low`, `unknown`); a printer out of paper or offline
 /// is refused before anything is sent.
@@ -661,6 +694,21 @@ async fn print_bytes(
         use tauri_plugin_bt_print::BtPrintExt as _;
         let (app, ble) = (app.clone(), ble.to_owned());
         return tauri::async_runtime::spawn_blocking(move || app.bt_print().print_ble(&ble, &data))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string());
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if address.starts_with(usb_printer::PREFIX) {
+        let _ = &app;
+        return usb_printer::print(&address, &data).await.map(str::to_owned);
+    }
+    // A printer on the phone's cable: the platform's dialogue the first time, then the bytes.
+    #[cfg(target_os = "android")]
+    if address.starts_with(tauri_plugin_si_usb::USB_PRINTER_PREFIX) {
+        use tauri_plugin_si_usb::SiUsbExt as _;
+        let app = app.clone();
+        return tauri::async_runtime::spawn_blocking(move || app.si_usb().print(&address, &data))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string());
@@ -850,6 +898,8 @@ pub fn run() {
     // reason for it: a sign-in that leaves the app and comes back does work, and does not feel
     // like the phone. Registered on every target; which flow a surface uses is decided in
     // `steel_ui/src/auth/surface.ts`, and the desktop keeps the loopback one.
+    // Not on an iPhone or iPad, which sign in through the system browser (`Cargo.toml`).
+    #[cfg(not(target_os = "ios"))]
     let builder = builder.plugin(tauri_plugin_google_auth::init());
 
     // Fetching and installing a newer copy of this application. Desktop only — the plugin
@@ -1046,10 +1096,10 @@ pub fn run() {
                                         app,
                                         std::sync::Arc::new(steel_event::HandoffSlot::new()),
                                     );
-                                    // The desktop's own way back from the deployment's
-                                    // sign-in page (`/desktop-sign-in`). Not on the phone,
-                                    // which signs in its own way.
-                                    #[cfg(desktop)]
+                                    // The way back from the deployment's sign-in page
+                                    // (`/desktop-sign-in`): the desktop's for Google and
+                                    // Apple, and the phone's for Apple — Android's own
+                                    // picker knows only Google.
                                     let app = steel_event::attach_google_desktop_handoff(
                                         app,
                                         std::sync::Arc::new(steel_event::HandoffSlot::new()),
@@ -1147,6 +1197,7 @@ pub fn run() {
             list_printers,
             print_bytes,
             scan_ble_printers,
+            forget_ble_printer,
             keep_running_status,
             keep_running_allow_notifications,
             play_update_check,

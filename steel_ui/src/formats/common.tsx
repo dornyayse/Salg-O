@@ -1,5 +1,5 @@
 import { usePinned } from "@/lib/useStateFrom";
-import { READOUTS, mirroredDocs } from "@/api/eventSync";
+import { READOUTS, settledDocs } from "@/api/eventSync";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState, type ReactNode } from "react";
 
@@ -19,6 +19,49 @@ import { useFormatHost } from "./context";
  */
 
 /** One panel of a screen: a heading, a sentence about it, and what it does. */
+/**
+ * A panel that takes one line until it is asked for more: its title, a number beside it, and
+ * the rest folded under. For what sits above a list somebody is watching — who is still out,
+ * which controls can come in — where a card each was two screens of a phone before the list.
+ */
+export function Strip({
+  title,
+  count,
+  tone,
+  defaultOpen = true,
+  children,
+}: {
+  title: ReactNode;
+  count?: ReactNode;
+  /** Something here wants looking at. */
+  tone?: "warn";
+  defaultOpen?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <details open={defaultOpen} className="group rounded-lg border bg-card text-sm open:pb-2.5">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>
+          ›
+        </span>
+        <span className="font-semibold">{title}</span>
+        {count !== undefined && count !== null ? (
+          <span
+            className={
+              tone === "warn"
+                ? "rounded-full bg-amber-500/15 px-1.5 text-xs font-semibold text-amber-800 tabular-nums dark:text-amber-300"
+                : "rounded-full bg-muted px-1.5 text-xs font-semibold text-muted-foreground tabular-nums"
+            }
+          >
+            {count}
+          </span>
+        ) : null}
+      </summary>
+      <div className="grid gap-2 px-3">{children}</div>
+    </details>
+  );
+}
+
 export function Section({
   title,
   description,
@@ -196,7 +239,9 @@ export function useCollection<T = Record<string, unknown>>(name: string): Collec
     queryKey,
     // The event's sync holds it once it has run (`api/eventSync`); asking is for the moment
     // before, or an event nobody is syncing.
-    queryFn: async () => mirroredDocs<T>(event.id, name) ?? (await api.list<T>(name)),
+    // Waits for a first sync under way, which brings this collection with every other: asking
+    // beside it fetched the runners and the start list twice each time a race was opened.
+    queryFn: async () => (await settledDocs<T>(event.id, name)) ?? (await api.list<T>(name)),
     // Components mounting together share the first answer instead of asking again.
     staleTime: 2_000,
   });
@@ -218,7 +263,7 @@ export function useReadouts<T = Record<string, unknown>>(): T[] {
   // because one request lost.
   const query = useQuery({
     queryKey: ["readouts", `host:${hostId(api)}`, event.id, "all"],
-    queryFn: async () => mirroredDocs<T>(event.id, READOUTS) ?? (await api.readouts<T>()),
+    queryFn: async () => (await settledDocs<T>(event.id, READOUTS)) ?? (await api.readouts<T>()),
     staleTime: 2_000,
   });
   return (query.data as T[] | undefined) ?? (NONE as T[]);

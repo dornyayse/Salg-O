@@ -33,6 +33,8 @@ import {
 import type { ColumnSpec } from "@/api/grid";
 import { isLive, useJobs, useStartJob } from "@/api/jobs";
 import { DataGrid } from "@/components/DataGrid/DataGrid";
+import type { RowAction } from "@/components/DataGrid/GridRow";
+import { ClassMoveDialog, type MoveRequest } from "./ClassMove";
 
 import { useFormatHost } from "../context";
 import { useFormatGrid } from "../grid";
@@ -96,6 +98,8 @@ export function StartList() {
   const [day, setDay] = useDay();
   const confirm = useConfirm();
   const [chosenMethod, setMethod] = useState<string | null>(null);
+  // Somebody on this list who runs this round in another class: the rounds' dialog.
+  const [moving, setMoving] = useState<MoveRequest | null>(null);
   /** Which dialog is open: the draw's settings, or the one that throws a list away. */
   const [asking, setAsking] = useState<"draw" | "discard" | "links" | null>(null);
   // How many printed maps have nobody on them yet. One number for the draw rather than a
@@ -349,6 +353,18 @@ export function StartList() {
    * id — so a spare map read as a line of hexadecimal in the middle of a start list. It says
    * what it is instead, exactly as the entries grid does.
    */
+  const classActions = (row: Record<string, unknown>): RowAction[] => {
+    const who = String(row.competitor_id ?? "");
+    // Not a spare place: that is moved between classes on the Maps page.
+    if (!can.manage || !who || who.startsWith("spare-")) return [];
+    return [
+      {
+        key: "class-in-this-round",
+        label: t("Another class for this round…"),
+        run: () => setMoving({ entry: { id: who }, rounds: [stageId] }),
+      },
+    ];
+  };
   const renderCell = useCallback(
     (column: ColumnSpec, row: Record<string, unknown>) => {
       if (column.field !== "competitor_id") return undefined;
@@ -845,9 +861,11 @@ export function StartList() {
           down the minutes, which is the order people leave in and what the start box wants,
           and by class, which is what somebody looking for their own time wants. Grouped by
           minute to begin with, and the reader can switch it. */}
+      {moving ? <ClassMoveDialog request={moving} onClose={() => setMoving(null)} /> : null}
       <DataGrid
         {...grid("start_list")}
         renderCell={renderCell}
+        rowActions={classActions}
         cardTitle="competitor_id"
         title={undefined}
         defaultSort={{ field: "start_minute", dir: "asc" }}

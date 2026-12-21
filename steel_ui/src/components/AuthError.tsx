@@ -67,6 +67,13 @@ function renderMessage(id: string) {
           description="Auth error: rate limited by Firebase"
         />
       );
+    case "otherWayIn":
+      return (
+        <FormattedMessage
+          defaultMessage="This email already has an account, made another way — sign in the way you did before (Google, Apple or email)."
+          description="Auth error: the same email is registered through another sign-in method"
+        />
+      );
     case "popupClosed":
       return (
         <FormattedMessage

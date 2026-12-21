@@ -1,4 +1,4 @@
-import { classesKeptOnClassChange, keepReadsOnCardChange } from "@/api/readouts";
+import { classesKeptOnClassChange, keepReadsOnCardChange, readoutRowsForCard } from "@/api/readouts";
 import { trackPending } from "@/lib/pendingWork";
 import { acceptHere, compareWithServer, computeLocally, mirroredDoc, readsOnly, verifyingFormats } from "@/api/eventSync";
 import * as React from "react";
@@ -247,11 +247,30 @@ export interface PluginHostFeatures {
   }>;
 }
 
+/** How an update is to be taken, where it is not as it comes. */
+export interface UpdateHow {
+  /** Warned about this change and going ahead (`check_change`). */
+  confirmed?: boolean;
+  /**
+   * The entry's class in each round is as written: the caller has said which round is run
+   * in which class, so the rounds already run are not put back in the old one.
+   */
+  classesSettled?: boolean;
+}
+
+/** A read that is nobody's run in its round: not a round they have run. */
+const NOT_A_RUN = ["NOT_ENTERED", "NO_ROUND", "IGNORED", "UNASSIGNED", "UNCLAIMED", "UNCHOSEN"];
+
 /** CRUD over one plugin's collections, plus calling its own functions. */
 export interface PluginDataApi {
   list<T = unknown>(collection: string): Promise<T[]>;
   create<T = unknown>(collection: string, doc: unknown): Promise<T>;
-  update<T = unknown>(collection: string, id: string, doc: unknown): Promise<T>;
+  update<T = unknown>(collection: string, id: string, doc: unknown, how?: UpdateHow): Promise<T>;
+  /**
+   * The rounds an entry has a run in: a read of theirs the round has a result for. Asked of
+   * the server, by their card — what a class changed mid-series has to know.
+   */
+  roundsRun(entry: { id?: unknown; si_card?: unknown }): Promise<string[]>;
   remove(collection: string, id: string): Promise<void>;
   call<T = unknown>(fn: string, input?: unknown): Promise<T>;
   /**
@@ -589,7 +608,19 @@ export function createPluginDataApi(
       return data;
     })());
     },
-    update(collection, id, doc) {
+    async roundsRun(entry) {
+      const card = String(entry.si_card ?? "").trim();
+      if (!card) return [];
+      const rows = await readoutRowsForCard(eventId, card, backend);
+      return [
+        ...new Set(
+          rows
+            .filter((row) => row.competitor_id === entry.id && row.stage_id && !NOT_A_RUN.includes(String(row.result ?? "")))
+            .map((row) => String(row.stage_id)),
+        ),
+      ];
+    },
+    update(collection, id, doc, how) {
       // Counted for the slow-work notice (`lib/pendingWork`).
       return trackPending((async () => {
       // An entry's card changing — the start desk's "their card becomes this one" — keeps
@@ -600,7 +631,7 @@ export function createPluginDataApi(
         await keepReadsOnCardChange(eventId, id, String(before?.si_card ?? ""), String(next.si_card ?? ""), backend);
       }
       // And a class change keeps the rounds already run in their class (`classesKeptOnClassChange`).
-      if (collection === "competitors" && next && "category_id" in next) {
+      if (collection === "competitors" && next && "category_id" in next && !how?.classesSettled) {
         const kept = await classesKeptOnClassChange(eventId, lastSeen(collection, id) as Record<string, unknown> | undefined, next.category_id, backend);
         if (kept) doc = { ...next, round_classes: kept };
       }
@@ -617,7 +648,7 @@ export function createPluginDataApi(
       const data = (master
         ? await throughMaster(master, op)
         : await directOrQueued(async () => {
-            const { data } = await client.put(`${base}/data/${collection}/${id}`, doc, {
+            const { data } = await client.put(`${base}/data/${collection}/${id}${how?.confirmed ? "?confirmed=true" : ""}`, doc, {
               headers: operationHeaders(),
             });
             answered = true;

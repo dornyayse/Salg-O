@@ -351,9 +351,44 @@ pub async fn flush(core: &Core) -> Result<()> {
     for (event, entries) in batches {
         let seq = SEQ.fetch_add(1, Ordering::Relaxed);
         let key = format!("{event}:{at}:{}:{seq}", instance());
-        core.set_untracked(NAMESPACE, &key, &entries).await?;
+        core.set_untracked(NAMESPACE, &key, &packed(&entries)?).await?;
     }
     Ok(())
+}
+
+/// A flush's entries as they are stored: gzipped JSON, base64, under `z`.
+///
+/// A journal is written once and read back only when somebody replays a day, and it is the
+/// one thing kept of a race for ninety days after the race itself has gone to the archive. As
+/// a tree of JSON it was an eighth of a race's whole weight in the store — every write's
+/// body, again — and it is text that repeats itself, which is what compression is for.
+fn packed(entries: &[Entry]) -> Result<Value> {
+    use base64::Engine as _;
+    use std::io::Write as _;
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(&serde_json::to_vec(entries)?)?;
+    Ok(serde_json::json!({ "z": base64::engine::general_purpose::STANDARD.encode(gz.finish()?) }))
+}
+
+/// What [`packed`] stored — or the entries themselves, as a flush before it stored them.
+/// Anything unreadable is no entries: a journal is a record to replay from, not one to fail on.
+fn unpacked(stored: Value) -> Vec<Entry> {
+    use base64::Engine as _;
+    use std::io::Read as _;
+    match stored {
+        Value::Array(_) => serde_json::from_value(stored).unwrap_or_default(),
+        Value::Object(fields) => {
+            let Some(bytes) = fields.get("z").and_then(Value::as_str).and_then(|z| base64::engine::general_purpose::STANDARD.decode(z).ok()) else {
+                return Vec::new();
+            };
+            let mut json = Vec::new();
+            if flate2::read::GzDecoder::new(bytes.as_slice()).read_to_end(&mut json).is_err() {
+                return Vec::new();
+            }
+            serde_json::from_slice(&json).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The time a stored key was written, `20261116T101500.123`.
@@ -377,8 +412,8 @@ async fn prune(core: &Core, now: chrono::DateTime<chrono::Utc>) -> Result<usize>
 pub async fn read(core: &Core, event_id: &str, from: Option<&str>, to: Option<&str>) -> Result<Vec<Entry>> {
     flush(core).await?;
     let mut out: Vec<Entry> = Vec::new();
-    for (_, entries) in core.get_by_prefix::<Vec<Entry>>(NAMESPACE, &format!("{event_id}:"), "$").await? {
-        out.extend(entries.into_iter().filter(|e| {
+    for (_, stored) in core.get_by_prefix::<Value>(NAMESPACE, &format!("{event_id}:"), "$").await? {
+        out.extend(unpacked(stored).into_iter().filter(|e| {
             from.is_none_or(|f| e.at.as_str() >= f) && to.is_none_or(|t| e.at.as_str() <= t)
         }));
     }
@@ -511,6 +546,17 @@ pub fn attach_journal(router: Router, services: Arc<Services>) -> Router {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_flush_is_stored_packed_and_one_from_before_still_reads() {
+        let entry = |n: usize| Entry { at: format!("2026-12-21T10:00:{n:02}.000Z"), kind: "request".into(), client: Some("tab".into()), uid: None, data: serde_json::from_value(serde_json::json!({ "method": "POST", "route": "/api/events/{id}/readouts", "body": { "readouts": [{ "card_number": "7000194" }] } })).unwrap() };
+        let entries: Vec<Entry> = (0..40).map(entry).collect();
+        let stored = super::packed(&entries).unwrap();
+        assert!(stored.to_string().len() * 4 < serde_json::to_string(&entries).unwrap().len(), "a quarter of the text at most");
+        assert_eq!(super::unpacked(stored), entries);
+        assert_eq!(super::unpacked(serde_json::to_value(&entries).unwrap()), entries, "a flush stored before this");
+        assert!(super::unpacked(serde_json::json!({ "z": "not base64!" })).is_empty());
+    }
+
     use super::*;
 
     #[test]

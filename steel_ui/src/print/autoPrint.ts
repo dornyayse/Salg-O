@@ -8,9 +8,10 @@ import * as React from "react";
  * organiser signing in on both wants different answers. So it lives in local storage
  * beside the column layouts and the refresh interval, which are settings of the same kind.
  *
- * Off by default. A screen that starts printing on its own the first time somebody opens
- * it — with a print dialog per card, which no browser lets a page suppress — is a screen
- * they will not open again.
+ * **On by default**: a desk that chose a printer chose it to print, and with none chosen
+ * nothing prints whatever this says. It was off while a browser's only printer was its print
+ * dialog, one per card; that dialog is no longer offered (`PrinterCard`). Switched off, it is
+ * remembered as off (`"0"`); nothing stored, and the older `"1"`, are on.
  *
  * It only ever applies to reads **this page stored**, which is the same rule the assign
  * prompt follows (`api/readoutArrivals.ts`): the machine that read the card is the machine
@@ -25,12 +26,12 @@ import * as React from "react";
 const KEY = "steel.autoprint";
 
 function read(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   try {
-    return window.localStorage.getItem(KEY) === "1";
+    return window.localStorage.getItem(KEY) !== "0";
   } catch {
-    // Private browsing, or storage turned off. Not printing is the safe answer.
-    return false;
+    // Private browsing, or storage turned off: as if nothing was said.
+    return true;
   }
 }
 
@@ -38,8 +39,8 @@ const listeners = new Set<() => void>();
 
 export function setAutoPrint(on: boolean) {
   try {
-    if (on) window.localStorage.setItem(KEY, "1");
-    else window.localStorage.removeItem(KEY);
+    if (on) window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, "0");
   } catch {
     // As above: the switch simply does not stick, which is visible and harmless.
   }
@@ -63,5 +64,5 @@ function subscribe(listener: () => void) {
 }
 
 export function useAutoPrint(): boolean {
-  return React.useSyncExternalStore(subscribe, read, () => false);
+  return React.useSyncExternalStore(subscribe, read, () => true);
 }

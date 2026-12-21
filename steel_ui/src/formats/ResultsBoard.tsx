@@ -9,6 +9,8 @@ import { useOnRefresh } from "@/lib/autoRefresh";
 import { useTimeFormat } from "@/lib/timeFormat";
 
 import { runnerMatches } from "@/lib/runnerLink";
+import { useLatest } from "@/lib/useLatest";
+import { isSynced } from "@/api/eventSync";
 import { cn } from "@/lib/utils";
 
 import { ClassChips } from "./ClassChips";
@@ -36,6 +38,11 @@ export interface PublicStage {
    */
   layout?: "results" | "splits";
 }
+
+/** How long an answer just received stands in for asking again, as a board is drawn. */
+const JUST_ASKED_MS = 1_500;
+/** The last table asked for, per race and question, for every board on the page. */
+const tables = new Map<string, { answer: Promise<{ view: PublicView } | { failed: string }>; at: number; flying: boolean }>();
 
 /** One row of the board, as every format's `public_view` returns it. */
 export interface PublicRowData {
@@ -109,10 +116,21 @@ export interface PublicSplit {
   runner?: string | null;
   seconds?: number | null;
   split_seconds?: number | null;
+  /** A round of a series run in another class than this row's: no time here, and its name. */
+  class_name?: string;
 }
 
 interface PublicView {
   stage?: string;
+  /**
+   * A large board comes a class at a time (`steel_formats::board`): the class these rows
+   * are of. Absent on a board that came whole.
+   */
+  only_class?: string;
+  /** The answer's fingerprint, handed back as `known` so an unchanged board is one line. */
+  tag?: string;
+  /** In place of everything else: the board held (`known`) is still the board. */
+  unchanged?: boolean;
   /**
    * A day's legs come on request (`splits_for` one runner, `splits: true` everybody) rather
    * than with the board — walking every card leg by leg was most of what a board cost.
@@ -349,7 +367,14 @@ function PublicRow({
             key={name}
             className={cn("py-1.5 pr-3 text-right tabular-nums text-muted-foreground", partClass)}
           >
-            {asDuration(parts.get(name)?.split_seconds)}
+            {parts.get(name)?.class_name ? (
+              // Run, in another class: said where the time would be, so the gap is not a card to find.
+              <span className="rounded border px-1 text-xs font-normal" title={t("Run in another class")}>
+                {parts.get(name)?.class_name}
+              </span>
+            ) : (
+              asDuration(parts.get(name)?.split_seconds)
+            )}
           </td>
         ))}
         {columns.time && waiting ? (
@@ -434,7 +459,7 @@ function PublicRow({
                   {leg.runner ? (
                     <span className="text-muted-foreground">{`${leg.runner} `}</span>
                   ) : null}
-                  {asDuration(leg.split_seconds)}
+                  {leg.class_name ? leg.class_name : asDuration(leg.split_seconds)}
                   {leg.seconds == null ? null : (
                     <span className="text-muted-foreground">{` (${asDuration(leg.seconds)})`}</span>
                   )}
@@ -486,7 +511,7 @@ export function ResultsBoard({
    */
   params?: Record<string, string>;
 }) {
-  const { api, t, openStage, event } = useFormatHost();
+  const { api, t, openStage, event, organises } = useFormatHost();
   const navigate = useNavigate();
   const timeFormat = useTimeFormat();
   // The class lives in the URL, not here: `?class=M60` is what somebody sends to a club, what
@@ -543,27 +568,66 @@ export function ResultsBoard({
   // Compared by value, not by identity: a caller building `{ stage_id }` inline hands a new
   // object every render, and a `load` that changed every render is a results board asking the
   // server for the same table for ever.
-  const extra = JSON.stringify(params ?? (round ? { stage_id: round } : {}));
+  // **Which class, as part of the question — for a board that comes a class at a time.** A
+  // small one comes whole whatever is asked, and choosing a class of it must not ask again:
+  // so what is sent stays as it first was, until an answer says the board is of one class.
+  const [first] = useState(() => ({ class: picked, competitor }));
+  const scope = view && !view.only_class ? first : { class: picked, competitor };
+  const extra = JSON.stringify({
+    ...(params ?? (round ? { stage_id: round } : {})),
+    // Always said, empty too: it is what tells the server this is a board read a class at a
+    // time, and not a sheet of everybody (`steel_formats::board`).
+    class: scope.class,
+    ...(scope.competitor ? { competitor: scope.competitor } : {}),
+  });
+  // Asked of the server, the board held is named, and an unchanged one comes back as a line.
+  // Worked out in the page (an organiser's copy), there is nothing to save by it.
+  const known = view?.tag && !isSynced(event.id) ? view.tag : "";
+  const knownRef = useLatest(known);
   // The split table wants every runner's legs; the results table wants none until a row is
   // opened (`legsOf`). A format that sends legs anyway ignores the question.
   const wantLegs = layout === "splits";
-  const fetchView = useCallback(
-    () =>
+  // **One request for one table at a time.** The board asks when it opens, when what it asks
+  // for changes, and when the race says it moved; two of those in the same moment — the page
+  // opening as its host settles — were the same seventy kilobytes twice.
+  const ask = useCallback(
+    (): Promise<{ view: PublicView } | { failed: string }> =>
       api
         .call<PublicView>("public_view", {
           stage: asked,
           ...(JSON.parse(extra) as Record<string, string>),
           ...(wantLegs ? { splits: true } : {}),
+          ...(knownRef.current ? { known: knownRef.current } : {}),
         })
         .then(
           (view) => ({ view }) as const,
           (e: unknown) => ({ failed: String((e as { message?: string })?.message ?? e) }) as const,
         ),
-    [api, asked, extra, wantLegs],
+    [api, asked, extra, wantLegs, knownRef],
+  );
+  const fetchView = useCallback(
+    (moved = false) => {
+      const key = `${event.id}|${asked}|${extra}|${wantLegs}`;
+      const held = tables.get(key);
+      // Opening takes a request under way, or an answer a moment old — the board is drawn
+      // more than once as its page settles. A race that *moved* cannot: that answer may have
+      // been worked out before the change, so it asks again once the one under way is back.
+      if (held && !moved && (held.flying || Date.now() - held.at < JUST_ASKED_MS)) return held.answer;
+      const answer = held?.flying && moved ? held.answer.then(ask) : ask();
+      const mine = { answer, at: Date.now(), flying: true };
+      tables.set(key, mine);
+      void answer.finally(() => {
+        mine.flying = false;
+        mine.at = Date.now();
+      });
+      return answer;
+    },
+    [ask, asked, extra, wantLegs, event.id],
   );
   const show = (answer: Awaited<ReturnType<typeof fetchView>>) => {
     if ("view" in answer) {
-      setView(answer.view);
+      // Still the board on screen: nothing to draw again.
+      if (!answer.view.unchanged) setView(answer.view);
       setFailed("");
     } else {
       // The last answer stays on screen: blanking a results board because one request lost is
@@ -572,7 +636,7 @@ export function ResultsBoard({
     }
     setLoading(false);
   };
-  const load = async () => show(await fetchView());
+  const load = async () => show(await fetchView(true));
 
   /** One runner's legs, asked for when their row is opened (`splits_on_request`). */
   const legsOf = useCallback(
@@ -656,9 +720,10 @@ export function ResultsBoard({
   const teamRace = isTeamRace(view?.team_form) && asked !== "start_list";
   const teamBoard = teamRace && layout === "results";
   const onTeams = !teamRace && hasTeams && (picked === TEAMS || (picked === "" && !me));
+  // A board that came as one class is of that class, whatever the address says meanwhile.
   const chosen = onTeams
     ? ""
-    : String(classFor(picked)?.id ?? (picked === "" && me?.class_id ? me.class_id : ""));
+    : String(view?.only_class ?? classFor(picked)?.id ?? (picked === "" && me?.class_id ? me.class_id : ""));
 
   const rows = (view?.rows ?? []).filter((row) => !chosen || `${row.class_id}` === chosen);
   // Their row into view once, when it first appears — not on every refresh, which would pull
@@ -764,7 +829,7 @@ export function ResultsBoard({
         )}
         {/* The public page has no shell of its own to carry the clock; inside one, the screen
             already has it and two countdowns on a page disagree about which is next. */}
-        {withStages ? <RefreshControls /> : null}
+        {withStages ? <RefreshControls results={{ mayChoose: organises }} /> : null}
       </div>
 
       {/* The rounds, when the format made some up. Chips rather than a dropdown, the same
@@ -830,7 +895,8 @@ export function ResultsBoard({
                 : ""
         }
         onChange={setClass}
-        all
+        // A board that comes a class at a time has no "all": that is what it is too large for.
+        all={!view?.only_class}
         allId={hasTeams && !teamRace ? ALL_CLASSES : ""}
         before={hasTeams && !teamRace ? [{ id: TEAMS, name: t("Teams") }] : []}
       />

@@ -132,5 +132,11 @@ function outcomeLabel(intl: IntlShape, outcome: Outcome): string {
       return intl.formatMessage({ defaultMessage: "Punched a wrong control", description: "Invented read outcome" });
     case "empty_card":
       return intl.formatMessage({ defaultMessage: "Empty card", description: "Invented read outcome" });
+    case "no_finish":
+      return intl.formatMessage({ defaultMessage: "Retired: no finish punch", description: "Invented read outcome" });
+    case "no_start_punch":
+      return intl.formatMessage({ defaultMessage: "No start punch", description: "Invented read outcome" });
+    case "unknown_card":
+      return intl.formatMessage({ defaultMessage: "A card nobody entered", description: "Invented read outcome" });
   }
 }

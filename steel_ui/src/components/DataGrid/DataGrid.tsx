@@ -10,9 +10,14 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
+  ArrowUpDownIcon,
+  ListChecksIcon,
+  ListFilterIcon,
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
+  SlidersHorizontalIcon,
+  XIcon,
 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -72,6 +77,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/menu";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -117,6 +123,8 @@ export interface GridAction {
   wide?: boolean;
   /** Offered only on a demo event: drawn in the demo colour, so it is never taken for a real one. */
   demo?: boolean;
+  /** It only takes records away: not offered as a way to fill an empty list. */
+  removes?: boolean;
 }
 
 /**
@@ -134,6 +142,30 @@ export type BulkAction =
 
 /** What a new record starts with; see [`DataGrid`]'s `newRow`. */
 export type NewRow = Record<string, unknown> | ((saved?: Record<string, unknown>) => Record<string, unknown>);
+
+/*
+ * **How a grid is laid out, by the width it has** (its own, a container query, not the window's):
+ *
+ * | | cards (under `@2xl`) | table | wide (`@6xl`) |
+ * |---|---|---|---|
+ * | Band | two lines: title, count, demo, "+"; then search, filter, menu | one line | one line, the list's actions as buttons |
+ * | Filter | one button for every column, chips for what is on | same | same |
+ * | View (grouping, columns) | not offered: as it was set up | yes | yes |
+ * | Sorting | its own button: a list of the columns | a press on a heading | same |
+ * | Columns | the heading and one line of values | as many as fit, by `priority` | more |
+ * | Ticking several | a mode of its own (its button, or a held finger): a press on a card ticks it | tick boxes, with the bar; a held finger ticks too | same |
+ *
+ * The column headings, and a group's under them, stay in sight under the event's bar.
+ * One pager, under the rows, for a list longer than the smallest page. An empty list offers
+ * the ways it is filled; a demo race's own first, which otherwise sit behind one purple mark.
+ */
+/** The width a column needs to say something: a name, a club, a card number. In pixels. */
+const COLUMN_ROOM = 118;
+/** What a table row has beside its columns: the tick box, the row's menu, the padding. */
+const TABLE_EDGES = 96;
+
+/** The smallest page a list can be set to: one no longer than this has no pager. */
+const SMALLEST_PAGE = 10;
 
 export function DataGrid({
   source: sourceProp,
@@ -215,6 +247,8 @@ export function DataGrid({
   rowExtra,
   cardTitle,
   warnChange,
+  takeChange,
+  openRow: openedByScreen,
   optionBadge,
   arrangement,
   translate,
@@ -314,6 +348,18 @@ export function DataGrid({
    * picker, and saving it asks first and then tells the server it was confirmed.
    */
   warnChange?: ChangeWarning;
+  /**
+   * A change the screen makes itself: asked of every cell and field about to be saved, and
+   * `true` means the grid leaves that one alone — the screen has taken it, to ask what a
+   * single value cannot say (an entry's class, round by round) and write what follows.
+   */
+  takeChange?: (column: ColumnSpec, row: Record<string, unknown>, value: unknown) => boolean;
+  /**
+   * A row opened by the screen rather than as the grid's form: `true` says it was taken. A
+   * card read is not a record to edit field by field — opening one is asking what happened
+   * on it and what can be done about it.
+   */
+  openRow?: (row: Record<string, unknown>) => boolean;
   /** Drawn beside each choice of a reference column, for one row — see `OptionBadge`. */
   optionBadge?: OptionBadge;
   /**
@@ -409,6 +455,15 @@ export function DataGrid({
   // shows a search that is no longer being made.
   const [search, setSearch] = useStateFrom(committed);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  // Narrow, where cards carry no tick box: whether several are being ticked now.
+  const [picking, setPicking] = React.useState(false);
+  // …or because something is ticked already: a held finger ticks the first without the button,
+  // and unticking the last ends it the same way.
+  const pickingCards = picking || selected.size > 0;
+  const holdRow = React.useCallback(
+    (id: string) => setSelected((current) => (current.has(id) ? current : new Set(current).add(id))),
+    [],
+  );
   const [editing, setEditing] = React.useState<{
     id: string;
     field: string;
@@ -586,6 +641,35 @@ export function DataGrid({
     () => arrangeColumns(allColumns, columnOrder, columnsHidden),
     [allColumns, columnOrder, columnsHidden],
   );
+  // **As many columns as the table has room for.** Until the reader arranges them, a table
+  // narrower than its columns shows the ones the format ranks first (`priority`, lower is
+  // more) and leaves the rest to the record's form and to the view menu — in the declared
+  // order still, so nothing moves. Sixteen columns squeezed onto a laptop were sixteen
+  // headings cut short. Once the reader has chosen, their choice is shown whole.
+  const frame = React.useRef<HTMLDivElement>(null);
+  const [room, setRoom] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    const el = frame.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setRoom(Math.max(2, Math.floor((el.clientWidth - TABLE_EDGES) / COLUMN_ROOM)));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const tableColumns = React.useMemo(() => {
+    if (preference.touched || arrangement || room === null || columns.length <= room) return columns;
+    const kept = new Set(
+      [...columns]
+        .map((column, at) => ({ column, at }))
+        .sort((a, b) => a.column.priority - b.column.priority || a.at - b.at)
+        .slice(0, room)
+        .map(({ column }) => column.field),
+    );
+    return columns.filter((column) => kept.has(column.field));
+  }, [columns, room, preference.touched, arrangement]);
+  const crowdedOut = columns.length - tableColumns.length;
+
   // The record dialog shows every field, the ones hidden in the grid too: opening a record
   // is asking for all of it, and a field hidden to keep the table narrow is not one nobody
   // may read or change. In the grid's order, so it reads like the row it opened from.
@@ -885,6 +969,7 @@ export function DataGrid({
     if (!column.reference?.ordered) setEditing(null);
     markEdited(id);
     const row = rows.find((one) => idOf(one) === id);
+    if (row && takeChange?.(column, row, value)) return;
     const warning = row && warnChange?.(column, row, value);
     const sure = await confirmed(warning ? [warning] : []);
     if (sure === null) return;
@@ -897,9 +982,6 @@ export function DataGrid({
     await noticeIfItLeft(id);
   };
 
-  // Every sortable column, the hidden ones too: the list may be sorted by one nobody shows
-  // (the entries by their full name), and a picker that cannot name the current sort is blank.
-  const sortable = allColumns.filter((c) => c.sortable);
   const groupable = columns.filter((c) => c.groupable);
   // A grouping may name several fields, "interval_minutes,offset_minutes": one heading per
   // combination, keyed the way the server keys it.
@@ -941,9 +1023,10 @@ export function DataGrid({
   }, [columns, groupFields, cardTitle, heldCardFirst]);
 
   const openRow = React.useCallback((row: Record<string, unknown>) => {
+    if (openedByScreen?.(row)) return;
     setDialogRow(row);
     setDialogOpen(true);
-  }, []);
+  }, [openedByScreen]);
 
   // The commit itself closes over the query, the sort and the grouping, all of which move.
   // A ref keeps the *identity* the rows see fixed while the behaviour stays current — the
@@ -957,9 +1040,23 @@ export function DataGrid({
 
   const pages = Math.max(1, Math.ceil(total / Math.max(1, size)));
 
-  // Above the rows and below them: a long page is paged from wherever one is in it.
+  // Every sortable column, the hidden ones too: the list may be sorted by one nobody shows
+  // (the entries by their full name), and a picker that cannot name the current sort is blank.
+  const sortable = allColumns.filter((c) => c.sortable);
+
+  // The one filter: the columns it offers, and how many of them narrow the list now.
+  const filterableColumns = columns.filter((c) => c.filterable);
+  const filtersOn = Object.values(ticked).filter((values) => values.length > 0).length;
+  // The list's actions, a demo race's apart: those are offered outright while the list is
+  // empty and nothing narrows it, and behind their own mark once it is not.
+  const plainActions = (actions ?? []).filter((a) => !a.demo);
+  const demoActions = (actions ?? []).filter((a) => a.demo);
+  const mayAdd = arranged && canAdd && columns.some((c) => canEdit(c, can));
+  const promoted = !result.isPending && total === 0 && !debounced && filtersOn === 0;
+
+  // Under the rows, and only for a list longer than the smallest page: the count is in the band.
   const pager = (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
       <span className="tabular-nums">
         <FormattedMessage
           defaultMessage="{from}–{to} of {total}"
@@ -1024,22 +1121,30 @@ export function DataGrid({
 
   return (
     // `@container` and not a viewport query: see the note at the top.
-    <div className={cn("@container grid gap-3", className)}>
-      <div className="flex flex-wrap items-center gap-2">
+    // One card: the band, what narrows the list, the rows and the pager belong together.
+    <div ref={frame} className={cn("@container grid min-w-0 overflow-clip rounded-lg border bg-card", className)}>
+      {/* **The band**: what the list is and how many, the search, and to the right of them
+          what is done most — adding — with the rest folded behind three buttons: the filter,
+          the view (grouping and columns, from a table's width up) and the list's own actions.
+          One line at every width; a phone has the search, the filter, the menu and "+". */}
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
         {title ? (
-          <h3 className="mr-auto text-base font-semibold">{title}</h3>
+          <h3 className="mr-auto flex items-baseline gap-2 text-base font-semibold @2xl:mr-0">
+            {title}
+            {arranged && !result.isPending ? <span className="text-sm font-normal text-muted-foreground tabular-nums">{total}</span> : null}
+          </h3>
         ) : null}
 
-        {toolbar}
-
         {searchable ? (
-          <div className="relative">
+          // Narrow, the band is two lines by design: what the list is and "+" above, and
+          // under them the search with the filter and the menu beside it.
+          <div className="relative order-10 min-w-28 flex-1 @2xl:order-none @2xl:max-w-64">
             <SearchIcon
               className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
-              className="h-8 w-44 pl-8"
+              className="h-8 w-full pl-8"
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
               placeholder={intl.formatMessage({
@@ -1049,147 +1154,241 @@ export function DataGrid({
             />
           </div>
         ) : null}
+        {/* Everything after this is pushed to the right edge; narrow, the line ends here. */}
+        <span className="hidden flex-1 @2xl:block" />
+        <span className="order-9 basis-full @2xl:hidden" />
 
-        {arranged && groupable.length > 0 ? (
-          <Select
-            value={group ?? "__none"}
-            onValueChange={(next) =>
-              setGroup(next === "__none" ? undefined : next)
-            }
-          >
-            <SelectTrigger size="sm" className="h-8 w-auto gap-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="__none">
-                {intl.formatMessage({
-                  defaultMessage: "No grouping",
-                  description: "Data grid option for showing one flat list",
-                })}
-              </SelectItem>
-              {[defaultGroup, group]
-                .filter(
-                  (g, i, all): g is string =>
-                    !!g?.includes(",") && all.indexOf(g) === i,
-                )
-                .map((combined) => (
-                  <SelectItem key={combined} value={combined}>
-                    {intl.formatMessage(
-                      {
-                        defaultMessage: "By {column}",
-                        description: "Data grid grouping option",
-                      },
-                      {
-                        column: combined
-                          .split(",")
-                          .map(
-                            (f) =>
-                              allColumns.find((c) => c.field === f)?.label ?? f,
-                          )
-                          .join(", "),
-                      },
-                    )}
-                  </SelectItem>
-                ))}
-              {groupable.map((column) => (
-                <SelectItem key={column.field} value={column.field}>
-                  {intl.formatMessage(
-                    {
-                      defaultMessage: "By {column}",
-                      description: "Data grid grouping option",
-                    },
-                    { column: column.label },
-                  )}
-                </SelectItem>
+        {toolbar}
+
+        {/* One filter for the whole list: every column that can be filtered, in one place. */}
+        {arranged && filterableColumns.length > 0 ? (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button type="button" size="sm" variant="outline" className={cn("order-11 h-8 gap-1.5 @2xl:order-none", filtersOn > 0 && "border-primary/50 text-primary")}>
+                <ListFilterIcon className="size-4" aria-hidden />
+                <span className="hidden @2xl:inline">
+                  <FormattedMessage defaultMessage="Filter" description="Data grid button opening the filters of every column" />
+                </span>
+                {filtersOn > 0 ? <span className="rounded-full bg-primary px-1.5 text-[0.65rem] leading-4 font-semibold text-primary-foreground tabular-nums">{filtersOn}</span> : null}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="grid w-64 gap-1.5 p-2">
+              <div className="flex items-center justify-between gap-2 border-b pb-1.5">
+                <span className="text-sm font-medium">
+                  <FormattedMessage defaultMessage="Filter" description="Data grid button opening the filters of every column" />
+                </span>
+                {filtersOn > 0 ? (
+                  <Button type="button" size="sm" variant="ghost" className="h-7" onClick={() => apply({ ticked: {} })}>
+                    <FormattedMessage defaultMessage="Clear all" description="Data grid button removing every filter" />
+                  </Button>
+                ) : null}
+              </div>
+              {filterableColumns.map((column) => (
+                <ColumnFilter
+                  key={column.field}
+                  source={source}
+                  column={column}
+                  selected={ticked[column.field] ?? []}
+                  onChange={(values) => setTicked(column.field, values)}
+                  translate={translate}
+                  labelFor={column.kind === "reference" || column.kind === "references" ? (value) => labelsFor(column)?.get(value) ?? value : undefined}
+                  withLabel
+                />
               ))}
-            </SelectContent>
-          </Select>
+            </PopoverContent>
+          </Popover>
         ) : null}
 
-        {/* On a narrow container the header row is gone, so sorting needs its own
-            control — a table you cannot sort on a phone is a table you scroll. */}
+        {/* **Cards have no header to press and no tick boxes**, so sorting and ticking several
+            are two buttons of their own beside the filter: the order from a list of the
+            columns, a press for ascending and another for descending; and a mode in which a
+            press on a card ticks it, with the bar of what can be done held above the list.
+            A finger held on a card starts that mode with the card ticked. */}
         {arranged && sortable.length > 0 ? (
-          <Select
-            value={sort ? `${sort.field}:${sort.dir}` : "__none"}
-            onValueChange={(next) => {
-              if (next === "__none") return setSort(null);
-              const [field, dir] = next.split(":");
-              setSort({ field, dir: dir as Direction });
-            }}
-          >
-            <SelectTrigger size="sm" className="h-8 w-auto gap-1 @2xl:hidden">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="__none">
-                {intl.formatMessage({
-                  defaultMessage: "Unsorted",
-                  description: "Data grid option for no sorting",
-                })}
-              </SelectItem>
-              {sortable.flatMap((column) => [
-                <SelectItem
-                  key={`${column.field}:asc`}
-                  value={`${column.field}:asc`}
-                >
-                  {column.label} ↑
-                </SelectItem>,
-                <SelectItem
-                  key={`${column.field}:desc`}
-                  value={`${column.field}:desc`}
-                >
-                  {column.label} ↓
-                </SelectItem>,
-              ])}
-            </SelectContent>
-          </Select>
-        ) : null}
-
-        {allColumns.length > 1 && !arrangement ? (
-          <ColumnChooser
-            columns={allColumns}
-            order={preference.order}
-            hidden={hiddenColumns}
-            changed={preference.touched}
-            onChange={savePreference}
-            onReset={resetPreference}
-          />
-        ) : null}
-
-        {/* **Not gated on `arranged`.** Everything above this line is the chrome of a table
-            somebody arranges — grouping, sorting, the filter chips — and a change trail has
-            none of it. An action is a different kind of thing: it acts on the *collection*,
-            not on the view of it, and importing courses or typing in a card read makes
-            exactly as much sense over a log as over a sorted table.
-
-            It was gated, and the failure was silent in the worst way: the prop is accepted,
-            it typechecks, the callback is wired, and the button is simply never drawn. The
-            first screen to want one was a `recent` grid, and the button went missing with
-            nothing anywhere to say why. */}
-        {(actions ?? []).map((action) => (
-          <Button
-            key={action.key}
-            type="button"
-            size="sm"
-            variant={action.demo ? "demo" : "outline"}
-            // Narrow, several of these are folded into the menu below: on a phone they were
-            // two rows of buttons above the list, the rarely-used import and the destructive
-            // "delete everything" as prominent as "Add".
-            className={cn("h-8", (actions?.length ?? 0) > 1 && "hidden @2xl:inline-flex")}
-            onClick={() => setActionKey(action.key)}
-          >
-            {action.demo ? <AstroidIcon aria-hidden /> : null}
-            {action.label}
-          </Button>
-        ))}
-        {(actions?.length ?? 0) > 1 ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 @2xl:hidden"
+                className={cn("order-11 h-8 @2xl:hidden", sort && "border-primary/50 text-primary")}
+                aria-label={intl.formatMessage({ defaultMessage: "Sort", description: "Data grid button choosing the order of the list on a narrow screen" })}
+              >
+                <ArrowUpDownIcon className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
+              {sortable.map((column) => {
+                const on = sort?.field === column.field ? sort.dir : null;
+                return (
+                  <DropdownMenuItem
+                    key={column.field}
+                    // Stays open: the second press turns the order round.
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      setSort({ field: column.field, dir: on === "asc" ? "desc" : "asc" });
+                    }}
+                  >
+                    <span className={cn("min-w-0 flex-1 truncate", on && "font-medium text-primary")}>{column.label}</span>
+                    {on === "asc" ? <ChevronUpIcon className="size-4 text-primary" aria-hidden /> : on === "desc" ? <ChevronDownIcon className="size-4 text-primary" aria-hidden /> : null}
+                  </DropdownMenuItem>
+                );
+              })}
+              {sort ? (
+                <DropdownMenuItem onSelect={() => setSort(null)}>
+                  <span className="text-muted-foreground">
+                    {intl.formatMessage({ defaultMessage: "Unsorted", description: "Data grid option for no sorting" })}
+                  </span>
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {selectable ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={pickingCards ? "default" : "outline"}
+            className="order-11 h-8 @2xl:hidden"
+            aria-pressed={pickingCards}
+            aria-label={intl.formatMessage({ defaultMessage: "Select several", description: "Data grid button turning on ticking several records on a narrow screen" })}
+            onClick={() => {
+              if (pickingCards) setSelected(new Set());
+              setPicking(!pickingCards);
+            }}
+          >
+            <ListChecksIcon className="size-4" aria-hidden />
+          </Button>
+        ) : null}
+
+        {/* How the table is laid out — grouping and columns — which a table has and cards do
+            not: below a table's width the list is grouped and ordered as it was set up. */}
+        {arranged && (groupable.length > 0 || (allColumns.length > 1 && !arrangement)) ? (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={cn("hidden h-8 gap-1.5 @2xl:inline-flex", preference.touched && "border-primary/50 text-primary")}
+                aria-label={intl.formatMessage({ defaultMessage: "View", description: "Data grid button opening the grouping and the columns" })}
+              >
+                <SlidersHorizontalIcon className="size-4" aria-hidden />
+                <span className="hidden @4xl:inline">
+                  <FormattedMessage defaultMessage="View" description="Data grid button opening the grouping and the columns" />
+                </span>
+                {/* Columns the width left out: there, and in every record's form. */}
+                {crowdedOut > 0 ? (
+                  <span
+                    className="rounded-full bg-muted px-1.5 text-[0.65rem] leading-4 font-semibold text-muted-foreground tabular-nums"
+                    title={intl.formatMessage(
+                      { defaultMessage: "{count, plural, one {# column does} other {# columns do}} not fit this width. Choose which are shown here.", description: "Data grid: tooltip of the count of columns left out for lack of room" },
+                      { count: crowdedOut },
+                    )}
+                  >
+                    +{crowdedOut}
+                  </span>
+                ) : null}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="grid w-72 gap-2 p-2">
+              {groupable.length > 0 ? (
+                <label className="grid gap-1 text-sm">
+                  <span className="font-medium">
+                    <FormattedMessage defaultMessage="Grouping" description="Data grid: label of the grouping choice in the view menu" />
+                  </span>
+                  <Select value={group ?? "__none"} onValueChange={(next) => setGroup(next === "__none" ? undefined : next)}>
+                    <SelectTrigger size="sm" className="h-8 w-full gap-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      <SelectItem value="__none">
+                        {intl.formatMessage({
+                          defaultMessage: "No grouping",
+                          description: "Data grid option for showing one flat list",
+                        })}
+                      </SelectItem>
+                      {[defaultGroup, group]
+                        .filter((g, i, all): g is string => !!g?.includes(",") && all.indexOf(g) === i)
+                        .map((combined) => (
+                          <SelectItem key={combined} value={combined}>
+                            {intl.formatMessage(
+                              {
+                                defaultMessage: "By {column}",
+                                description: "Data grid grouping option",
+                              },
+                              {
+                                column: combined
+                                  .split(",")
+                                  .map((f) => allColumns.find((c) => c.field === f)?.label ?? f)
+                                  .join(", "),
+                              },
+                            )}
+                          </SelectItem>
+                        ))}
+                      {groupable.map((column) => (
+                        <SelectItem key={column.field} value={column.field}>
+                          {intl.formatMessage(
+                            {
+                              defaultMessage: "By {column}",
+                              description: "Data grid grouping option",
+                            },
+                            { column: column.label },
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              ) : null}
+              {allColumns.length > 1 && !arrangement ? (
+                <div className={cn(groupable.length > 0 && "border-t pt-2")}>
+                  <ColumnChooser
+                    bare
+                    columns={allColumns}
+                    order={preference.order}
+                    hidden={hiddenColumns}
+                    changed={preference.touched}
+                    onChange={savePreference}
+                    onReset={resetPreference}
+                  />
+                </div>
+              ) : null}
+            </PopoverContent>
+          </Popover>
+        ) : null}
+
+        {/* **Not gated on `arranged`.** Everything above this line is the chrome of a table
+            somebody arranges — grouping, sorting, the filter — and a change trail has none of
+            it. An action is a different kind of thing: it acts on the *collection*, not on the
+            view of it, and importing courses or typing in a card read makes exactly as much
+            sense over a log as over a sorted table.
+
+            It was gated, and the failure was silent in the worst way: the prop is accepted,
+            it typechecks, the callback is wired, and the button is simply never drawn. */}
+        {/* The list's own actions: side by side only where the band has the room (one alone,
+            from a table's width); otherwise behind one menu, so the rarely-used import is
+            never as prominent as "Add". */}
+        {plainActions.map((action) => (
+          <Button
+            key={action.key}
+            type="button"
+            size="sm"
+            variant="outline"
+            className={cn("hidden h-8", plainActions.length === 1 ? "@2xl:inline-flex" : "@6xl:inline-flex")}
+            onClick={() => setActionKey(action.key)}
+          >
+            {action.label}
+          </Button>
+        ))}
+        {plainActions.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={cn("order-12 h-8 @2xl:order-none", plainActions.length === 1 ? "@2xl:hidden" : "@6xl:hidden")}
                 aria-label={intl.formatMessage({
                   defaultMessage: "More actions",
                   description: "Data grid button folding the list's actions into a menu on a narrow screen",
@@ -1199,13 +1398,37 @@ export function DataGrid({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {(actions ?? []).map((action) => (
-                <DropdownMenuItem
-                  key={action.key}
-                  className={cn(action.demo && "text-demo focus:text-demo")}
-                  onSelect={() => setActionKey(action.key)}
-                >
-                  {action.demo ? <AstroidIcon className="text-demo" aria-hidden /> : null}
+              {plainActions.map((action) => (
+                <DropdownMenuItem key={action.key} onSelect={() => setActionKey(action.key)}>
+                  {action.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {/* What a demo race has besides — inventing data, wiping it — behind one mark of its
+            own colour once there is something in the list. An empty one offers them outright,
+            below (`promoted`). */}
+        {demoActions.length > 0 && !promoted ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="demo"
+                className="h-8 gap-1.5"
+                aria-label={intl.formatMessage({ defaultMessage: "Demo", description: "Data grid button opening a demo race's own actions on the list" })}
+              >
+                <AstroidIcon aria-hidden />
+                <span className="hidden @2xl:inline">
+                  <FormattedMessage defaultMessage="Demo" description="Data grid button opening a demo race's own actions on the list" />
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {demoActions.map((action) => (
+                <DropdownMenuItem key={action.key} className="text-demo focus:text-demo" onSelect={() => setActionKey(action.key)}>
+                  <AstroidIcon className="text-demo" aria-hidden />
                   {action.label}
                 </DropdownMenuItem>
               ))}
@@ -1213,7 +1436,7 @@ export function DataGrid({
           </DropdownMenu>
         ) : null}
 
-        {arranged && canAdd && columns.some((c) => canEdit(c, can)) ? (
+        {mayAdd ? (
           <Button
             type="button"
             size="sm"
@@ -1224,38 +1447,45 @@ export function DataGrid({
             }}
           >
             <PlusIcon className="size-4" aria-hidden />
-            <FormattedMessage
-              defaultMessage="Add"
-              description="Data grid add button"
-            />
+            <span className="hidden @md:inline">
+              <FormattedMessage
+                defaultMessage="Add"
+                description="Data grid add button"
+              />
+            </span>
           </Button>
         ) : null}
       </div>
 
-      {notice?.((key) => setActionKey(key))}
-      {shownJob && eventId ? <JobProgress eventId={eventId} jobId={shownJob} onClose={() => setShownJob(null)} /> : null}
-
-      {/* No header row down here, so the filters get their own line. */}
-      {arranged && columns.some((c) => c.filterable) ? (
-        <div className="flex flex-wrap gap-1 @2xl:hidden">
-          {columns
-            .filter((c) => c.filterable)
+      {/* What the list is narrowed by, each a press to drop. */}
+      {filtersOn > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+          {filterableColumns
+            .filter((column) => (ticked[column.field] ?? []).length > 0)
             .map((column) => (
-              <ColumnFilter
+              <button
                 key={column.field}
-                source={source}
-                column={column}
-                selected={ticked[column.field] ?? []}
-                onChange={(values) => setTicked(column.field, values)}
-                translate={translate}
-                labelFor={
-                  column.kind === "reference" || column.kind === "references"
-                    ? (value) => labelsFor(column)?.get(value) ?? value
-                    : undefined
-                }
-                withLabel
-              />
+                type="button"
+                className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-full border border-primary/40 bg-primary/5 py-0.5 pr-1.5 pl-2.5 text-xs hover:bg-primary/10"
+                onClick={() => setTicked(column.field, [])}
+                title={intl.formatMessage({ defaultMessage: "Remove this filter", description: "Data grid: tooltip of an active filter's chip" })}
+              >
+                <span className="text-muted-foreground">{column.label}:</span>
+                <span className="truncate font-medium">
+                  {(ticked[column.field] ?? [])
+                    .map((value) => (column.kind === "reference" || column.kind === "references" ? (labelsFor(column)?.get(value) ?? value) : value === "" ? "–" : (translate?.(value) ?? value)))
+                    .join(", ")}
+                </span>
+                <XIcon className="size-3 shrink-0" aria-hidden />
+              </button>
             ))}
+        </div>
+      ) : null}
+
+      {notice ? <div className="grid gap-3 px-3 pb-2.5 empty:hidden">{notice((key) => setActionKey(key))}</div> : null}
+      {shownJob && eventId ? (
+        <div className="px-3 pb-2.5">
+          <JobProgress eventId={eventId} jobId={shownJob} onClose={() => setShownJob(null)} />
         </div>
       ) : null}
 
@@ -1263,21 +1493,28 @@ export function DataGrid({
           selected: a bar that is always there is a bar that is always in the way. */}
       {/* Held under the event's bar as the list scrolls: ticking rows is done further down
           the list, and on a phone the bar that acts on them was a screen or more above. */}
-      {selectable && selected.size > 0 ? (
-        <div className="sticky top-[calc(var(--bar-offset)+0.5rem)] z-20 flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm shadow-md">
+      {selectable && (selected.size > 0 || picking) ? (
+        <div className="sticky top-[calc(var(--bar-offset)+0.5rem)] z-20 mx-3 mb-2.5 flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm shadow-md">
           <span>
-            <FormattedMessage
-              defaultMessage="{count} selected"
-              description="How many grid rows are selected"
-              values={{ count: selected.size }}
-            />
+            {selected.size === 0 ? (
+              <FormattedMessage defaultMessage="Press the records to select them." description="Data grid, narrow: the selection mode is on and nothing is ticked yet" />
+            ) : (
+              <FormattedMessage
+                defaultMessage="{count} selected"
+                description="How many grid rows are selected"
+                values={{ count: selected.size }}
+              />
+            )}
           </span>
           <Button
             type="button"
             size="sm"
             variant="ghost"
             className="h-7"
-            onClick={() => setSelected(new Set())}
+            onClick={() => {
+              setSelected(new Set());
+              setPicking(false);
+            }}
           >
             {/* Not "Clear": it sits beside the delete button, and in Hungarian both came
                 out as "Törlés" — two identical buttons, one of which removes records. */}
@@ -1286,7 +1523,8 @@ export function DataGrid({
               description="Button clearing the grid selection"
             />
           </Button>
-          {(bulkActions ?? []).map((action) => (
+          {/* What can be done, once there is something to do it to. */}
+          {(selected.size > 0 ? (bulkActions ?? []) : []).map((action) => (
             <Button
               key={action.label}
               type="button"
@@ -1305,7 +1543,7 @@ export function DataGrid({
           {/* The built-in delete only for whoever may change the collection — which a locked
               list (multiday's `lock.tsx`) says nobody may; a screen's own `onBulkDelete`
               answers for itself. */}
-          {deleteSelection && (onBulkDelete || can.manage) ? (
+          {selected.size > 0 && deleteSelection && (onBulkDelete || can.manage) ? (
             <Button
               type="button"
               size="sm"
@@ -1345,8 +1583,6 @@ export function DataGrid({
         </div>
       ) : null}
 
-      {pager}
-
       <RequestError
         error={result.error ?? patch.error ?? removeRow.error ?? startJob.error}
       />
@@ -1354,27 +1590,62 @@ export function DataGrid({
       {result.isPending ? (
         <DelayedFallback className="py-8" />
       ) : rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          {debounced ? (
-            <FormattedMessage
-              defaultMessage="Nothing matches “{search}”."
-              description="Data grid empty state while searching"
-              values={{ search: debounced }}
-            />
-          ) : (
-            <FormattedMessage
-              defaultMessage="Nothing here yet."
-              description="Data grid empty state"
-            />
-          )}
-        </p>
+        <div className="grid justify-items-center gap-3 border-t px-3 py-10 text-center text-sm text-muted-foreground">
+          <p>
+            {debounced ? (
+              <FormattedMessage
+                defaultMessage="Nothing matches “{search}”."
+                description="Data grid empty state while searching"
+                values={{ search: debounced }}
+              />
+            ) : filtersOn > 0 ? (
+              <FormattedMessage defaultMessage="Nothing matches the filter." description="Data grid empty state while a filter is on" />
+            ) : (
+              <FormattedMessage
+                defaultMessage="Nothing here yet."
+                description="Data grid empty state"
+              />
+            )}
+          </p>
+          {/* An empty list says how it is filled: the ways this list has, a demo race's first. */}
+          {promoted ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {demoActions.filter((action) => !action.removes).map((action) => (
+                <Button key={action.key} type="button" variant="demo" onClick={() => setActionKey(action.key)}>
+                  <AstroidIcon aria-hidden />
+                  {action.label}
+                </Button>
+              ))}
+              {plainActions.filter((action) => !action.removes).map((action) => (
+                <Button key={action.key} type="button" variant="outline" onClick={() => setActionKey(action.key)}>
+                  {action.label}
+                </Button>
+              ))}
+              {mayAdd ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setDialogRow(null);
+                    setDialogOpen(true);
+                  }}
+                >
+                  <PlusIcon className="size-4" aria-hidden />
+                  <FormattedMessage defaultMessage="Add" description="Data grid add button" />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       ) : (
-        <div className="overflow-hidden rounded-md border">
+        <div className="border-t">
           {/* The header exists only where there is room for columns. Below that the
               records are cards and a header row would be a row of labels above nothing. */}
-          <div className="hidden @2xl:block">
+          {/* Held under the event's bar while the rows scroll: forty rows down, a column of
+              numbers still says which numbers. Opaque, so the rows pass behind it. */}
+          <div className="sticky top-[var(--bar-offset)] z-10 hidden @2xl:block">
             <div
-              className="flex items-center gap-3 border-b bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground"
+              className="flex h-8 items-center gap-3 border-b bg-muted px-3 text-xs font-medium text-muted-foreground"
               role="row"
             >
               {selectable ? (
@@ -1403,7 +1674,7 @@ export function DataGrid({
                   }}
                 />
               ) : null}
-              {columns.map((column) => (
+              {tableColumns.map((column) => (
                 <div
                   key={column.field}
                   className="flex min-w-0 flex-1 items-center gap-1"
@@ -1436,23 +1707,6 @@ export function DataGrid({
                       )
                     ) : null}
                   </button>
-                  {/* Beside the name, as a spreadsheet puts it, and only where the
-                        column said it could be filtered. */}
-                  {arranged && column.filterable ? (
-                    <ColumnFilter
-                      source={source}
-                      column={column}
-                      selected={ticked[column.field] ?? []}
-                      onChange={(values) => setTicked(column.field, values)}
-                      translate={translate}
-                      labelFor={
-                        column.kind === "reference" ||
-                        column.kind === "references"
-                          ? (value) => labelsFor(column)?.get(value) ?? value
-                          : undefined
-                      }
-                    />
-                  ) : null}
                 </div>
               ))}
               {/* Two spacers, not decoration: each row ends with a cell the header has no
@@ -1481,7 +1735,7 @@ export function DataGrid({
               return (
                 <React.Fragment key={id || index}>
                   {startsGroup ? (
-                    <li className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-muted/70 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+                    <li className="sticky top-[var(--bar-offset)] z-[9] flex items-center justify-between gap-2 border-b bg-muted px-3 py-1.5 text-xs font-semibold @2xl:top-[calc(var(--bar-offset)+2rem)]">
                       <span className="truncate">
                         {groupFields.length > 1
                           ? groupFields
@@ -1515,11 +1769,13 @@ export function DataGrid({
                   <GridRow
                     row={row}
                     id={id}
-                    columns={columns}
+                    columns={tableColumns}
                     heading={heading}
                     onCard={onCard}
                     can={can}
                     selectable={selectable}
+                    picking={pickingCards}
+                    onLongPress={holdRow}
                     selected={selected.has(id)}
                     editingField={editing?.id === id ? editing.field : null}
                     rowActions={rowActionsFor(row)}
@@ -1549,7 +1805,7 @@ export function DataGrid({
         </div>
       )}
 
-      {pager}
+      {total > SMALLEST_PAGE ? pager : null}
 
       <RowDialog
         open={dialogOpen}
@@ -1573,6 +1829,15 @@ export function DataGrid({
           const id =
             typeof dialogRow?.id === "string" ? dialogRow.id : undefined;
           const before = dialogRow;
+          // What the screen takes for itself is not this save's: the rest is saved as it
+          // stands, and the screen asks about its own.
+          if (id && before && takeChange) {
+            for (const column of dialogColumns) {
+              if (doc[column.field] !== before[column.field] && takeChange(column, { ...before, ...doc, [column.field]: before[column.field] }, doc[column.field])) {
+                doc = { ...doc, [column.field]: before[column.field] };
+              }
+            }
+          }
           // A new record is warned about too, against itself with the field still empty: a
           // course created onto a class another course has is the same move as one edited.
           const warnings = warnChange

@@ -1,6 +1,6 @@
 import { onAMachine } from "@/lib/environment";
 import { RadioIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { canManage, useSetReadoutRouting } from "@/api/events";
@@ -58,6 +58,11 @@ export function ChooseRoundOnCardRead({ eventId }: { eventId: string }) {
   const t = useFormatTranslators();
   const held = useCardReadsHeld(eventId);
 
+  // The day on this device, as a round's own date is written: read once.
+  const [today] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   const app = onAMachine();
   const machine = useStationStatus(Boolean(app));
   const browser = useBrowserStation();
@@ -137,7 +142,7 @@ export function ChooseRoundOnCardRead({ eventId }: { eventId: string }) {
 
         <p className="text-sm text-muted-foreground">
           <FormattedMessage
-            defaultMessage="A card was just read, and no round has been chosen yet. A competitor runs every round on one card, so a read filed under no round belongs to nobody's results — this one is being held until you say where it goes."
+            defaultMessage="A card was read and no round is chosen yet. It is held until you say which round it belongs to."
             description="Explanation in the dialog asking for a round after a card was read"
           />
         </p>
@@ -148,8 +153,9 @@ export function ChooseRoundOnCardRead({ eventId }: { eventId: string }) {
               {stages.map((stage) => (
                 <Button
                   key={stage.id}
-                  variant="outline"
-                  className="justify-start"
+                  // Today's round stands out: on the day it is nearly always the answer.
+                  variant={stage.date === today ? "default" : "outline"}
+                  className="justify-between"
                   disabled={setRouting.isPending}
                   loading={setRouting.isPending}
                   onClick={() =>
@@ -161,6 +167,11 @@ export function ChooseRoundOnCardRead({ eventId }: { eventId: string }) {
                   }
                 >
                   {stage.translate ? t(format.id, stage.label) : stage.label}
+                  {stage.date === today ? (
+                    <span className="text-xs font-normal opacity-80">
+                      <FormattedMessage defaultMessage="today" description="Marks the round whose date is today in the round choice after a card read" />
+                    </span>
+                  ) : null}
                 </Button>
               ))}
             </div>

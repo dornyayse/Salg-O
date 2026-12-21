@@ -569,8 +569,9 @@ pub async fn snapshot(
         .into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())
         .collect();
-    let values = typed.iter().map(|r| serde_json::to_value(r.as_run()).unwrap_or(Value::Null)).collect();
-    let snapshot = crate::snapshot::Snapshot::from_parts(event, data, Arc::new(crate::snapshot::Reads { typed, values }));
+    let values = Arc::new(typed.iter().map(crate::snapshot::as_a_round_reads_it).collect::<Vec<_>>());
+    let typed = typed.into_iter().map(Arc::new).collect();
+    let snapshot = crate::snapshot::Snapshot::from_parts(event, data, Arc::new(crate::snapshot::Reads { typed, values, ..Default::default() }));
 
     if let Ok(mut open) = open_races().lock() {
         if open.len() >= KEEP_OPEN

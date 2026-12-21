@@ -7,6 +7,7 @@ import {
 
 import { type Backend, apis } from "./client";
 import { invalidateEventData } from "./eventData";
+import { settledDocs } from "./eventSync";
 import { type IntentOp, type MasterInfo, changeId, submitIntent } from "./master";
 import { classesKeptOnClassChange, keepReadsOnCardChange } from "@/api/readouts";
 
@@ -692,6 +693,9 @@ export function useCollectionDocs(source: GridSource, enabled: boolean) {
     enabled: enabled && source.kind === "collection",
     queryFn: async () => {
       if (source.kind !== "collection") return [];
+      // The page's copy of the race where it keeps one (`api/eventSync`).
+      const held = await settledDocs<Record<string, unknown>>(source.eventId, source.collection);
+      if (held) return held;
       const { data } = await apis.online.get<Record<string, unknown>[]>(
         `/api/events/${source.eventId}/plugins/${source.pluginId}/data/${source.collection}`,
       );
@@ -754,9 +758,15 @@ export function useReferenceLabels(
       const byCollection = new Map<string, ReferenceLabels>();
       await Promise.all(
         wanted.map(async (reference) => {
-          const { data } = await apis[backend].get<Record<string, unknown>[]>(
-            `/api/events/${eventId}/plugins/${pluginId}/data/${reference.collection}`,
-          );
+          // The names a column points at are in the page's copy of the race, where it keeps one.
+          const held = backend === "online" ? await settledDocs<Record<string, unknown>>(eventId, reference.collection) : undefined;
+          const data =
+            held ??
+            (
+              await apis[backend].get<Record<string, unknown>[]>(
+                `/api/events/${eventId}/plugins/${pluginId}/data/${reference.collection}`,
+              )
+            ).data;
           const labels = new ReferenceLabels();
           const notWith = (columns ?? []).find((c) => c.reference?.collection === reference.collection && c.reference.not_with)?.reference?.not_with;
           for (const doc of data ?? []) {

@@ -1,3 +1,5 @@
+import { DeviceFault } from "@/components/DeviceFault";
+import { DeviceBlock } from "@/components/DeviceBlock";
 import { BluetoothIcon, DownloadIcon } from "lucide-react";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -28,70 +30,50 @@ export function ReaderBtSection({ eventId }: { eventId?: string }) {
 
   return (
     <div className="grid gap-2 border-t pt-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <BluetoothIcon className="size-4 text-muted-foreground" aria-hidden />
+      <DeviceBlock
+        icon={<BluetoothIcon aria-hidden />}
+        connected={reader.connected}
+        name={reader.connected ? reader.name : "SPORTident Reader BT"}
+        status={
+          reader.connected ? (
+            <>
+              <FormattedMessage defaultMessage="Connected" description="The station is open on this machine" />
+              <span className="ml-2 text-muted-foreground">
+                {[reader.info ? `v${reader.info.sw_version}` : null, reader.battery !== null ? `${reader.battery}%` : null].filter(Boolean).join(" · ")}
+              </span>
+            </>
+          ) : (
+            <FormattedMessage defaultMessage="No reader connected yet" description="Station dialog: no Reader BT is connected" />
+          )
+        }
+        help={
+          reader.connected ? undefined : (
+            <FormattedMessage
+              defaultMessage="SPORTident Reader BT, over Bluetooth. Put the Service/OFF card on it, or any card, then connect."
+              description="How to connect a Reader BT from the browser"
+            />
+          )
+        }
+      >
         {reader.connected ? (
           <>
-            <span className="font-medium">{reader.name}</span>
-            <span className="text-muted-foreground">
-              {[
-                reader.info ? `v${reader.info.sw_version}` : null,
-                reader.battery !== null ? `${reader.battery}%` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <div className="ml-auto flex gap-2">
-              {eventId ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setMemoryOpen((open) => !open)}
-                >
-                  <DownloadIcon className="size-4" aria-hidden />
-                  <FormattedMessage
-                    defaultMessage="Reader memory"
-                    description="Button opening the Reader BT's memory"
-                  />
-                </Button>
-              ) : null}
-              <Button size="sm" variant="outline" onClick={disconnectReaderBt}>
-                <FormattedMessage
-                  defaultMessage="Disconnect"
-                  description="Button releasing the station"
-                />
+            {eventId ? (
+              <Button size="sm" variant="outline" onClick={() => setMemoryOpen((open) => !open)}>
+                <DownloadIcon className="size-4" aria-hidden />
+                <FormattedMessage defaultMessage="Reader memory" description="Button opening the Reader BT's memory" />
               </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="text-muted-foreground">
-              <FormattedMessage
-                defaultMessage="SPORTident Reader BT, over Bluetooth. Put the Service/OFF card on it, or any card, then connect."
-                description="How to connect a Reader BT from the browser"
-              />
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="ml-auto"
-              disabled={reader.connecting}
-              loading={reader.connecting}
-              onClick={() => void connectReaderBt().catch(() => {})}
-            >
-              <FormattedMessage
-                defaultMessage="Connect a Reader BT"
-                description="Button connecting a Reader BT over Bluetooth"
-              />
+            ) : null}
+            <Button size="sm" variant="outline" onClick={disconnectReaderBt}>
+              <FormattedMessage defaultMessage="Disconnect" description="Button releasing the station" />
             </Button>
           </>
+        ) : (
+          <Button disabled={reader.connecting} loading={reader.connecting} onClick={() => void connectReaderBt().catch(() => {})}>
+            <FormattedMessage defaultMessage="Connect a Reader BT" description="Button connecting a Reader BT over Bluetooth" />
+          </Button>
         )}
-      </div>
-      {reader.error ? (
-        <p role="alert" className="text-destructive">
-          {reader.error}
-        </p>
-      ) : null}
+      </DeviceBlock>
+      <DeviceFault message={reader.error} />
       {reader.connected && memoryOpen && eventId ? (
         <ReaderMemory eventId={eventId} />
       ) : null}

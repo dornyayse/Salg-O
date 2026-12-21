@@ -64,6 +64,13 @@ pub trait Scoping {
 
     /// The groups a card read feeds, likewise.
     fn groups_of_read(&self, read: &Value, request: &Request<'_>) -> Option<Vec<String>>;
+
+    /// Whether a change to a document of `collection` — as it was and as it is, either absent
+    /// where it was made or deleted — is one the answer cannot tell from no change at all, so
+    /// it touches nothing. For a collection whose documents say more than the answer reads.
+    fn unmoved(&self, _collection: &str, _before: Option<&Value>, _after: Option<&Value>) -> bool {
+        false
+    }
 }
 
 /// What moved from `previous` to `current`, by `scoping`'s groups.
@@ -95,6 +102,9 @@ pub fn dirty(previous: &Request<'_>, current: &Request<'_>, scoping: &dyn Scopin
             return Dirty::All;
         }
         for (before, after) in changed {
+            if scoping.unmoved(name, before, after) {
+                continue;
+            }
             for (doc, request) in [(before, previous), (after, current)] {
                 let Some(doc) = doc else { continue };
                 match scoping.groups_of(name, doc, request) {

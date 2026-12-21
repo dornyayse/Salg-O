@@ -19,6 +19,8 @@ tauri = { version = "2", features = [] }
 serde = { workspace = true }
 thiserror = "2"
 tracing = "0.1"
+# A slip for a printer on the cable crosses to Kotlin as base64, as the Bluetooth plugin's does.
+base64 = "0.23"
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

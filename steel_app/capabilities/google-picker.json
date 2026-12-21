@@ -1,0 +1,25 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "google-picker",
+  "description": "The platform's own Google account picker (tauri-plugin-google-auth). Its own file because `default` is applied on every target and a permission naming a plugin that is not a dependency there fails the manifest: the plugin is left out of the iPhone and iPad build, which signs in through the system browser and where its Swift half does not link under Xcode 27. `platforms` keeps it to where the plugin is; the windows and `remote` are `default`'s, since capabilities do not merge them.",
+  "platforms": [
+    "windows",
+    "macOS",
+    "linux",
+    "android"
+  ],
+  "windows": [
+    "main",
+    "event-*",
+    "signin-*"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:1421/*",
+      "http://127.0.0.1:1421/*"
+    ]
+  },
+  "permissions": [
+    "google-auth:default"
+  ]
+}

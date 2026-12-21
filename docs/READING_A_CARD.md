@@ -222,7 +222,9 @@ in one operation. It is also kept on the start's list of strays (`start_stranger
 `{stage}-{card}`), so "not now" leaves it there, for any device to answer later:
 the warning button in the Start check toolbar opens that list, and a card that has since become
 somebody's drops off it. The finish has the same button over its log for `UNCLAIMED` reads
-(`formats/UnclaimedReads.tsx`). **A card a full minute after its runner's start** ticks them off and says how late, in a
+(`formats/UnclaimedReads.tsx`). **A card of another lane's runner** — the device serves one start lane
+(`start_lanes`, `formats/multiday/laneClasses.ts`) and their class is not in it — is not ticked
+either: the same dialog asks whether to tick them here or change nothing. **A card a full minute after its runner's start** ticks them off and says how late, in a
 warning: the drawn minute stands unless the start gives a new one (Late start). **A reader's
 tick records its card** (`by_card`), so when the start moves that card to whoever really held
 it ("Change card"), the tick it made on the card's registered owner is undone with it.
@@ -283,6 +285,36 @@ one of the round's courses by nobody in particular, for the desk to add whoever 
 this only where cards are not tied; a tied event still stops when everybody has been read. With the list empty the
 station says so rather than reading. The borrowed-card share is not offered there: every card is
 one nobody registered.
+
+**A card put together by hand** (a demo race, the readout list's Demo menu:
+`formats/AddReadout.tsx` with `demo`). Started from a runner or a course and a kind of run —
+`invent_readout` answers without storing anything, so asking is the preview — changed punch by
+punch, and then read: `invent_readout` again with `exact` (that card, those punches), whose
+answer carries the memory, through `readInventedCard` like any invented card. Outside a demo
+the same form starts a hand-typed read from the course's controls, times left to be typed.
+The invented station's floating controls raise the same form from any page of the race
+(`formats/composeCard.ts`), and beside the clean and the wrong run they hold one menu of the
+cards a finish meets less often: on a card they were never issued, retired, with no start
+punch, empty, nobody's.
+
+## The readout list, and a read's sheet
+
+`formats/RoundReads.tsx`. Who it was and how it went come first (the format's columns, ahead
+of the host's card number); the verdict is one mark (`ReadVerdict`), and a mispunch says which
+controls are owed (`missing`, carried on the row by `readouts::annotate`). Opening a read — a
+press on its card, the menu, the card number — raises **one sheet** (`RunDialog`): the verdict,
+time and place, everything that can be done with the read (the row's own menu, as buttons),
+the splits against the course and the card's punches. Above the list, who is still out and
+which controls can come in are one line each until opened (`Strip`).
+
+**A card read twice into a round, with different punches**, waits for somebody to say which
+read counts (`UNDECIDED`): a counter beside the reads nobody claims opens each, and the read's
+sheet says why it is waiting above the three answers.
+
+**Two contactless cards on one arm** are one punching record (IOF 20.7): from a read's menu,
+"a second card's punches" (`formats/MergeCards.tsx`) adds the controls the other card holds
+and this read lacks as punches given by hand — one a control — gives the other read to the
+same runner and sets it aside. Both cards stay as they were read.
 
 ## Still to fix: card times at noon and midnight
 

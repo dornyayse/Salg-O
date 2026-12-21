@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-forget-ble-printer"
+description = "Enables the forget_ble_printer command without any pre-configured scope."
+commands.allow = ["forget_ble_printer"]
+
+[[permission]]
+identifier = "deny-forget-ble-printer"
+description = "Denies the forget_ble_printer command without any pre-configured scope."
+commands.deny = ["forget_ble_printer"]

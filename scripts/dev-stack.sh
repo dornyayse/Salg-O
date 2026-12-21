@@ -26,6 +26,13 @@ export STEEL_ONLINE_ADDR="${STEEL_ONLINE_ADDR:-0.0.0.0:8080}"
 # Redis 8 image has and a distribution's `redis-server` package does not. `docker compose
 # up redis` brings up the one this repository expects.
 export STEEL_ONLINE_REDIS_URL="${STEEL_ONLINE_REDIS_URL:-redis://127.0.0.1:6379}"
+# The report form (`docs/FEEDBACK.md`) files in the real tracker, where a token for it is on
+# this machine — as tickets only the team sees, like any other report. Without the file there
+# is no route and the form says to write instead.
+if [ -z "${YOUTRACK_TOKEN:-}" ] && [ -r "${YOUTRACK_TOKEN_FILE:-$HOME/.steel/youtrack-form-token}" ]; then
+  export YOUTRACK_URL="${YOUTRACK_URL:-https://youtrack.salg-o.hu}"
+  export YOUTRACK_TOKEN="$(tr -d '[:space:]' < "${YOUTRACK_TOKEN_FILE:-$HOME/.steel/youtrack-form-token}")"
+fi
 export RUST_LOG="${RUST_LOG:-steel_event=debug,steel_online=debug}"
 # The server runs under bacon, whose headless mode keeps its output to itself: without a
 # file the test system's server logs were not kept anywhere.

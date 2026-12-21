@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde_json::{Value, json};
 
 use crate::Request;
-use crate::helpers::{elapsed_between, field, integer, punch_time, rank_rows, text, trimmed};
+use crate::helpers::{elapsed_between, field, integer, rank_rows, text, trimmed};
 
 use super::{course::Course, rules, splits, stage};
 
@@ -146,7 +146,7 @@ pub fn finishes_on(request: &Request<'_>, stage_id: &str) -> HashMap<String, i64
                 None => continue,
             },
         };
-        let Some(finish) = read.get("punches").and_then(Value::as_array).and_then(|p| punch_time(p, "FINISH")) else { continue };
+        let Some(finish) = crate::helpers::punch_time_of(read, "FINISH") else { continue };
         let chosen = read.get("in_results") == Some(&Value::Bool(true));
         let mine = (!chosen, field(read, "read_at"), finish);
         match out.get(&who) {
@@ -185,7 +185,7 @@ pub fn legs_of_reads(request: &Request<'_>) -> HashMap<String, String> {
             for read in request.readouts.iter().filter(|r| trimmed(r, "card_number") == card) {
                 let stamped = field(read, "stage_id");
                 let mine = stamped == stage_id || stamped.is_empty();
-                let finish = read.get("punches").and_then(Value::as_array).and_then(|p| punch_time(p, "FINISH"));
+                let finish = crate::helpers::punch_time_of(read, "FINISH");
                 if let (true, crate::helpers::Whose::ByCard, Some(finish)) = (mine, crate::helpers::whose(read), finish) {
                     runs.entry(finish).or_default().push(field(read, "id"));
                 }

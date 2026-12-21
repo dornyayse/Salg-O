@@ -89,6 +89,7 @@ const RECORDS = defineMessages({
   finish_orders: { defaultMessage: "Finish order", description: "History: the order the judge gave runners on the same second" },
   start_checks: { defaultMessage: "Start check", description: "History: one runner ticked off at the start" },
   public_notes: { defaultMessage: "Public note", description: "History: one public note" },
+  start_lanes: { defaultMessage: "Start lane", description: "History: one lane of the start, the classes one person ticks off" },
   start_strangers: { defaultMessage: "Unknown card at the start", description: "History: a card punched at the start that matched nobody" },
 });
 

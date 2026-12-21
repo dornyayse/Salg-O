@@ -152,6 +152,36 @@ the printer pill is amber while it is not connected). The same ESC/POS bytes as
 the apps. Classic-only (SPP)
 printers do not appear there.
 
+**From a browser, the other two ways** (0.12.0, untried on hardware), beside Web Bluetooth and
+with the same bytes — `print/pagePrinter.ts` names the three and sends to whichever is chosen;
+they share one connection state and one set of controls (`BluetoothPrinterControls`).
+
+- **Web Serial** (`print/webSerialPrinter.ts`): a printer the system shows as a serial port — a
+  paired **Bluetooth Classic** one, which nothing else in a browser reaches, or one whose driver
+  makes a COM port. The only browser route on Windows. The site may reopen a port it was given,
+  so a reload reconnects with no click; the port's speed is chosen beside Connect.
+- **WebUSB** (`print/webUsbPrinter.ts`): a printer of the USB printer class on a cable, on
+  Android, Linux, macOS and ChromeOS. Not offered on Windows, whose driver keeps the device.
+- **Whose port is whose** (`lib/serialPorts.ts`): the station and the printer both reopen ports
+  by themselves, and a browser says nothing of what is on one. The printer's port is remembered
+  by its signature; the station never opens it, and the printer never takes a station's.
+
+**A printer on a cable, without a queue** (0.12.0, untried on hardware). A printer of the USB
+printer class takes raw bytes on one bulk endpoint, so the app writes the slip to it directly:
+
+- **Android**: `tauri-plugin-si-usb` (`listPrinters`, `printUsb`) — beside the station, because
+  what it needs is that plugin's: the USB manager and the permission dialogue, asked once per
+  printer. A phone has one socket, so a station and a printer together need an OTG hub.
+- **Linux and macOS**: `steel_app/src/usb_printer.rs`, through `nusb`. On Linux the user needs
+  access to the device (the `lp` group or a udev rule) and the kernel's `usblp` is detached for
+  the length of a slip.
+- **Windows** stays with the spooler's queue (`windows_printers`): the driver owns the device.
+
+Either is listed first in `list_printers`, as `usb:{vendor}:{product}` so a remembered printer
+is found again after the cable was pulled, and `print_bytes` sends to it like any other. The
+paper's state is `unknown`: nothing is read back. A printer that is a serial chip behind USB
+(some cheap ones) is not of the printer class and is not listed.
+
 ## Still open
 
 - **A logo block.** A thermal printer wants a 1-bit bitmap at the paper's pixel width (384 px at

@@ -1,11 +1,24 @@
 # The Apple builds, on GitHub's own macOS runners — the reason this repository has workflows at
-# all. Started by hand. Nothing here is signed yet: the Mac job proves the desktop app builds
-# and hands back a disk image to try; signing, notarising and the iPhone and iPad build come
-# with the Apple secrets.
+# all. Started by hand. The Mac app is signed with the Developer ID certificate and notarised,
+# so it opens on anybody's Mac; the iPhone and iPad app is signed for App Store Connect and,
+# when asked (`testflight`), uploaded there for TestFlight.
 name: apple
 
 on:
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload the iPhone and iPad build to App Store Connect (TestFlight)
+        type: boolean
+        default: false
+      ios:
+        description: Build the iPhone and iPad app
+        type: boolean
+        default: true
+      macos:
+        description: Build the Mac app
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -16,12 +29,14 @@ concurrency:
 
 env:
   TAURI_CLI_VERSION: "^2.11"
+  APP_NAME: Salg-O
 
 jobs:
   macos:
-    name: macOS app (unsigned)
-    runs-on: macos-15
-    timeout-minutes: 90
+    name: macOS app (signed, notarised)
+    if: ${{ inputs.macos }}
+    runs-on: xcode-27
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -44,8 +59,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: macos-cargo-${{ hashFiles('Cargo.lock') }}
-          restore-keys: macos-cargo-
+          key: macos-xcode27-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: macos-xcode27-cargo-
 
       # Both bundles: the app embeds the window's and the venue's (rust-embed resolves the two
       # folders when it compiles).
@@ -57,17 +72,171 @@ jobs:
       - name: Tauri CLI
         run: npm i -g @tauri-apps/cli@${{ env.TAURI_CLI_VERSION }}
 
-      # The frontend is built above, so the hook that would build it again is blanked; the
-      # updater's public key rides along as it does for Windows.
-      - name: Build
-        working-directory: steel_app
+      # The key that notarises, where Tauri is told to find it.
+      - name: App Store Connect key
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
         run: |
-          jq '.build.beforeBuildCommand = ""' tauri.updater.conf.json > "$RUNNER_TEMP/tauri.build.json"
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+
+      # The frontend is built above, so the hook that would build it again is blanked; the
+      # updater's public key rides along as it does for Windows. Tauri imports the certificate
+      # into a keychain of its own, signs with it and notarises with the key.
+      - name: Build, sign, notarise
+        working-directory: steel_app
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTS_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: "Developer ID Application: Dornyay Sportegyesulet (${{ secrets.APPLE_TEAM_ID }})"
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          export APPLE_API_KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+          jq --arg name "$APP_NAME" '.build.beforeBuildCommand = "" | .productName = $name' tauri.updater.conf.json > "$RUNNER_TEMP/tauri.build.json"
           tauri build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/tauri.build.json"
+
+      - name: What was made
+        run: |
+          app="target/universal-apple-darwin/release/bundle/macos/$APP_NAME.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          spctl --assess --type execute --verbose=4 "$app" || true
+          ls -la target/universal-apple-darwin/release/bundle/dmg/
 
       - uses: actions/upload-artifact@v7
         with:
-          name: salg-o-macos-unsigned
+          name: salg-o-macos
           path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+  ios:
+    name: iPhone and iPad app
+    if: ${{ inputs.ios }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: steel_ui/package-lock.json
+
+      # App Store Connect takes only builds made with a recent SDK: the iOS 26 one today, the
+      # iOS 27 one (Xcode 27) from April 2027. The newest released Xcode on the machine, not a
+      # release candidate, whose builds Apple does not take.
+      - name: Xcode
+        id: xcode
+        run: |
+          # By what each name really is: "Xcode_27.3.app" may be a link to a release candidate.
+          latest="$(for app in /Applications/Xcode_[0-9]*.app; do python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$app"; done | sort -u | grep -v -i 'candidate\|beta' | sort -V | tail -1)"
+          [ -n "$latest" ] && sudo xcode-select -s "$latest"
+          xcodebuild -version
+          xcodebuild -version | grep -Eq '^Xcode (2[7-9]|[3-9][0-9])' || { echo "this build is meant for Xcode 27 or later"; exit 1; }
+          echo "version=$(xcodebuild -version | sed -n 's/^Xcode //p')" >> "$GITHUB_OUTPUT"
+
+      - name: Rust, for the phone
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          rustc -V
+
+      # Keyed by the Xcode it was built with: build scripts keep that Xcode's own library paths,
+      # and a cache from another one fails at the link.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ios-xcode${{ steps.xcode.outputs.version }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ios-xcode${{ steps.xcode.outputs.version }}-cargo-
+
+      - name: Frontend
+        run: |
+          npm ci --prefix steel_ui
+          npm --prefix steel_ui run build:app
+
+      - name: Tauri CLI, and what makes the Xcode project
+        run: |
+          npm i -g @tauri-apps/cli@${{ env.TAURI_CLI_VERSION }}
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          command -v pod >/dev/null || brew install cocoapods
+          xcodebuild -version
+
+      # The Xcode project is made here, not kept in the repository: it is generated from the
+      # configuration, and a copy would be a second place to change every setting.
+      - name: Xcode project
+        working-directory: steel_app
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # The version people see is the workspace's; the build number is this run's. Said
+          # outright: with no version in the configuration the build number became both, and
+          # a build went up as "8.0.0".
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          jq --arg name "$APP_NAME" --arg build "${{ github.run_number }}" --arg version "$version" \
+            '.build.beforeBuildCommand = "" | .productName = $name | .version = $version | .bundle.iOS.bundleVersion = $build' \
+            tauri.conf.json > "$RUNNER_TEMP/tauri.ios.json"
+          tauri ios init --ci --config "$RUNNER_TEMP/tauri.ios.json"
+          # **Our icon, not the scaffold's.** `tauri ios init` writes the project with Tauri's
+          # own icon in it, and nothing afterwards replaces it: the first builds went to
+          # TestFlight wearing it. `icons/ios` holds ours under the names the project expects.
+          icons="$(ls -d gen/apple/Assets.xcassets/AppIcon.appiconset | head -1)"
+          replaced=0
+          for icon in icons/ios/*.png; do
+            if [ -f "$icons/$(basename "$icon")" ]; then cp "$icon" "$icons/"; replaced=$((replaced + 1)); fi
+          done
+          echo "replaced $replaced icons of $(ls "$icons"/*.png | wc -l)"
+          # The one the App Store shows, at least: a build without it is not worth uploading.
+          cmp icons/ios/AppIcon-512@2x.png "$icons/AppIcon-512@2x.png"
+          # What the phone asks permission for, and what it says when it does.
+          if [ -f Info.ios.plist ]; then
+            plist="$(ls gen/apple/*_iOS/Info.plist | head -1)"
+            /usr/libexec/PlistBuddy -c "Merge Info.ios.plist" "$plist" || true
+            plutil -p "$plist" | head -60
+          fi
+
+      - name: Build and sign for App Store Connect
+        working-directory: steel_app
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_CERTIFICATE: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTS_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.APPLE_IOS_PROFILE }}
+        run: |
+          tauri ios build --export-method app-store-connect --config "$RUNNER_TEMP/tauri.ios.json"
+          ls -la gen/apple/build/arm64/
+          # What was built says which version it is: checked before anything is uploaded.
+          ipa="$(ls gen/apple/build/arm64/*.ipa | head -1)"
+          unzip -q -o "$ipa" 'Payload/*.app/Info.plist' -d "$RUNNER_TEMP/ipa"
+          plist="$(ls "$RUNNER_TEMP"/ipa/Payload/*.app/Info.plist)"
+          short="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")"
+          echo "version $short, build $build"
+          [ "$short" = "$APP_VERSION" ] || { echo "the app says version $short, not $APP_VERSION"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: salg-o-ios
+          path: steel_app/gen/apple/build/arm64/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: To App Store Connect, for TestFlight
+        if: ${{ inputs.testflight }}
+        working-directory: steel_app
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+          ipa="$(ls gen/apple/build/arm64/*.ipa | head -1)"
+          xcrun altool --upload-app --type ios --file "$ipa" --apiKey "$KEY_ID" --apiIssuer "$ISSUER"

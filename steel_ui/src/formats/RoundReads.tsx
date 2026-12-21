@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 
 import { useFormatHost } from "./context";
 import { useFormatGrid } from "./grid";
-import { PunchesDialog, punchesOf } from "./Punches";
+import { ReadVerdict } from "./ReadVerdict";
+import { MergeCards } from "./MergeCards";
+import { StrayAlert } from "./StrayAlert";
+import { type Filter, useGridPage } from "@/api/grid";
+import { RunDialog } from "./RunDialog";
+import { readWord } from "./statusWord";
 import { AddReadout } from "./AddReadout";
 import { NO_RUNNER, requestAssign } from "./AssignReads";
 import { anotherRunEntry, type PersonEntry } from "./anotherRun";
@@ -139,26 +144,11 @@ export function RoundReads({
     [detachMutate, event.id],
   );
 
-  // Which card's punches are on screen. Asked for when opened: a grid's page leaves the
-  // punches out, because they are most of a row and the grid shows none of them.
-  const [showing, setShowing] = React.useState<{
-    id: string;
-    card: string;
-    punches: ReturnType<typeof punchesOf>;
-  } | null>(null);
-
-  const openPunches = React.useCallback(
-    (row: Record<string, unknown>) => {
-      void fullReadoutRow(event.id, row).then((full) =>
-        setShowing({
-          id: String(full.id ?? ""),
-          card: String(full.card_number ?? ""),
-          punches: punchesOf(full),
-        }),
-      );
-    },
-    [event.id],
-  );
+  // **One sheet for a read**: opening a row — by a press on a card, the menu, the card number —
+  // raises what happened on it (the verdict, the splits, the punches) with everything that can
+  // be done about it underneath. The grid's own form was the read's raw fields.
+  const [sheet, setSheet] = React.useState<Record<string, unknown> | null>(null);
+  const [merging, setMerging] = React.useState<Record<string, unknown> | null>(null);
 
   const assignAsync = assign.mutateAsync;
   /**
@@ -210,12 +200,8 @@ export function RoundReads({
       // Reading a card is not editing anything, so this is offered whatever the role —
       // and it is the one thing on this screen a helper with read access actually needs,
       // because "why is that a mispunch" is asked far more often than it is fixed.
-      const punches: RowAction = {
-        key: "punches",
-        label: t("See the punches"),
-        run: openPunches,
-      };
-      if (!can.record) return [punches];
+      // The punches are in the read's own sheet now, which opening the row raises.
+      if (!can.record) return [];
       const slip: RowAction = {
         key: "print",
         label: t("Print slip"),
@@ -273,10 +259,11 @@ export function RoundReads({
               : [];
       return row.competitor
         ? [
-            punches,
             slip,
             ...decisions,
             ...(moreRowActions?.(row) ?? []),
+            // Two contactless cards on one arm: the other card's punches belong to this run.
+            { key: "merge-cards", label: t("Add a second card's punches…"), run: (target) => setMerging(target) },
             {
               key: "reassign",
               label: t("Assign to another runner…"),
@@ -290,13 +277,12 @@ export function RoundReads({
             },
           ]
         : [
-            punches,
+            { key: "assign", label: t("Assign to a runner…"), run: ask },
             slip,
             ...decisions,
-            { key: "assign", label: t("Assign to a runner…"), run: ask },
           ];
     },
-    [can.record, t, ask, detach, print, openPunches, setInResults, countAsAnotherRun, event.id, moreRowActions],
+    [can.record, t, ask, detach, print, setInResults, countAsAnotherRun, event.id, moreRowActions],
   );
 
   const renderCell = React.useCallback(
@@ -319,7 +305,7 @@ export function RoundReads({
             variant="ghost"
             className="-mx-2 block h-7 w-full truncate px-2 text-left font-normal tabular-nums underline-offset-4 hover:underline"
             title={t("See the punches")}
-            onClick={() => openPunches(row)}
+            onClick={() => setSheet(row)}
           >
             {text || "—"}
           </Button>
@@ -357,7 +343,21 @@ export function RoundReads({
         </Button>
       );
     },
-    [can.record, t, ask, openPunches],
+    [can.record, t, ask],
+  );
+
+  const openSheet = (row: Record<string, unknown>) => {
+    setSheet(row);
+    return true;
+  };
+  const word = (status: string) => readWord(status, t);
+  const renderValue = React.useCallback(
+    (column: { field: string }, row: Record<string, unknown>) => {
+      if (column.field !== "result") return undefined;
+      const status = String(row.result ?? "");
+      return <ReadVerdict status={status} label={readWord(status, t)} missing={row.missing} owedLabel={t("Controls missing")} />;
+    },
+    [t],
   );
 
   // Typing a run in by hand. Offered to whoever may record, because it is a recording
@@ -376,23 +376,53 @@ export function RoundReads({
       // and `AddReadout` asks — which it does anyway, since the commonest reason to type a
       // read in at all is a run whose round is not the one being looked at.
       content: (close) => <AddReadout round={round ?? undefined} close={close} />,
+      wide: true,
+    });
+  }
+  // On a demo race: a card put together — from a runner or a course, a run of the kind asked
+  // for, changed by hand — and read as a card is, with everything a read sets off.
+  if (can.record && event.demo) {
+    actions.push({
+      key: "compose-card",
+      label: t("Put a card together"),
+      description: t(
+        "Start from a runner or a course and a kind of run, change any punch, and read it: it goes through the reader as a real card does, so the dialogs, the results and the slip all follow.",
+      ),
+      content: (close) => <AddReadout demo round={round ?? undefined} close={close} />,
+      wide: true,
+      demo: true,
     });
   }
 
   return (
     <>
-      {showing ? (
-        <PunchesDialog
-          card={showing.card}
-          punches={showing.punches}
-          readoutId={showing.id || undefined}
-          onMoved={(punches) => setShowing({ ...showing, punches })}
-          onClose={() => setShowing(null)}
+      {merging ? <MergeCards read={merging} onClose={() => setMerging(null)} /> : null}
+      {sheet ? (
+        <RunDialog
+          note={
+            ["UNDECIDED", "SUPERSEDED", "IGNORED"].includes(String(sheet.result ?? ""))
+              ? t(
+                  "This card was read into this round more than once, with different punches. One read carries the result: use this one, ignore it, or — where it was a second run — let both count.",
+                )
+              : undefined
+          }
+          readoutId={String(sheet.id ?? "")}
+          card={String(sheet.card_number ?? "")}
+          name={String(sheet.competitor ?? "")}
+          code={String(sheet.result ?? "")}
+          status={word(String(sheet.result ?? ""))}
+          subtitle={[sheet.category, sheet.stage].map((part) => String(part ?? "")).filter(Boolean).join(" · ")}
+          actions={rowActions(sheet).map((action) => ({ ...action, run: () => action.run(sheet) }))}
+          onClose={() => setSheet(null)}
         />
       ) : null}
       <DataGrid
         {...grid("readouts")}
         title={title}
+        openRow={openSheet}
+        // Who it was heads a phone's card; the card number is how it was found.
+        cardTitle="competitor"
+        renderValue={renderValue}
         // Newest first and nothing to arrange: this is a log, not a table somebody sorts,
         // and the grid's recent mode is exactly that.
         mode="recent"
@@ -424,10 +454,60 @@ export function RoundReads({
         toolbar={
           <>
             <UnclaimedReads round={round} />
+            <UndecidedReads round={round} onOpen={setSheet} />
             {toolbar}
           </>
         }
       />
     </>
+  );
+}
+
+/**
+ * **Cards read twice into a round, with different punches** — a second read waiting for
+ * somebody to say which counts (`UNDECIDED`). Beside the reads nobody claims, and only when
+ * there are some: it was a word in a row, found by whoever happened to scroll past it. A
+ * press opens the read's sheet, where the choice is.
+ */
+function UndecidedReads({ round, onOpen }: { round: string | null; onOpen: (row: Record<string, unknown>) => void }) {
+  const { t, event } = useFormatHost();
+  const filters: Filter[] = [{ field: "result", op: "in", value: ["UNDECIDED"] }];
+  if (round !== null) filters.push({ field: "stage_id", op: "in", value: [round] });
+  const page = useGridPage({ kind: "readouts", eventId: event.id }, { page: 0, size: 50, filters }, "online", "recent");
+  const rows = page.data?.rows ?? [];
+  const total = page.data?.total ?? 0;
+  if (total === 0) return null;
+  return (
+    <StrayAlert
+      count={total}
+      label={t("Read twice, to decide")}
+      title={t("Cards read twice with different punches")}
+      description={t(
+        "The same card was read into the round again and the punches differ: the earlier read keeps the result until somebody says. Open each and choose — use the new read, ignore it, or let both count as two runs.",
+      )}
+    >
+      {(close) => (
+        <ul className="divide-y rounded-md border">
+          {rows.map((row) => (
+            <li key={String(row.id)} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+              <span className="font-medium">{String(row.competitor ?? "—")}</span>
+              <span className="font-mono text-muted-foreground tabular-nums">{String(row.card_number ?? "")}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="ml-auto h-7"
+                onClick={() => {
+                  close();
+                  onOpen(row);
+                }}
+              >
+                {t("Open")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </StrayAlert>
   );
 }

@@ -93,6 +93,50 @@ export function useMoveToLikelyRound(): (row: Record<string, unknown>) => Promis
 }
 
 /**
+ * **Mispunches that are a clean run of another class's course** (`likely_class`) — somebody
+ * who went out in another class and told nobody. Only when there are some. Counting the
+ * round in that class is `onCount`'s: the rounds' dialog, with its map and its minute.
+ */
+export function OtherCourseReads({ round, onCount }: { round: string | null; onCount: (row: Record<string, unknown>) => void }) {
+  const { t, event, can } = useFormatHost();
+  const filters: Filter[] = [{ field: "likely_class_name", op: "not_empty", value: null }];
+  if (round !== null) filters.push({ field: "stage_id", op: "in", value: [round] });
+  const page = useGridPage({ kind: "readouts", eventId: event.id }, { page: 0, size: 50, filters }, "online", "recent");
+  const rows = page.data?.rows ?? [];
+  const total = page.data?.total ?? 0;
+  if (total === 0) return null;
+  return (
+    <StrayAlert
+      count={total}
+      label={t("Ran another class's course")}
+      title={t("Runs that fit another class's course")}
+      description={t(
+        "A mispunch on their own course, and a clean run of another class's: they went out in that class. Count the round in it — the other rounds stay as they are, and there is no overall across two classes.",
+      )}
+    >
+      {() => (
+        <ul className="divide-y rounded-md border">
+          {rows.map((row) => (
+            <li key={String(row.id)} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+              <span className="font-mono tabular-nums">{String(row.card_number ?? "")}</span>
+              <span className="font-medium">{String(row.competitor ?? "")}</span>
+              <span className="text-muted-foreground">
+                {String(row.category ?? "")} → {String(row.likely_class_name ?? "")}
+              </span>
+              {can.manage && row.competitor_id ? (
+                <Button type="button" size="sm" variant="outline" className="ml-auto h-7" onClick={() => onCount(row)}>
+                  {t("Count this round in {class}…", { class: String(row.likely_class_name ?? "") })}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </StrayAlert>
+  );
+}
+
+/**
  * **Reads whose start puts them in another round** than the one they were filed under — only
  * when there are some, beside the other two counters.
  */

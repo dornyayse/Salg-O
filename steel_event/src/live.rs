@@ -146,9 +146,18 @@ async fn live(
     State(services): State<Arc<Services>>,
     Path(eid): Path<String>,
     MaybeAuthUser(claims): MaybeAuthUser,
+    parts: axum::http::request::Parts,
 ) -> ApiResult<impl IntoResponse> {
     let (event, _access) = crate::events_http::authorize_public(&services, &eid, claims.as_ref()).await?;
-    let stream = notices(event.slug);
+    // So many streams to one address and no more: each is a connection held open, and one
+    // address holding thousands is a script, not a venue.
+    let open = Listening::begin(crate::rate_limit::address_of(&parts.headers, &parts.extensions))
+        .ok_or_else(|| crate::http_error::ApiError::TooManyRequests("too many live streams are open from here".into()))?;
+    let stream = notices(event.slug).map(move |notice| {
+        // Held by the stream, so it is let go when the listener goes.
+        let _ = &open;
+        notice
+    });
     Ok((
         // A proxy that buffers or compresses the response holds every notice until it has a
         // page's worth — the browser, which asks for gzip, then saw nothing at all while curl
@@ -160,6 +169,51 @@ async fn live(
         ],
         Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(20))),
     ))
+}
+
+/// Live streams open to one address at once; `STEEL_LIVE_STREAMS_PER_ADDRESS` says otherwise.
+/// Two hundred is a hall of organisers' pages and screens behind one address, several times
+/// over; a results page is not live unless somebody chooses (`docs/SYNC.md`).
+const STREAMS_PER_ADDRESS: usize = 200;
+
+fn listening() -> &'static std::sync::Mutex<std::collections::HashMap<String, usize>> {
+    static OPEN: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, usize>>> = std::sync::OnceLock::new();
+    OPEN.get_or_init(Default::default)
+}
+
+/// One open stream, counted against its address for as long as it is held.
+struct Listening(String);
+
+impl Listening {
+    fn begin(who: String) -> Option<Self> {
+        static AT_MOST: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let at_most = *AT_MOST.get_or_init(|| {
+            std::env::var("STEEL_LIVE_STREAMS_PER_ADDRESS").ok().and_then(|v| v.trim().parse().ok()).filter(|n| *n > 0).unwrap_or(STREAMS_PER_ADDRESS)
+        });
+        Self::begin_within(who, at_most)
+    }
+
+    fn begin_within(who: String, at_most: usize) -> Option<Self> {
+        let mut open = listening().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let count = open.entry(who.clone()).or_insert(0);
+        if *count >= at_most {
+            return None;
+        }
+        *count += 1;
+        Some(Self(who))
+    }
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        let mut open = listening().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(count) = open.get_mut(&self.0) {
+            *count -= 1;
+            if *count == 0 {
+                open.remove(&self.0);
+            }
+        }
+    }
 }
 
 fn notices(slug: String) -> impl Stream<Item = Result<Event, Infallible>> {
@@ -181,6 +235,17 @@ fn notices(slug: String) -> impl Stream<Item = Result<Event, Infallible>> {
 mod tests {
     use super::*;
     use crate::audit::Actor;
+
+    #[test]
+    fn so_many_streams_to_one_address_and_one_ending_makes_room() {
+        let who = || "address:stream-test".to_owned();
+        let (a, b) = (Listening::begin_within(who(), 2).unwrap(), Listening::begin_within(who(), 2).unwrap());
+        assert!(Listening::begin_within(who(), 2).is_none(), "the third from one address");
+        assert!(Listening::begin_within("address:another".into(), 2).is_some(), "another address has its own");
+        drop(a);
+        assert!(Listening::begin_within(who(), 2).is_some(), "one ended, one more may begin");
+        drop(b);
+    }
     use axum::body::Body;
     use axum::http::Request;
     use tower::ServiceExt;

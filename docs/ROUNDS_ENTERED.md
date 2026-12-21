@@ -42,12 +42,7 @@ the total and makes the total OOC — shown, not placed. Teams count only clean 
 
 ## When things change mid-series
 
-- **Class.** Moving an entry records, for each round a read of theirs is in, the class it was
-  run in (`round_classes`, `classesKeptOnClassChange`); a round's results use it before the
-  current class. Each day is a result in the class it was run in; the standings list them in
-  each class they ran in, with that class's days alone, no total and nothing said about the
-  change (`carry_across_classes` adds them up instead). A class corrected before anything was
-  run is simply corrected.
+- **Class.** See *Another class for a round*, below.
 - **Removing a round** is refused while somebody runs it alone; otherwise its id leaves every
   entry's lists and its spare places go.
 - **Two rounds on one day.** A read whose start punch puts it in another round of the same day
@@ -57,6 +52,39 @@ the total and makes the total OOC — shown, not placed. Teams count only clean 
 - **One person entered twice**, once per round (an id a source gave, else name and birth
   year, no round in common): the entries screen offers to merge — one entry, both rounds, the
   second's start rows, checks, typed results, credits and card reads moved over.
+
+## Another class for a round
+
+Somebody runs day one in F21A, finds it too hard, runs day two in F21B and day three in F21A
+again. No rulebook has it and every multi-day race does. `round_classes` holds the class of a
+round run in another than the entry's own (`splits::class_in`); the entry's own class is the
+one most of its rounds are run in (`classMovePlan.ts`, `settled`).
+
+- **Where it is said.** A class changed on the entries screen, once there are several rounds,
+  a draw or counted maps, opens the rounds (`ClassMove.tsx`): which rounds, and what each
+  takes. The same from a row's menu there, and on a round's start list for that round. A write that only changes the class (a script, an import)
+  keeps the old rule: the rounds already run stay in the class they were run in
+  (`classesKeptOnClassChange`).
+- **A trade, after the draw.** A map is printed for a course and a minute drawn for a place,
+  so they take a spare place on the other course — its minute, its map — and the spare place
+  takes theirs. Nobody else moves; neither course's count changes. On the same course the
+  minute stays theirs.
+- **No spare place.** A map left over: they start after the class's last start, one interval
+  on, and the place they leave becomes a spare one. No map left: refused, unless an organiser
+  says a map will be found — then the count goes below nought and the Maps page shows it.
+- **Already run.** Never refused. With a spare place the trade is the same; with none they
+  keep the minute they had.
+- **Results.** Each day is a result in the class it was run in, placed like anybody's. The
+  standings list them in each class they ran in, with that class's days and no total, the
+  reason said (`CLASS_CHANGED`, "Több kategóriában futott") and the other days naming the
+  class they were run in (`class_name`); `carry_across_classes` adds them up instead. The
+  entries screen names them above the list, and their class cell says which round is run
+  where.
+- **Somebody who told nobody.** A mispunch that is a clean run of another class's course says
+  so on the read (`likely_class`, `reads.rs`): an amber counter on the readout screen, and
+  one press opens the rounds on that round and that class. Never acted on by itself.
+- **Heats and finals** are not moved into from here: which heat is the heats' screen's.
+- **One person entered twice**, in two classes: merging keeps each round in its class.
 
 ## After the draw
 

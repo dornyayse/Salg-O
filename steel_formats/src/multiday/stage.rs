@@ -533,7 +533,7 @@ pub fn fill_start_seconds(request: &Request<'_>, stage: &Value, rows: &mut [Valu
         let punched = readouts_for(&theirs, &stage_id, &super::rounds_of(row, &stage_ids))
             .into_iter()
             .find_map(|read| {
-                read.get("punches").and_then(Value::as_array).and_then(|p| punch_time(p, "START"))
+                crate::helpers::punch_time_of(read, "START")
             });
         let allocated = moved
             .get(&id)
@@ -590,10 +590,7 @@ impl StartMinutes {
 /// card rather than observed here, so a laptop syncing a day late cannot reorder somebody's
 /// week.
 fn run_started(readout: &Value) -> i64 {
-    let Some(punches) = readout.get("punches").and_then(Value::as_array) else { return 0 };
-    punch_time(punches, "START")
-        .or_else(|| punches.first().and_then(|p| p.get("timestamp")).and_then(integer))
-        .unwrap_or(0)
+    crate::helpers::started_of(readout).unwrap_or(0)
 }
 
 /// Which of this card's reads belong to `stage_id` — all of them, best chosen later.
@@ -751,19 +748,19 @@ fn score_read(
     rules: &PunchRules,
     with_splits: bool,
 ) -> Scored {
-    let empty = Vec::new();
-    let as_read = readout.get("punches").and_then(Value::as_array).unwrap_or(&empty);
+    let as_read = crate::helpers::punches(readout);
+    let as_read: &[Value] = &as_read;
     // The round's corrections first — clocks, replaced controls — so everything below reads the
     // card as it should have been.
     let corrected;
-    let punches: &Vec<Value> = if rules.is_empty() {
+    let punches: &[Value] = if rules.is_empty() {
         as_read
     } else {
         corrected = rules.apply(as_read);
         &corrected
     };
-    let changed_over;
-    let punches: &Vec<Value> = if team.began.is_none() {
+    let changed_over: Vec<Value>;
+    let punches: &[Value] = if team.began.is_none() {
         punches
     } else {
         changed_over = punches.iter().filter(|p| field(p, "control") != "START").cloned().collect();
@@ -1440,6 +1437,55 @@ fn moved_at_the_start(
         .collect()
 }
 
+/// Each round's results as somebody has already worked them out, by the round's id: its
+/// classes' rows in order ([`stage_rows_by_class`]), legs or no legs.
+pub type Known = std::sync::Arc<std::collections::HashMap<String, Vec<std::sync::Arc<Vec<Value>>>>>;
+
+thread_local! {
+    static KNOWN: std::cell::RefCell<Option<Known>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `work` with `rounds` there to be read by [`rows_without_legs`] instead of worked out
+/// again. **The caller answers for them being the same race**: the results of exactly the
+/// request `work` computes on — which is what a server's snapshot keeps beside its read log
+/// (`reads::known_rounds`), one class brought up to date per card.
+///
+/// For the thread and for the length of `work`, because a format's functions take a
+/// [`Request`] and nothing else, and a board asks for a round's rows several calls down.
+pub fn knowing<T>(rounds: Option<Known>, work: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Known>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            KNOWN.with(|known| *known.borrow_mut() = self.0.take());
+        }
+    }
+    let _restore = Restore(KNOWN.with(|known| known.replace(rounds)));
+    work()
+}
+
+/// A round's rows with no legs on them — [`compute_stage_rows_splitting`] naming nobody —
+/// from what is already known of the round ([`knowing`]) where there is anything.
+///
+/// What the standings and a board are made of. Worked out whole after every card it was two
+/// fifths of a busy server's work on a race of several days, to move one class.
+pub fn rows_without_legs(request: &Request<'_>, stage: &Value) -> Vec<Value> {
+    let known = KNOWN.with(|known| known.borrow().as_ref().and_then(|rounds| rounds.get(&field(stage, "id")).cloned()));
+    match known {
+        Some(classes) => classes
+            .iter()
+            .flat_map(|rows| rows.iter())
+            .map(|row| {
+                let mut row = row.clone();
+                if let Some(legs) = row.get_mut("splits") {
+                    *legs = Value::Array(Vec::new());
+                }
+                row
+            })
+            .collect(),
+        None => compute_stage_rows_splitting(request, stage, &|_| false),
+    }
+}
+
 /// Every stage's rows, keyed by stage id.
 ///
 /// The one place the standings, the chase and the public board get a day's times from, so
@@ -1448,7 +1494,7 @@ pub fn stage_times(request: &Request<'_>) -> std::collections::HashMap<String, V
     // No legs: the standings add times up and never read one.
     ordered_stages(request)
         .into_iter()
-        .map(|stage| (field(stage, "id"), compute_stage_rows_splitting(request, stage, &|_| false)))
+        .map(|stage| (field(stage, "id"), rows_without_legs(request, stage)))
         .collect()
 }
 

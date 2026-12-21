@@ -145,6 +145,95 @@ pub fn wrapped(seconds: i64) -> i64 {
     if seconds < -DAY / 2 { seconds + DAY } else { seconds }
 }
 
+/// Where a read holds its punches **packed**: `[start, first, finish, text]` — the array of
+/// `punches` as JSON text, and before it the three times asked of a card far more often than
+/// its controls are (its START punch, its first punch of any kind, its FINISH punch; `null`
+/// where there is none).
+///
+/// A server holds every read of a race in memory for as long as the race is open, and a punch
+/// as a JSON object costs some forty times its text (a map's node for two fields). So the
+/// host hands a format its reads packed ([`pack`]) and everything that reads a card's punches
+/// asks [`punches`], [`punch_time_of`] or [`started_of`], which take either form. The times
+/// are beside the text because putting a card's reads in order asks each for its start, and
+/// reading the text for that was a fifth of a busy server's work. The browser's reads are
+/// never packed, and nothing a format answers with may be: an answer is made from
+/// [`punches`], not from the read's own field.
+pub const PACKED: &str = "punches_json";
+
+fn packed(read: &Value) -> Option<&[Value]> {
+    read.get(PACKED).and_then(Value::as_array).map(Vec::as_slice).filter(|parts| parts.len() == 4)
+}
+
+/// The punches of a read, in the order the card has them — from `punches`, or from the
+/// packed form ([`PACKED`]). Empty for a read with neither.
+pub fn punches(read: &Value) -> std::borrow::Cow<'_, [Value]> {
+    if let Some(punches) = read.get("punches").and_then(Value::as_array) {
+        return std::borrow::Cow::Borrowed(punches);
+    }
+    let unpacked = packed(read).and_then(|parts| parts[3].as_str()).and_then(|text| serde_json::from_str::<Vec<Value>>(text).ok());
+    std::borrow::Cow::Owned(unpacked.unwrap_or_default())
+}
+
+/// [`punch_time`] of a read's punches, without reading them where the read says the answer
+/// itself — its START and its FINISH, packed.
+pub fn punch_time_of(read: &Value, control: &str) -> Option<i64> {
+    if read.get("punches").is_none()
+        && let Some(parts) = packed(read)
+    {
+        match control {
+            "START" => return parts[0].as_i64(),
+            "FINISH" => return parts[2].as_i64(),
+            _ => {}
+        }
+    }
+    punch_time(&punches(read), control)
+}
+
+/// When the run on a read began: its START punch, or failing that its first punch.
+pub fn started_of(read: &Value) -> Option<i64> {
+    if read.get("punches").is_none()
+        && let Some(parts) = packed(read)
+    {
+        return parts[0].as_i64().or_else(|| parts[1].as_i64());
+    }
+    let punches = punches(read);
+    punch_time(&punches, "START").or_else(|| punches.first().and_then(|p| p.get("timestamp")).and_then(integer))
+}
+
+/// `read` with its punches packed ([`PACKED`]). One without a `punches` array is left alone.
+pub fn pack(mut read: Value) -> Value {
+    let Some(fields) = read.as_object_mut() else { return read };
+    if let Some(punches) = fields.remove("punches") {
+        let text = punches.as_array().and_then(|list| {
+            let time = |found: Option<i64>| found.map(Value::from).unwrap_or(Value::Null);
+            let first = list.first().and_then(|p| p.get("timestamp")).and_then(integer);
+            Some(Value::Array(vec![
+                time(punch_time(list, "START")),
+                time(first),
+                time(punch_time(list, "FINISH")),
+                Value::String(serde_json::to_string(list).ok()?),
+            ]))
+        });
+        match text {
+            Some(packed) => fields.insert(PACKED.to_owned(), packed),
+            None => fields.insert("punches".to_owned(), punches),
+        };
+    }
+    read
+}
+
+/// `read` with its punches as an array again, whichever way it held them.
+pub fn unpacked(read: &Value) -> Value {
+    let list = punches(read).into_owned();
+    let mut read = read.clone();
+    if let Some(fields) = read.as_object_mut()
+        && fields.remove(PACKED).is_some()
+    {
+        fields.insert("punches".to_owned(), Value::Array(list));
+    }
+    read
+}
+
 /// The time of the first punch at `control`, or `None` if the card has none.
 pub fn punch_time(punches: &[Value], control: &str) -> Option<i64> {
     punches

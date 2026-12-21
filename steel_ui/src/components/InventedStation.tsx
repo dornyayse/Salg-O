@@ -3,9 +3,9 @@ import { useLatest } from "@/lib/useLatest";
 import {
   AstroidIcon,
   AlarmClockIcon,
+  UsersIcon,
   CircleAlertIcon,
   CircleCheckIcon,
-  CircleSlash2Icon,
   CreditCardIcon,
   FlagIcon,
   PauseIcon,
@@ -14,6 +14,7 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   DicesIcon,
+  PencilLineIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { useEvent, useSetDemoCards } from "@/api/events";
 import { mirroredDocs } from "@/api/eventSync";
 import { type Entry, unmatchedCard } from "@/api/inventedReads";
 import { useSnackbar } from "notistack";
+import { composeCardHeard, requestComposeCard } from "@/formats/composeCard";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -40,6 +42,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/menu";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FAMILY_NAMES, READ_FAMILIES, type ReadFamily, familyFromNumber } from "@/lib/sportident";
@@ -309,6 +312,7 @@ export function InventedStationDock({
   onOpenStation?: () => void;
 }) {
   const intl = useIntl();
+  const { enqueueSnackbar } = useSnackbar();
   const station = useInventedStation(eventId);
   const canStartedOnly = nativeFormat(pluginId)?.inventsStartedOnly === true;
   // Where the stages overlap the card decides which run is which, so the station gives it its next
@@ -591,6 +595,27 @@ export function InventedStationDock({
             station.running ? "secondary" : "default",
           )}
 
+          {/* A card put together by hand: whose, which course, how it went, punch by punch
+              (`formats/AddReadout`, which the format's screens hold). */}
+          {iconButton(
+            intl.formatMessage({
+              defaultMessage: "Put a card together",
+              description: "Label of the compose-a-card button on the invented-station controls",
+            }),
+            <PencilLineIcon className="size-4" aria-hidden />,
+            () => {
+              if (composeCardHeard()) requestComposeCard();
+              else
+                enqueueSnackbar(
+                  intl.formatMessage({
+                    defaultMessage: "Open one of the race's pages first — the readout list, for instance.",
+                    description: "Notice when the card composer is asked for on a page that cannot show it",
+                  }),
+                  { variant: "info" },
+                );
+            },
+          )}
+
           {/* One clean round. */}
           {iconButton(
             intl.formatMessage({
@@ -637,57 +662,92 @@ export function InventedStationDock({
               ),
           )}
 
-          {/* A finished second run that cost seconds — the outcome a punishment final is
-              *for*, and the only one that produces a charged time to look at. Its own
-              button because waiting for the percentages to throw one is a poor way to check
-              a results board: `secondRunPercent: 100` sends the draw to the runners who have
-              already qualified, and the format varies the charge between one and three.
-
-              Only where a card is run more than once. On a race with one run each there is
-              no second run to ask for and nothing that charges, so the button is not there
-              to be pressed — see `FormatRehearsal`. */}
-          {rounds.length > 1
-            ? iconButton(
-                intl.formatMessage({
-                  defaultMessage: "Read a final that picked up penalties",
-                  description: "Label of the charged-final button on the invented-station controls",
-                }),
-                <CircleSlash2Icon className="size-4" aria-hidden />,
-                () =>
-                  void run(() =>
-                    reads.invent({
-                      startedOnly: canStartedOnly && settings.startedOnly,
-                      outcome: "extra_control",
-                      round,
-                      // Not a preference here but the whole point of the button: draw from
-                      // the runners who are back for their final, since a qualification
-                      // charges nothing and would demonstrate the opposite.
-                      secondRunPercent: 100,
-                    }),
-                  ),
-              )
-            : null}
-
-          {/* Their run, on a card they were never issued — the case the finish has to
-              notice, produced when somebody wants to watch it rather than waiting for the
-              percentage to throw one. Not where cards are not tied: there no card is anybody's,
-              so every run is on "a different card". */}
-          {tied ? iconButton(
-            intl.formatMessage({
-              defaultMessage: "Read a run on a different card",
-              description: "Label of the borrowed-card button on the invented-station controls",
-            }),
-            <CreditCardIcon className="size-4" aria-hidden />,
-            () =>
-              void run(() =>
-                reads.invent({
-                  startedOnly: canStartedOnly && settings.startedOnly,
-                  outcome: "clean",
-                  borrowed: true,
-                  round,
-                }),
-              ),
-          ) : null}
+          {/* **The cards a finish meets less often**, one press each from one menu: on a card
+              they were never issued, retired, with no start punch, empty, nobody's — and,
+              where a card is run more than once, a final that picked up penalties
+              (`secondRunPercent: 100` draws from those back for it). Two buttons before, and
+              four kinds that only the percentages or nothing at all could produce. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="size-9 rounded-full"
+                disabled={busy}
+                aria-label={intl.formatMessage({
+                  defaultMessage: "Read another kind of card",
+                  description: "Label of the menu of less common cards on the invented-station controls",
+                })}
+                title={intl.formatMessage({
+                  defaultMessage: "Read another kind of card",
+                  description: "Label of the menu of less common cards on the invented-station controls",
+                })}
+              >
+                <CreditCardIcon className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" side="top">
+              {(
+                [
+                  // Not where cards are not tied: there every run is on "a different card".
+                  ...(tied
+                    ? [
+                        {
+                          key: "borrowed",
+                          label: intl.formatMessage({
+                            defaultMessage: "Read a run on a different card",
+                            description: "Label of the borrowed-card button on the invented-station controls",
+                          }),
+                          make: { outcome: "clean" as Outcome, borrowed: true },
+                        },
+                      ]
+                    : []),
+                  {
+                    key: "no_finish",
+                    label: intl.formatMessage({ defaultMessage: "Retired: no finish punch", description: "Invented station: a card with no finish punch" }),
+                    make: { outcome: "no_finish" as Outcome },
+                  },
+                  {
+                    key: "no_start_punch",
+                    label: intl.formatMessage({ defaultMessage: "No start punch on the card", description: "Invented station: a card with no start punch" }),
+                    make: { outcome: "no_start_punch" as Outcome },
+                  },
+                  {
+                    key: "empty_card",
+                    label: intl.formatMessage({ defaultMessage: "An empty card", description: "Invented station: a card with nothing on it" }),
+                    make: { outcome: "empty_card" as Outcome },
+                  },
+                  {
+                    key: "unknown_card",
+                    label: intl.formatMessage({ defaultMessage: "A card nobody entered", description: "Invented station: a card no entry holds, with a run nobody made" }),
+                    make: { outcome: "unknown_card" as Outcome },
+                  },
+                  ...(rounds.length > 1
+                    ? [
+                        {
+                          key: "charged",
+                          label: intl.formatMessage({
+                            defaultMessage: "Read a final that picked up penalties",
+                            description: "Label of the charged-final button on the invented-station controls",
+                          }),
+                          make: { outcome: "extra_control" as Outcome, secondRunPercent: 100 },
+                        },
+                      ]
+                    : []),
+                ] as { key: string; label: string; make: { outcome: Outcome; borrowed?: boolean; secondRunPercent?: number } }[]
+              ).map((kind) => (
+                <DropdownMenuItem
+                  key={kind.key}
+                  onSelect={() =>
+                    void run(() => reads.invent({ startedOnly: canStartedOnly && settings.startedOnly, round, ...kind.make }))
+                  }
+                >
+                  {kind.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* The same stick, twice — what happens when somebody reads a card again. */}
           {iconButton(
@@ -800,7 +860,7 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
         </div>
         <p className="text-xs text-muted-foreground">
           <FormattedMessage
-            defaultMessage="The wait before each card is drawn somewhere in this range, so the cards clump and thin out the way they do at a finish."
+            defaultMessage="Drawn from this range each time, so cards clump and thin out as at a finish."
             description="Hint under the invented station's interval range"
           />
         </p>
@@ -825,7 +885,7 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
         />
         <p className="text-xs text-muted-foreground">
           <FormattedMessage
-            defaultMessage="The rest miss a control, take two out of order, or punch a post that is on no course here."
+            defaultMessage="The rest miss a control, swap two, or punch one that is on no course."
             description="Hint under the invented station's correct percentage"
           />
         </p>
@@ -833,6 +893,12 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
 
       {byRunOrder ? <OverlapSettings values={formatSettings} onChange={station.setFormatSettings} /> : null}
 
+      {/* What a rehearsal seldom changes: one line until asked for. */}
+      <details className="rounded-md border px-3 py-2">
+        <summary className="cursor-pointer text-sm text-muted-foreground">
+          <FormattedMessage defaultMessage="Card type, borrowed cards, second runs" description="Invented station settings: the fold holding the less common settings" />
+        </summary>
+        <div className="mt-3 grid gap-4">
       <div className="grid gap-1.5">
         <Label htmlFor="invented-card-family" className="text-xs">
           <FormattedMessage
@@ -865,7 +931,7 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
         </Select>
         <p className="text-xs text-muted-foreground">
           <FormattedMessage
-            defaultMessage="Every card is invented as this type and read from its own memory layout, as a station would read it. Where cards are tied to entries and nobody left holds one, the run is on a borrowed card of the type."
+            defaultMessage="Every card is made as this type and read from its own memory layout."
             description="Hint under the invented station's card type choice"
           />
         </p>
@@ -892,7 +958,7 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
         />
         <p className="text-xs text-muted-foreground">
           <FormattedMessage
-            defaultMessage="Their run, a card no entry holds. The event cannot match it — the notice over the controls tells you whose it was, because you are the one checking whether the software noticed."
+            defaultMessage="Their run on a card no entry holds: the finish has to ask whose it was."
             description="Hint under the invented station's borrowed-card percentage"
           />
         </p>
@@ -918,11 +984,13 @@ export function InventedStationSettings({ eventId, pluginId }: { eventId: string
         />
         <p className="text-xs text-muted-foreground">
           <FormattedMessage
-            defaultMessage="Somebody already read runs again — for a better time, or to put a mispunch right. Which run counts is the round's own rule."
+            defaultMessage="Somebody already read runs again; which run counts is the round's rule."
             description="Hint under the invented station's going-again percentage"
           />
         </p>
       </div>
+        </div>
+      </details>
 
       {tied ? null : (
         <div className="flex items-center gap-2">
@@ -1255,6 +1323,26 @@ function InventedStartDock({
                   intl.formatMessage({
                     defaultMessage: "Nobody starts late enough to arrive early",
                     description: "Notice: the invented start has nobody who could arrive early",
+                  }),
+                  { variant: "info" },
+                );
+            }),
+        )}
+        {button(
+          intl.formatMessage({
+            defaultMessage: "A runner of another lane arrives",
+            description: "Label of the button bringing a runner to a start lane their class is not in",
+          }),
+          <UsersIcon className="size-4" aria-hidden />,
+          () =>
+            void press(async () => {
+              const found = await nextStarter({ otherLane: true });
+              if (found.card) await tick(found.card);
+              else
+                enqueueSnackbar(
+                  intl.formatMessage({
+                    defaultMessage: "Choose a start lane on the Start check screen first, with somebody of another lane still to start",
+                    description: "Notice: the invented start has nobody of another start lane to bring",
                   }),
                   { variant: "info" },
                 );

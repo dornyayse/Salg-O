@@ -149,7 +149,7 @@ function AcceptControlsDialog({ asked, close }: { asked: Asked; close: () => voi
     <Dialog open onOpenChange={(isOpen) => !isOpen && !busy && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{asked.name}</DialogTitle>
+          <DialogTitle>{t("Accept a missing control: {name}", { name: asked.name })}</DialogTitle>
           <DialogDescription>
             {t(
               "Tick a control the station did not record but the runner did visit — a pin punch on the map, a marshal who saw them. It is accepted for this runner in this round only. A control that failed for everybody is taken out of the round among the stage's corrections instead, on the Settings page.",
@@ -185,6 +185,14 @@ function AcceptControlsDialog({ asked, close }: { asked: Asked; close: () => voi
         {asked.legs.length > 0 ? (
           <div className="grid gap-1.5">
             <Label htmlFor="accept-comment">{t("Proof")}</Label>
+            {/* The kinds of proof the rules take, a press each; anything else is typed. */}
+            <div className="flex flex-wrap gap-1.5">
+              {[t("Pin punch on the map"), t("The control unit's own log"), t("A control official saw them"), t("The control was damaged or missing")].map((proof) => (
+                <Button key={proof} type="button" size="sm" variant={comment === proof ? "default" : "outline"} className="h-7" onClick={() => setComment(proof)}>
+                  {proof}
+                </Button>
+              ))}
+            </div>
             <Input
               id="accept-comment"
               value={comment}

@@ -171,6 +171,9 @@ impl Listing {
 
 // ── the history in time order ─────────────────────────────────────────────────
 
+/// How many change-log entries a fill of the time index reads at once.
+const FILL_PAGE: usize = 500;
+
 /// Namespaces this process has seen a complete time index for, so the marker is read once.
 fn indexed() -> &'static std::sync::Mutex<std::collections::HashSet<String>> {
     static INDEXED: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> = std::sync::OnceLock::new();
@@ -201,6 +204,24 @@ impl Core {
             .collect())
     }
 
+    /// A namespace's changes stamped `from` or later, oldest first — `(time-index key relative
+    /// to the namespace, document, time)` — **and the length of its change log at that same
+    /// instant**. From the index's keys alone, which hold all three; no entry is read.
+    pub async fn changes_from_with_count(&self, namespace: &str, from: &str) -> Result<(Vec<(String, String, String)>, usize)> {
+        let ns = super::helpers::db_namespace_prefix(namespace);
+        let prefix = format!("{ns}{}", steel_db::time_index::MARKER);
+        let (keys, count) = self.db.keys_from_with_count(&prefix, &format!("{prefix}{from}"), &format!("{ns}_change:")).await?;
+        let listed = keys
+            .into_iter()
+            .filter_map(|key| {
+                let rel = key.strip_prefix(&ns)?.to_owned();
+                let (ts, target) = steel_db::time_index::parts_of(&rel)?;
+                Some((rel.clone(), target.to_owned(), ts.to_owned()))
+            })
+            .collect();
+        Ok((listed, count))
+    }
+
     /// Makes sure every change in `namespace` has its time-index entry: a namespace written
     /// before the index existed gets one from its entries, once, and is then marked complete
     /// (`steel_db::time_index::COMPLETE`). Writes made meanwhile index themselves, and writing
@@ -209,18 +230,39 @@ impl Core {
         if indexed().lock().map(|known| known.contains(namespace)).unwrap_or(false) {
             return Ok(());
         }
+        // One filling at a time: a race opened by fifteen organisers in one second is still
+        // one namespace to look at, and a fill is a namespace's whole change log read.
+        static FILLING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _one = FILLING.lock().await;
+        if indexed().lock().map(|known| known.contains(namespace)).unwrap_or(false) {
+            return Ok(());
+        }
         let ns = super::helpers::db_namespace_prefix(namespace);
         let marker = format!("{ns}{}", steel_db::time_index::COMPLETE);
         if self.db.get::<Value>(&marker).await?.is_none() {
-            let entries: Vec<(String, Value)> = self.db.get_by_prefix(&format!("{ns}_change:"), "$").await?;
-            let filled = entries.len();
-            for (key, entry) in entries {
-                if let Some((time_key, summary)) = steel_db::time_index::entry_for(&key, &entry) {
-                    self.db.set(&time_key, &summary).await?;
+            // **Counted before it is read.** Every write since the index existed wrote its
+            // entry in the same transaction, so a namespace made since then is complete and
+            // only unmarked — and reading a large race's whole log to find that out was a
+            // quarter of a gigabyte on the first request after it arrived.
+            let counts = self.count_many(&[(namespace, "_change:"), (namespace, steel_db::time_index::MARKER)]).await?;
+            let mut filled = 0;
+            if counts[0] != counts[1] {
+                let keys = self.db.key_names(&format!("{ns}_change:")).await?;
+                for page in keys.chunks(FILL_PAGE) {
+                    let page: Vec<&str> = page.iter().map(String::as_str).collect();
+                    let entries: Vec<Option<Value>> = self.db.mget(&page, "$").await?;
+                    let made: Vec<(String, Value)> = page
+                        .iter()
+                        .zip(entries)
+                        .filter_map(|(key, entry)| steel_db::time_index::entry_for(key, &entry?))
+                        .collect();
+                    filled += made.len();
+                    let triples: Vec<(&str, &str, Value)> = made.iter().map(|(key, summary)| (key.as_str(), "$", summary.clone())).collect();
+                    self.db.mset(&triples).await?;
                 }
+                tracing::info!(namespace, filled, "filled the time index of a namespace's changes");
             }
             self.db.set(&marker, &serde_json::json!({ "filled": filled, "at": super::helpers::now_ts() })).await?;
-            tracing::info!(namespace, filled, "filled the time index of a namespace's changes");
         }
         if let Ok(mut known) = indexed().lock() {
             known.insert(namespace.to_owned());

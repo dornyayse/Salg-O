@@ -25,6 +25,19 @@ online = ["steel_event/online", "steel_core/online"]
 steel_event = { path = "../steel_event", default-features = false, features = ["http", "discovery", "auth"] }
 # The event store needs a Core, on the same backend as the one above.
 steel_core = { path = "../steel_core", default-features = false }
+# The allocator. A server holds whole races in memory and makes and drops a great deal around
+# them; glibc's kept the most a race had ever needed (630 MB for one that needs 380), and a
+# container is killed by what is kept, not by what is in use. jemalloc gives it back
+# (`docs/BENCHMARK.md`, *Memory*). Tuned by `_RJEM_MALLOC_CONF` in the image.
+tikv-jemallocator = { version = "0.8", features = ["profiling"] }
+# Looking inside a running server (`src/profiling.rs`): where its CPU time goes, what the
+# allocator holds, and which code allocated it. Served on a loopback address of its own and
+# only when `STEEL_PROFILE_ADDR` names one — `perf` is not to be had inside a container.
+tikv-jemalloc-ctl = { version = "0.8", features = ["stats"] }
+# Neither draws its own flame graph: the drawing crate (inferno) is CDDL, which this
+# project does not ship. They hand out stacks, and a tool on the reader's machine draws.
+jemalloc_pprof = { version = "0.10", features = ["symbolize"] }
+pprof = { version = "0.15", default-features = false }
 # A finished race's results written into its page for search engines (`src/seo_results.rs`):
 # the Budapest day, and the formats' own helper for its offset.
 steel_formats = { path = "../steel_formats" }
@@ -49,3 +62,7 @@ serde = { workspace = true }
 # A public race's preview picture, drawn as SVG and rendered to PNG (`src/preview.rs`). No
 # system fonts: the two it uses are compiled in.
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
+
+[dev-dependencies]
+# Driving a router in a test (`guard`).
+tower = { version = "0.5", features = ["util"] }

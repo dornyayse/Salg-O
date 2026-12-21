@@ -120,7 +120,15 @@ pub use pairing::{DeviceDescription, PairingState, Pairings};
 #[cfg(feature = "auth")]
 pub mod pairing_http;
 #[cfg(feature = "auth")]
+pub mod feedback;
+#[cfg(feature = "auth")]
+pub mod handoff_token;
+#[cfg(feature = "auth")]
+pub use handoff_token::{attach_handoff_token, HANDOFF_TOKEN_PATH};
+#[cfg(feature = "auth")]
 pub use pairing_http::{attach_pairing, PAIRING_PATH};
+#[cfg(feature = "auth")]
+pub use feedback::{attach_feedback, Tracker, FEEDBACK_PATH};
 
 #[cfg(test)]
 mod tests_rbac;
@@ -227,6 +235,7 @@ pub use google_oauth_http::{attach_google_oauth, GOOGLE_OAUTH_PATH};
 /// goes through it — a client built anywhere else gets the platform verifier, which panics
 /// on Android. See the module header.
 #[cfg(feature = "auth")]
+pub mod compat;
 pub mod http_client;
 #[cfg(feature = "auth")]
 pub mod throttle;
@@ -373,6 +382,8 @@ pub use grid_query::{Direction, Filter, FilterOp, GridPage, GridQuery, GroupCoun
 /// What leaves the server for a caller with no account: the field whitelist every
 /// anonymous read of a public event is put through.
 pub mod public_view;
+#[cfg(feature = "auth")]
+mod public_answers;
 
 /// Work too long to hold a browser open for — inventing a field, drawing a start list.
 /// Runs on the server so a reload cannot stop it half-way.
@@ -582,6 +593,8 @@ pub use super_admin::SuperAdmins;
 // Event + membership routes need both the router (`http`) and the AuthUser extractor.
 #[cfg(feature = "auth")]
 mod http_error;
+#[cfg(feature = "auth")]
+pub mod rate_limit;
 #[cfg(feature = "auth")]
 mod events_http;
 #[cfg(feature = "auth")]

@@ -4,6 +4,8 @@ import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { type GoogleFlow, googleFlow, hasVenueSignIn } from "@/auth/surface";
+import { appleFlow } from "@/auth/apple";
+import { AppleButton } from "@/components/AppleButton";
 import { GoogleButton } from "@/components/GoogleButton";
 import { PairThisDevice } from "@/components/PairThisDevice";
 
@@ -22,10 +24,13 @@ import { PairThisDevice } from "@/components/PairThisDevice";
  */
 export function GoogleSignIn({
   onClick,
+  onApple,
   disabled,
   children,
 }: {
   onClick: () => void;
+  /** Sign in with Apple, offered under Google wherever Apple can go (`auth/apple.ts`). */
+  onApple?: () => void;
   disabled?: boolean;
   children: ReactNode;
 }) {
@@ -80,6 +85,11 @@ export function GoogleSignIn({
       >
         {children}
       </GoogleButton>
+      {onApple && (!hydrated || appleFlow().kind !== "unavailable") ? (
+        <AppleButton onClick={onApple} disabled={disabled || flow.kind === "unavailable"}>
+          <FormattedMessage defaultMessage="Continue with Apple" description="Apple sign-in button label" />
+        </AppleButton>
+      ) : null}
 
       {/* Both app surfaces get the same way out, kept out of the way.
           Google there needs the system browser to open and the deployment to be configured

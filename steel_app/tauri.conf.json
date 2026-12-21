@@ -29,6 +29,10 @@
     }
   },
   "bundle": {
+    "iOS": {
+      "frameworks": ["CoreBluetooth"],
+      "minimumSystemVersion": "15.0"
+    },
     "active": true,
     "targets": ["nsis"],
     "windows": {

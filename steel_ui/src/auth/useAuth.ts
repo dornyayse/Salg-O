@@ -1,3 +1,4 @@
+import { onAMachine } from "@/lib/environment";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -28,6 +29,9 @@ import { getFirebaseAuth } from "@/firebase";
  * `onAuthStateChanged` fires. Keeping `loading` true initially means the server render
  * and the first client render agree, so hydration does not mismatch.
  */
+/** How long a machine's page waits for Firebase to say who is signed in. */
+const AUTH_WAIT_MS = 4_000;
+
 export function useAuthUser() {
   const [user, setUser] = useState<User | null>(() => getFirebaseAuth()?.currentUser ?? null);
   const [loading, setLoading] = useState(true);
@@ -37,13 +41,24 @@ export function useAuthUser() {
     if (!auth) {
       return;
     }
-    return onAuthStateChanged(auth, (u) => {
+    // **On a machine, not for ever.** With a lapsed token Firebase renews it before it says who
+    // is signed in, and on a network that neither answers nor fails that is half a minute of
+    // nothing — on an app whose races are on its own disk. After a few seconds the page goes
+    // on as nobody: the machine's own operator opens its races, and the account arrives when
+    // Firebase does.
+    const giveUp = onAMachine() ? setTimeout(() => setLoading(false), AUTH_WAIT_MS) : undefined;
+    const stop = onAuthStateChanged(auth, (u) => {
+      clearTimeout(giveUp);
       setUser(u);
       setLoading(false);
       // Remembered so the next page load can paint the right nav immediately instead
       // of waiting for this callback again.
       rememberSignedIn(Boolean(u));
     });
+    return () => {
+      clearTimeout(giveUp);
+      stop();
+    };
   }, []);
 
   return { user, loading };
@@ -301,6 +316,10 @@ export function authErrorId(error: unknown): string {
       return "unauthorizedDomain";
     case "auth/network-request-failed":
       return "networkError";
+    // One account per email: somebody who signed up with Google picks Apple with the same
+    // address (or the other way round).
+    case "auth/account-exists-with-different-credential":
+      return "otherWayIn";
     // Not Firebase's: raised by `signInWithGoogle` where the surface cannot offer it at all
     // (`auth/surface.ts`). Carried through the same channel so every screen that renders an
     // auth failure renders these without knowing about them.

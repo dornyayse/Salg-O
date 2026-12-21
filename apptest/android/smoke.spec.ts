@@ -47,9 +47,11 @@ test("its server is this build", async () => {
   expect(answer.version).toBe(VERSION);
 });
 
-test("it opens on the races kept on this phone", async () => {
+test("it opens on the races page", async () => {
   await page.goto("http://localhost:1421/");
-  await expect(page.locator("h1").first()).toHaveText(/^(Ezen a gépen|On this machine)$/);
+  // No visible heading since the bar names the page; its name is still the page's `h1`.
+  await expect(page.locator("h1").first()).toHaveText(/^(Versenyek|Események|Events)$/);
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/events");
 });
 
 test("pulling the page down from the top refreshes it", async () => {

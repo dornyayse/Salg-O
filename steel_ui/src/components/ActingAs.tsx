@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage } from "react-intl";
 
-import { ORGS_PATH, onCloud, type OrgRole, type OrgSummary, type PublicOrgSummary, PUBLIC_ORGS_PATH } from "@/api/orgs";
+import { fetchOrgs, fetchPublicOrgs, type OrgRole } from "@/api/orgs";
 import { OrgRoleName } from "@/components/orgs";
 import { ADMINISTRATOR } from "@/lib/actingOrg";
 
@@ -13,12 +13,12 @@ import { ADMINISTRATOR } from "@/lib/actingOrg";
 export function ActingAs({ orgId, role }: { orgId?: string | null; role?: OrgRole | null }) {
   const mine = useQuery({
     queryKey: ["orgs"] as const,
-    queryFn: async () => (await (await onCloud()).get<OrgSummary[]>(ORGS_PATH)).data,
+    queryFn: fetchOrgs,
     enabled: Boolean(orgId),
   });
   const known = useQuery({
     queryKey: ["public-orgs"] as const,
-    queryFn: async () => (await (await onCloud()).get<PublicOrgSummary[]>(PUBLIC_ORGS_PATH)).data,
+    queryFn: fetchPublicOrgs,
     enabled: Boolean(orgId),
   });
   if (!orgId) return null;

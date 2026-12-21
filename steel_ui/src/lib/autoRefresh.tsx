@@ -75,6 +75,15 @@ const NEVER_REFRESHED = [
   // A slip's layout keeps its own five-minute check and a button (`api/printTemplates`).
   "print-template",
   "print-templates",
+  // **Who is looking, not what is happening**: the person's own details, picture, settings and
+  // printing, and their organisation's. Each changes when they change it, which invalidates
+  // it then; on the clock they were twelve of the twenty-one requests an idle race page made
+  // a minute.
+  "my-details",
+  "my-avatar",
+  "preferences",
+  "printing",
+  "org-profile",
 ];
 
 interface RefreshClock {
@@ -142,6 +151,9 @@ export function RefreshProvider({ children }: { children: React.ReactNode }) {
         // An open event's own data is its sync's to refresh — one request on the listener
         // below, rather than every query of it at once (`api/eventSync`).
         if (syncedQuery(query.queryKey, EVENT_DATA)) return false;
+        // The list of the person's organisations, as the bar names them: the same kind of
+        // thing. An organisation's own page (`["orgs", id]`) still follows the clock.
+        if (head === "orgs" && query.queryKey.length === 1) return false;
         return typeof head === "string" ? !NEVER_REFRESHED.includes(head) : true;
       },
     });
@@ -243,9 +255,16 @@ export function useOnRefresh(
   // **Told, rather than asking** (`api/raceLive`): where the page keeps no copy of the event —
   // the public results page — a change pushed on the race's stream reloads at once. Where it
   // does, the copy's own sync follows the stream (`EventSync`) and the change arrives below.
-  useRaceChanges(eventHandle ?? "", () => {
-    if (eventHandle && !isSynced(eventHandle)) latest.current();
-  });
+  // Only where somebody chose it: a results page follows the clock unless an organiser
+  // switched live on for it (`LiveKind`), so a crowd of spectators holds no connections.
+  useRaceChanges(
+    eventHandle ?? "",
+    () => {
+      if (eventHandle && !isSynced(eventHandle)) latest.current();
+    },
+    1000,
+    "results",
+  );
   React.useEffect(
     () =>
       eventHandle

@@ -9,9 +9,14 @@ import {
 } from "@/api/readouts";
 import { requestErrorText } from "@/components/RequestError";
 import { ValuePicker } from "@/components/DataGrid/ValuePicker";
+import { ChevronDownIcon, ChevronUpIcon, DicesIcon, XIcon } from "lucide-react";
+
+import { type InventedCard, readInventedCard, unmatchedCard } from "@/api/inventedReads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 import { useReadoutRounds } from "@/components/ReadoutRouting";
 
@@ -49,6 +54,9 @@ import { hexId } from "@/lib/randomId";
  * spreadsheet, a message from the finish — and re-typing forty controls is how a transcription
  * error gets in. Switching carries the work across, so neither is a dead end.
  */
+
+/** The course picker's "none named": a `Select` has no empty value. */
+const OWN_COURSE = "-";
 
 /** The round this dialog will file a read under. Empty is "not yet chosen". */
 type Round = string;
@@ -210,7 +218,27 @@ interface Entry {
   category_id?: string;
 }
 
-export function AddReadout({ round, close }: { round?: Round; close: () => void }) {
+/** A course, as far as starting a read from one needs. */
+interface CourseDoc {
+  id: string;
+  stage_id?: string;
+  number?: number;
+  name?: string;
+  course_name?: string;
+  category_ids?: string[];
+}
+
+/** The runs a demo can put on a card (`multiday::invent`); `slow` is a clean one, far too slow. */
+const RUNS = ["clean", "missing_control", "wrong_order", "extra_control", "no_finish", "no_start_punch", "slow", "empty_card"] as const;
+
+/**
+ * `demo`: **a card put together to be read** — the same form, started from a runner or a
+ * course with a run of the kind chosen, changed by hand at will, and then read as a card is:
+ * through the station's decoder, so the round gate, the dialogs a read raises and the slip all
+ * happen (`readInventedCard`). Outside a demo the start is the course's controls with the
+ * times left to be typed, and the read is stored as typed.
+ */
+export function AddReadout({ round, close, demo = false }: { round?: Round; close: () => void; demo?: boolean }) {
   const intl = useIntl();
   const { api, event, t } = useFormatHost();
   const sync = useSyncReadouts();
@@ -247,6 +275,12 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<unknown>(null);
   const [problem, setProblem] = React.useState<string | null>(null);
+  // Where the read starts from: a course named outright ("" is the runner's own, or any), and
+  // in a demo how the run went.
+  const [courses, setCourses] = React.useState<CourseDoc[]>([]);
+  const [courseId, setCourseId] = React.useState("");
+  const [run, setRun] = React.useState<(typeof RUNS)[number]>("clean");
+  const [filling, setFilling] = React.useState(false);
 
   // The same two collections `AssignReads` loads, and loaded here for the same reason: the
   // picker is the only way to say whose run this is, and a card typed by hand very often has
@@ -254,11 +288,13 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [people, categories] = await Promise.all([
+      const [people, categories, laid] = await Promise.all([
         api.list<Entry>("competitors"),
         api.list<{ id: string; name?: string }>("categories"),
+        api.list<CourseDoc>("courses").catch(() => [] as CourseDoc[]),
       ]);
       if (cancelled) return;
+      setCourses(laid);
       setEntries(people);
       setClasses(Object.fromEntries(categories.map((c) => [c.id, c.name ?? c.id])));
     })();
@@ -281,6 +317,81 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
   );
 
   const patch = (change: Partial<Draft>) => setDraft((current) => ({ ...current, ...change }));
+
+  // The round the read is for, as far as it is known yet: its courses are the ones on offer.
+  const roundNow = draft.round || round || (rounds.length === 1 ? rounds[0]?.id : "") || "";
+  const coursesHere = courses
+    .filter((course) => !roundNow || !course.stage_id || course.stage_id === roundNow)
+    .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
+  const courseLabel = (course: CourseDoc) => {
+    const name = course.course_name || course.name || (course.number != null ? String(course.number) : course.id);
+    const on = (course.category_ids ?? []).map((id) => classes[id] ?? id).join(", ");
+    return on ? `${name} · ${on}` : name;
+  };
+  const runLabel: Record<(typeof RUNS)[number], string> = {
+    clean: t("A clean run"),
+    missing_control: t("A control missed"),
+    wrong_order: t("Two controls the wrong way round"),
+    extra_control: t("An extra control, not on the course"),
+    no_finish: t("Retired: no finish punch"),
+    no_start_punch: t("No start punch"),
+    slow: t("Clean, but far over the time limit"),
+    empty_card: t("An empty card"),
+  };
+
+  /**
+   * Starts the read from the runner or the course chosen: the course's controls in order — and
+   * in a demo a whole run of the kind asked for, times and all, on their card. Made by the
+   * format, which is what knows the course (`invent_readout`); nothing is stored by asking.
+   */
+  const fill = async () => {
+    setFilling(true);
+    setProblem(null);
+    setError(null);
+    try {
+      const who = (entries ?? []).find((entry) => entry.id === draft.runner);
+      const typed = draft.card.trim();
+      // A card to make the run on: the one typed, theirs, or — nobody's run — one no entry holds.
+      const card = typed || String(who?.si_card ?? "").trim() || unmatchedCard((entries ?? []) as never);
+      const answer = await api.call<{ readout?: { card_number?: string; punches?: ReadoutPunch[] } }>("invent_readout", {
+        outcome: demo && run !== "slow" ? run : "clean",
+        ...(demo && run === "slow" ? { pace_percent: 900 } : {}),
+        ...(who ? { competitor_id: who.id } : { nobody: true }),
+        ...(courseId ? { course_id: courseId } : {}),
+        card_number: card,
+        seed: Math.floor(Math.random() * 1_000_000),
+        ...(roundNow ? { stage_id: roundNow } : {}),
+      });
+      const punches = answer.readout?.punches ?? [];
+      const at = (control: string) => {
+        const punch = punches.find((p) => p.control === control);
+        return demo && punch ? timeOfDay(punch.timestamp) : "";
+      };
+      setDraft((current) => ({
+        ...current,
+        // Outside a demo only a real number goes in: theirs, or the one already typed.
+        card: demo ? card : typed || String(who?.si_card ?? "").trim(),
+        specials: demo ? { CLEAR: "", CHECK: "", START: at("START"), FINISH: at("FINISH") } : current.specials,
+        controls: punches
+          .filter((p) => !(SPECIALS as readonly string[]).includes(p.control))
+          .map((p) => ({ code: p.control, at: demo ? timeOfDay(p.timestamp) : "" })),
+      }));
+      setMode("fields");
+    } catch (e) {
+      setError(e);
+    } finally {
+      setFilling(false);
+    }
+  };
+
+  /** A row moved one place: the order is what the card says, so it can be said wrong on purpose. */
+  const moveControl = (index: number, by: number) => {
+    const to = index + by;
+    if (to < 0 || to >= draft.controls.length) return;
+    const controls = [...draft.controls];
+    [controls[index], controls[to]] = [controls[to], controls[index]];
+    patch({ controls });
+  };
 
   /** Moving between the two boxes carries the work across, in whichever direction. */
   const showJson = () => {
@@ -336,10 +447,12 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
       current = back;
     }
 
-    if (asked && !current.round) return t("Choose which round this run was.");
+    if (asked && !current.round && !demo) return t("Choose which round this run was.");
     const built = punchesOf(current);
     if (!("punches" in built)) return complain(built);
-    if (built.punches.length === 0) return t("A read with no punches on it records nothing.");
+    // An empty card is a thing a finish meets, and a demo may hand one in.
+    if (built.punches.length === 0 && !demo) return t("A read with no punches on it records nothing.");
+    if (demo && !current.card.trim()) return t("A card has a number: type one, or start from a runner.");
     // One of the two, because a read has to be findable by *something*. The card number is
     // how every other read finds its runner; naming the runner outright is the other way,
     // and it is the one a run typed in from paper usually has.
@@ -368,6 +481,17 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
     setProblem(null);
     setError(null);
     try {
+      if (demo) {
+        // The card with exactly these punches, and its memory, read as a card on the cable is.
+        const card = String(readout.card_number ?? "");
+        const answer = await api.call<InventedCard>("invent_readout", {
+          exact: { card_number: card, punches: readout.punches },
+          ...(readout.stage_id ? { stage_id: readout.stage_id } : {}),
+        });
+        await readInventedCard(event.id, "online", answer, card, (readouts) => sync.mutateAsync({ eventId: event.id, readouts }));
+        close();
+        return;
+      }
       const sent = await sync.mutateAsync({ eventId: event.id, readouts: [readout] });
       // Queued for the machine running the race: not in any copy this screen reads yet, so
       // the check below would call it a duplicate. The outbox banner follows it from here.
@@ -401,6 +525,7 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
 
   const roundButton = (value: Round, label: string) => (
     <Button
+      key={value}
       type="button"
       size="sm"
       variant={draft.round === value ? "default" : "outline"}
@@ -410,42 +535,20 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
     </Button>
   );
 
-  const specialField = (special: Special, label: string, hint: string) => (
+  const specialField = (special: Special, label: string) => (
     <div className="grid gap-1.5">
       <Label className="text-xs">{label}</Label>
       <Input
         className="h-9 font-mono tabular-nums"
         placeholder="13:04:37"
         value={draft.specials[special]}
-        onChange={(e) =>
-          patch({ specials: { ...draft.specials, [special]: e.currentTarget.value } })
-        }
+        onChange={(e) => patch({ specials: { ...draft.specials, [special]: e.currentTarget.value } })}
       />
-      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={mode === "fields" ? "default" : "outline"}
-          onClick={showFields}
-        >
-          {t("Fields")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={mode === "json" ? "default" : "outline"}
-          onClick={showJson}
-        >
-          {t("JSON")}
-        </Button>
-      </div>
-
       {mode === "json" ? (
         <div className="grid gap-1.5">
           <textarea
@@ -463,54 +566,96 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
         </div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label className="text-xs">{t("Card number")}</Label>
-              <Input
-                className="h-9 font-mono tabular-nums"
-                value={draft.card}
-                autoFocus
-                onChange={(e) => patch({ card: e.currentTarget.value })}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t("The stick this run was made on, if there was one.")}
-              </p>
+          {/* **Where it starts from.** Somebody, a course, or neither — and one press puts the
+              course's controls in, so what is typed is the times and what went differently. */}
+          <div className={cn("grid gap-3 rounded-md border p-3", demo && "border-demo/40 bg-demo/5")}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label className="text-xs">{demo ? t("Whose run") : t("Whose run was this?")}</Label>
+                {entries === null ? (
+                  <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
+                ) : (
+                  <ValuePicker
+                    value={draft.runner}
+                    options={options}
+                    placeholder={demo ? t("Nobody in particular") : t("Let the card number decide…")}
+                    onSelect={(runner) => patch({ runner })}
+                  />
+                )}
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-xs">{t("Course")}</Label>
+                <Select value={courseId || OWN_COURSE} onValueChange={(id) => setCourseId(id === OWN_COURSE ? "" : id)}>
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={OWN_COURSE}>{draft.runner ? t("Their own class's") : t("Any course of the round")}</SelectItem>
+                    {coursesHere.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {courseLabel(course)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {demo ? (
+                <div className="grid gap-1.5 sm:col-span-2">
+                  <Label className="text-xs">{t("How the run went")}</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {RUNS.map((kind) => (
+                      <Button key={kind} type="button" size="sm" variant={run === kind ? "default" : "outline"} className="h-7" onClick={() => setRun(kind)}>
+                        {runLabel[kind]}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
-            <div className="grid gap-1.5">
-              <Label className="text-xs">{t("Whose run was this?")}</Label>
-              {entries === null ? (
-                <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
-              ) : (
-                <ValuePicker
-                  value={draft.runner}
-                  options={options}
-                  placeholder={t("Let the card number decide…")}
-                  onSelect={(runner) => patch({ runner })}
-                />
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t("Choosing somebody here beats the card number, exactly as it does on a read from a station.")}
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant={demo ? "demo" : "outline"} disabled={filling || entries === null} loading={filling} onClick={() => void fill()}>
+                {demo ? t("Fill in the card") : t("Put the course's controls in")}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {demo
+                  ? t("Everything below can be changed before the card is read.")
+                  : t("The controls in order; the times are yours to type.")}
+              </span>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {specialField(
-              "START",
-              t("Start"),
-              t("What this round's time is counted from, and what decides which run came first."),
-            )}
-            {specialField("FINISH", t("Finish"), t("What the time is counted to."))}
-            {specialField("CHECK", t("Check"), t("Only if you have it — nothing is computed from it."))}
-            {specialField("CLEAR", t("Clear"), t("Likewise."))}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="col-span-2 grid gap-1.5 sm:col-span-1">
+              <Label className="text-xs">{t("Card number")}</Label>
+              <div className="flex gap-1.5">
+                <Input className="h-9 font-mono tabular-nums" inputMode="numeric" value={draft.card} onChange={(e) => patch({ card: e.currentTarget.value })} />
+                {demo ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 shrink-0"
+                    title={t("A card no entry holds")}
+                    aria-label={t("A card no entry holds")}
+                    onClick={() => patch({ card: unmatchedCard((entries ?? []) as never) })}
+                  >
+                    <DicesIcon className="size-4" aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            {specialField("START", t("Start"))}
+            {specialField("FINISH", t("Finish"))}
           </div>
 
           <div className="grid gap-2">
             <Label className="text-xs">{t("Controls, in the order they were punched")}</Label>
             {draft.controls.map((control, index) => (
-              <div key={index} className="flex items-center gap-2">
+              <div key={index} className="flex items-center gap-1.5">
+                <span className="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{index + 1}</span>
                 <Input
-                  className="h-9 w-24 font-mono tabular-nums"
+                  className="h-9 w-20 font-mono tabular-nums"
+                  inputMode="numeric"
                   placeholder={t("Code")}
                   value={control.code}
                   onChange={(e) => {
@@ -520,7 +665,7 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
                   }}
                 />
                 <Input
-                  className="h-9 flex-1 font-mono tabular-nums"
+                  className="h-9 min-w-0 flex-1 font-mono tabular-nums"
                   placeholder="13:04:37"
                   value={control.at}
                   onChange={(e) => {
@@ -529,35 +674,48 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
                     patch({ controls });
                   }}
                 />
+                <Button type="button" size="sm" variant="ghost" className="h-9 px-2" disabled={index === 0} aria-label={t("Move up")} onClick={() => moveControl(index, -1)}>
+                  <ChevronUpIcon className="size-4" aria-hidden />
+                </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-label={t("Remove this control")}
-                  onClick={() =>
-                    patch({ controls: draft.controls.filter((_, i) => i !== index) })
-                  }
+                  className="h-9 px-2"
+                  disabled={index === draft.controls.length - 1}
+                  aria-label={t("Move down")}
+                  onClick={() => moveControl(index, 1)}
                 >
-                  ✕
+                  <ChevronDownIcon className="size-4" aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-9 px-2"
+                  aria-label={t("Remove this control")}
+                  onClick={() => patch({ controls: draft.controls.filter((_, i) => i !== index) })}
+                >
+                  <XIcon className="size-4" aria-hidden />
                 </Button>
               </div>
             ))}
-            <div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => patch({ controls: [...draft.controls, { code: "", at: "" }] })}
-              >
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => patch({ controls: [...draft.controls, { code: "", at: "" }] })}>
                 {t("Add a control")}
               </Button>
+              <span className="text-xs text-muted-foreground">{t("Kept in this order, not sorted by time: the order is what is judged.")}</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "The order is the evidence: a control punched out of turn is a control taken out of turn, and sorting these by time would hide the one thing the punches are being read for. Every control needs a time — a punch without one is not something a card can hold.",
-              )}
-            </p>
           </div>
+
+          <details className="rounded-md border px-3 py-2 text-sm">
+            <summary className="cursor-pointer text-muted-foreground">{t("Clear and check")}</summary>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              {specialField("CLEAR", t("Clear"))}
+              {specialField("CHECK", t("Check"))}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{t("Only if you have them — nothing is computed from either.")}</p>
+          </details>
         </>
       )}
 
@@ -588,12 +746,16 @@ export function AddReadout({ round, close }: { round?: Round; close: () => void 
         </p>
       ) : null}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {/* The same document as text, for times that already exist somewhere else. */}
+        <Button type="button" size="sm" variant="ghost" className="mr-auto text-muted-foreground" onClick={mode === "json" ? showFields : showJson}>
+          {mode === "json" ? t("Fields") : t("JSON")}
+        </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={close}>
           {t("Cancel")}
         </Button>
-        <Button type="button" disabled={busy} loading={busy} onClick={() => void submit()}>
-          {t("Add the read")}
+        <Button type="button" variant={demo ? "demo" : "default"} disabled={busy} loading={busy} onClick={() => void submit()}>
+          {demo ? t("Read the card") : t("Add the read")}
         </Button>
       </div>
     </div>

@@ -44,7 +44,7 @@ import { cn } from "@/lib/utils";
 import { useCollection } from "./common";
 import { useFormatHost } from "./context";
 import { EventFacts, type Identity, type Shown } from "./EventFacts";
-import { correctionsOf } from "./multiday/corrections";
+import { correctionsOf } from "./multiday/correctionFields";
 import { SetToNowButton } from "./multiday/setToNow";
 import { type RoundDoc, roundAnswers, roundPatch } from "./roundAnswers";
 import { StagePanel } from "./StagePanel";

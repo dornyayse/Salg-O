@@ -21,7 +21,8 @@ import {
   CalendarCheckIcon,
 } from "lucide-react";
 import { useSnackbar } from "notistack";
-import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -29,6 +30,8 @@ import {
   canManage,
   type EventsSort,
   type EventSummary,
+  eventsQueryParams,
+  fetchEventsPage,
   useDeleteEventWhereItLives,
   useDuplicateEvent,
   useEventsInPeriod,
@@ -36,6 +39,8 @@ import {
 } from "@/api/events";
 import { type EventWhere, useMachineEvents } from "@/api/machineEvents";
 import { can } from "@/lib/environment";
+import { type EventState, eventState, isoToday } from "@/lib/eventState";
+import { recentEvents } from "@/lib/recentEvents";
 import { useOrgs, usePublicOrgs } from "@/api/orgs";
 import { Boundary } from "@/components/Boundary";
 import { useConfirm } from "@/components/Confirm";
@@ -147,6 +152,9 @@ function EventsIndexPage() {
         <h1 className="sr-only">
           <FormattedMessage defaultMessage="Events" description="Events page heading" />
         </h1>
+        <Boundary fallback={null}>
+          <MyEvents />
+        </Boundary>
         <Boundary>
           <ListForWhoever />
         </Boundary>
@@ -155,6 +163,177 @@ function EventsIndexPage() {
     </div>
   );
 }
+
+/** A race's state as the mark a row carries, in the reader's language. */
+function StateMark({ state }: { state: EventState }) {
+  const tone: Record<EventState, string> = {
+    today: "border-transparent bg-emerald-600/15 text-emerald-800 dark:text-emerald-300",
+    announced: "border-transparent bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    preparing: "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    over: "border-transparent bg-muted text-muted-foreground",
+    undated: "border-dashed text-muted-foreground",
+  };
+  return (
+    <Badge variant="outline" className={tone[state]}>
+      {state === "today" ? (
+        <FormattedMessage defaultMessage="On today" description="Events list, a race's state: it is run today" />
+      ) : state === "announced" ? (
+        <FormattedMessage defaultMessage="Announced" description="Events list, a race's state: published and still to come" />
+      ) : state === "preparing" ? (
+        <FormattedMessage defaultMessage="In preparation" description="Events list, a race's state: still to come and not published yet" />
+      ) : state === "over" ? (
+        <FormattedMessage defaultMessage="Over" description="Events list, a race's state: its last day has passed" />
+      ) : (
+        <FormattedMessage defaultMessage="No date" description="Events list, a race's state: no day set yet" />
+      )}
+    </Badge>
+  );
+}
+
+/**
+ * **The reader's own races, above the calendar** — the calendar is every published race, read
+ * by its dates, and an organiser opening this page is looking for theirs: the one on today or
+ * next, the ones they opened lately on this device (`lib/recentEvents`), then the rest that
+ * are theirs or their organisations' (`involved`), the past folded away.
+ *
+ * **In the app this is the start page**, and it is also where the machine's own copies are:
+ * every race held here is listed whoever's it is — one kept on this machine only has no other
+ * list to be in, and a race with no date is in no month of the calendar. Each row says where
+ * it lives; with the cloud switched off or not answering, the machine's are what there is,
+ * and the page says so.
+ */
+function MyEvents() {
+  const { user, loading } = useAuthUser();
+  if (loading) return null;
+  // Organisations' names need an account to ask with; a machine with nobody signed in still
+  // lists its own races, unnamed.
+  return user ? <MyEventsNamed /> : <MyEventsList names={NO_NAMES} />;
+}
+
+function MyEventsNamed() {
+  const orgs = useOrgs();
+  const publicOrgs = usePublicOrgs();
+  const names = useMemo(
+    () => new Map<string, string>([...publicOrgs.data.map((o): [string, string] => [o.id, o.name]), ...orgs.data.map((o): [string, string] => [o.id, o.name])]),
+    [orgs.data, publicOrgs.data],
+  );
+  return <MyEventsList names={names} />;
+}
+
+function MyEventsList({ names }: { names: Map<string, string> }) {
+  const { user, loading } = useAuthUser();
+  const inApp = can.seeBothEventLists();
+  const signedIn = Boolean(user);
+  const now = useNow();
+  const today = isoToday(new Date(now));
+  const [hereOnly, setHereOnly] = useState(false);
+  const [recent] = useState(recentEvents);
+
+  // The app's own server lists what the machine holds; the cloud is asked for the reader's.
+  const mine = useQuery({
+    queryKey: ["events", "online", "mine", inApp ? "machine" : "involved"],
+    enabled: inApp || signedIn,
+    staleTime: 30_000,
+    queryFn: async () =>
+      (await fetchEventsPage("online", eventsQueryParams(inApp ? { all: true } : { all: true, involved: true }))).items,
+  });
+  const cloudAsked = useMemo(() => ({ all: true, involved: true }), []);
+  const machine = useMachineEvents(mine.data ?? NO_EVENTS, inApp && signedIn, cloudAsked);
+
+  if (loading || (!inApp && !signedIn) || mine.isPending) return null;
+  const all = (inApp ? machine.events : (mine.data ?? [])).filter((event) => !hereOnly || machine.here.has(event.id));
+  if (all.length === 0 && !inApp) return null;
+
+  const first = (event: EventSummary) => event.days?.first ?? event.date ?? "";
+  const byDay = (a: EventSummary, b: EventSummary) => first(a).localeCompare(first(b)) || a.name.localeCompare(b.name);
+  const stateOf = (event: EventSummary) => eventState(event, today);
+  const onToday = all.filter((event) => stateOf(event) === "today").sort(byDay);
+  const coming = all.filter((event) => ["announced", "preparing"].includes(stateOf(event))).sort(byDay);
+  const undated = all.filter((event) => stateOf(event) === "undated").sort((a, b) => a.name.localeCompare(b.name));
+  const past = all.filter((event) => stateOf(event) === "over").sort((a, b) => byDay(b, a));
+  // Now and next: everything on today, and the nearest still to come.
+  const lead = [...onToday, ...coming.slice(0, 1)];
+  const led = new Set(lead.map((event) => event.id));
+  const opened = recent
+    .map((key) => all.find((event) => event.id === key || event.slug === key))
+    .filter((event): event is EventSummary => Boolean(event) && !led.has(event!.id))
+    .slice(0, 5);
+  const shown = new Set([...led, ...opened.map((event) => event.id)]);
+  const rest = [...coming, ...undated].filter((event) => !shown.has(event.id));
+  const earlier = past.filter((event) => !shown.has(event.id));
+
+  const rows = (list: EventSummary[]) =>
+    list.map((event, i) => (
+      <EventRow
+        key={event.id}
+        event={event}
+        orgName={organisationOf(event, names)}
+        where={inApp ? machine.where.get(event.id) : undefined}
+        fetchFirst={inApp && !machine.here.has(event.id)}
+        striped={i % 2 === 1}
+        state={<StateMark state={stateOf(event)} />}
+      />
+    ));
+  const part = (title: React.ReactNode, list: EventSummary[]) =>
+    list.length === 0 ? null : (
+      <section className="grid gap-2">
+        <h3 className="px-1 text-xs font-semibold tracking-wider text-primary uppercase">{title}</h3>
+        <MonthCard>{rows(list)}</MonthCard>
+      </section>
+    );
+  // The cloud's half is missing: said, so a short list is not read as "that is all there is".
+  const cloudMissing = inApp && signedIn && !machine.cloudReachable;
+
+  return (
+    <section className="mb-8 grid gap-4" aria-labelledby="my-events">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="my-events" className="text-lg font-semibold">
+          {inApp ? (
+            <FormattedMessage defaultMessage="My races, and this machine's" description="Events page, in the app: heading of the reader's own races and the machine's copies" />
+          ) : (
+            <FormattedMessage defaultMessage="My races" description="Events page: heading of the reader's own races, above the calendar" />
+          )}
+        </h2>
+        {inApp ? (
+          <Button type="button" size="sm" variant={hereOnly ? "default" : "outline"} className="ml-auto h-7" aria-pressed={hereOnly} onClick={() => setHereOnly(!hereOnly)}>
+            <FormattedMessage defaultMessage="On this machine" description="Events page, in the app: narrows the reader's races to the ones held on this machine" />
+          </Button>
+        ) : null}
+      </div>
+      {cloudMissing ? (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+          <FormattedMessage
+            defaultMessage="The cloud is not being asked or is not answering, so only the races held on this machine are listed. They open and work as they are."
+            description="Events page, in the app: the cloud's races are missing from the list"
+          />
+        </p>
+      ) : null}
+      {all.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <FormattedMessage defaultMessage="No race is held on this machine yet. Create one, or open one from the calendar below." description="Events page, in the app: nothing local and nothing of the reader's" />
+        </p>
+      ) : null}
+      {part(<FormattedMessage defaultMessage="Now and next" description="Events page: the reader's race on today and the nearest to come" />, lead)}
+      {part(<FormattedMessage defaultMessage="Opened lately" description="Events page: races opened on this device, newest first" />, opened)}
+      {part(<FormattedMessage defaultMessage="Coming up" description="Events page: the rest of the reader's races still to come" />, rest)}
+      {earlier.length > 0 ? (
+        <details className="group">
+          <summary className="cursor-pointer px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <FormattedMessage defaultMessage="Earlier ({count})" description="Events page: the reader's past races, folded" values={{ count: earlier.length }} />
+          </summary>
+          <div className="mt-2">
+            <MonthCard>{rows(earlier)}</MonthCard>
+          </div>
+        </details>
+      ) : null}
+      <h2 className="mt-4 text-lg font-semibold">
+        <FormattedMessage defaultMessage="Calendar" description="Events page: heading of the calendar of every published race, under the reader's own" />
+      </h2>
+    </section>
+  );
+}
+
+const NO_EVENTS: EventSummary[] = [];
 
 /**
  * The list for whoever is looking. Signed in: their races, with the names of the clubs they and
@@ -732,10 +911,13 @@ function EventRow({
   weekStarts = false,
   striped = false,
   anchor,
+  state,
 }: {
   event: EventSummary;
   orgName?: string;
   where?: EventWhere;
+  /** Where the race is in its life, as a word before its other marks ("my races" only). */
+  state?: React.ReactNode;
   /** The first race of a new week, which gets a heavier line above it. */
   weekStarts?: boolean;
   /** Every other race of a month, faintly tinted, so the eye keeps its row across the page. */
@@ -814,6 +996,7 @@ function EventRow({
       orgName={orgName}
       where={where}
       way={way}
+      state={state}
     />
   );
 
@@ -999,6 +1182,7 @@ function EventRow({
             where={where}
             way={way}
             menu={menuButton}
+            state={state}
           />
         </DataTableRow>
       </ContextMenuTrigger>
@@ -1042,10 +1226,12 @@ function EventCells({
   where,
   way,
   menu,
+  state,
 }: {
   event: EventSummary;
   orgName?: string;
   where?: EventWhere;
+  state?: React.ReactNode;
   /** The name, as the row's way in. */
   way: React.ReactNode;
   /** The row's ⋯ menu, at the end of the name cell — the right button's menu, for a finger. */
@@ -1053,6 +1239,7 @@ function EventCells({
 }) {
   const badges = (
     <>
+      {state}
       {/* Soft rather than solid: on nearly every row of an organiser's list, a loud label is
           the loudest thing on the page and says the least. */}
       {canManage(event.role) ? (
@@ -1070,6 +1257,7 @@ function EventCells({
     </>
   );
   const hasBadges =
+    Boolean(state) ||
     canManage(event.role) || event.demo || event.visibility === "private" || Boolean(where) || Boolean(event.local_only);
   return (
     <>
